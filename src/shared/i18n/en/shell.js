@@ -45,7 +45,6 @@ export default {
   '折叠': 'Collapse',
   '{action}「{name}」；拖动标题行可排序；把 App 拖到这里分类':
     '{action} “{name}” — drag the header row to reorder; drop an app here to file it',
-  '删除？': 'Delete?',
   '取消': 'Cancel',
   '删除': 'Delete',
   '删除文件夹（里面的 App 回到未分类，App 本身不受影响）':

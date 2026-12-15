@@ -776,10 +776,9 @@ function onCardClick(app) {
                 <span class="num text-micro text-faint">{{ row.items.length }}</span>
                 <span
                   v-if="pendingDeleteFolder === row.folder.id"
-                  class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-btn bg-black/35 px-1.5 py-0.5"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-btn bg-black/80 px-1.5 py-0.5"
                   @click.stop
                 >
-                  <span class="text-micro text-muted">{{ t('删除？') }}</span>
                   <button
                     class="text-micro text-faint hover:text-ink bg-transparent border-0 cursor-pointer px-1"
                     @click="cancelDeleteFolder"
@@ -787,12 +786,11 @@ function onCardClick(app) {
                     {{ t('取消') }}
                   </button>
                   <button
-                    class="w-5 h-5 grid place-items-center rounded-btn text-danger hover:text-ink hover:bg-danger/20 bg-transparent border-0 cursor-pointer"
+                    class="text-micro text-danger hover:text-ink bg-transparent border-0 cursor-pointer px-1 font-semibold"
                     :title="t('删除文件夹（里面的 App 回到未分类，App 本身不受影响）')"
-                    :aria-label="t('删除')"
                     @click="doDeleteFolder(row.folder.id)"
                   >
-                    <Trash2 :size="12" :stroke-width="2" />
+                    {{ t('删除') }}
                   </button>
                 </span>
                 <span
