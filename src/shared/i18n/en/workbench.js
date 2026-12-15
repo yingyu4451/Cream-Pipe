@@ -12,19 +12,9 @@ export default {
     'If you have no apps yet, click “＋” in the left sidebar to add one. Click an existing app to start checking, run a preview, or upload for real.',
   '正在读取 {dir}…': 'Reading {dir}...',
 
-  // --- WorkbenchView：概览数字 ---
-  '磁盘共 {n} 个': '{n} file on disk|{n} files on disk',
-  '会上传': 'To upload',
+  // --- WorkbenchView：数字 ---
   '个文件': 'file|files',
-  '磁盘共 {size} MB': '{size} MB on disk',
-  '上传体积': 'Upload size',
-  '只不上传，本地保留': 'Not uploaded, kept locally',
-  '被排除': 'Excluded',
   '待处理': 'Needs attention',
-  '项': 'item|items',
-  '见上方问题清单': 'See the problem list above',
-  '还有 {n} 项已忽略': '{n} ignored item|{n} ignored items',
-  '没有发现问题': 'No problems found',
 
   // --- ActionBar：按钮与提示 ---
   'steamcmd + 已保存的 Steam 账号': 'steamcmd + saved Steam account',
@@ -115,8 +105,6 @@ export default {
     'This depot is excluded from the upload; click to include it',
   '切换 {platform} Depot 上传': 'Toggle upload for the {platform} depot',
   '创建目录': 'Create folder',
-  '磁盘文件': 'Files on disk',
-  '总体积': 'Total size',
   '用「导入文件」导入这个 Depot 时记录的时间':
     'The time recorded when this depot was imported with “Import files”',
   '这个 Depot 没有导入记录；显示的是内容目录里最新文件的修改时间':

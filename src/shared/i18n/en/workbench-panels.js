@@ -3,12 +3,8 @@
  */
 export default {
   // —— BranchPanel：标题 / 分支 pill ——
-  '分支 / SetLive': 'Branch / SetLive',
   'SetLive 为空：构建只生成，不会自动切到任何分支':
     'SetLive is empty: builds are generated only and never switch to a branch automatically',
-  '读取后台分支…': 'Reading backend branches...',
-  '{n} 个后台分支': '{n} backend branch|{n} backend branches',
-  '后台分支未读到': 'No backend branches read',
   '从后台刷新分支（Web API GetAppBetas）': 'Refresh branches from the backend (Web API GetAppBetas)',
 
   // —— BranchPanel：分支按钮 / 新建 / 管理 ——

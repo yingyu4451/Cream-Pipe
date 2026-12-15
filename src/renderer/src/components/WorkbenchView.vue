@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { state, openOrphanDialog, depotUploadEnabled } from '../store.js'
-import { t, num, problemId } from '../i18n/index.js'
+import { state, openOrphanDialog } from '../store.js'
+import { t } from '../i18n/index.js'
 import AppHeader from './AppHeader.vue'
 import ActionBar from './ActionBar.vue'
 import DepotMatrix from './DepotMatrix.vue'
@@ -12,44 +12,6 @@ import { MousePointerClick, TriangleAlert } from '@lucide/vue'
 
 const detail = computed(() => state.detail)
 
-const agg = computed(() => {
-  const a = { upload: 0, uploadBytes: 0, excluded: 0, total: 0, totalBytes: 0 }
-  const dirName = detail.value?.dirName || state.selectedDir
-  for (const d of detail.value?.depots || []) {
-    const x = d.analysis
-    if (!x) continue
-    // 关掉上传的 Depot 不计入「会上传 / 上传体积」
-    if (!depotUploadEnabled(dirName, d.id)) {
-      a.excluded += x.excludedCount
-      continue
-    }
-    a.upload += x.uploadCount
-    a.uploadBytes += x.uploadBytes
-    a.excluded += x.excludedCount
-    a.total += x.fileCount
-    a.totalBytes += x.totalBytes
-  }
-  return a
-})
-
-const uploadMb = computed(() => agg.value.uploadBytes / 1024 / 1024)
-const totalMb = computed(() => agg.value.totalBytes / 1024 / 1024)
-
-/**
- * 还被当回事的待处理条数 —— 永久忽略和「本次忽略」的都不算。
- * 清单本身是常驻的（忽略项也留在里面），所以这里得自己减，
- * 否则会出现「上面写着一切正常、这张卡还报 2 项」。
- */
-const activeProblems = computed(() => {
-  const d = detail.value
-  if (!d) return 0
-  const perm = new Set(d.problemsIgnored || [])
-  const sess = new Set(state.sessionIgnored?.[d.dirName] || [])
-  return (d.problems || []).filter((p) => !perm.has(problemId(p)) && !sess.has(problemId(p)))
-    .length
-})
-
-const ignoredProblems = computed(() => (detail.value?.problems?.length || 0) - activeProblems.value)
 </script>
 
 <template>
@@ -101,57 +63,12 @@ const ignoredProblems = computed(() => (detail.value?.problems?.length || 0) - a
         <AppHeader />
         <ActionBar />
 
-      <!-- 概览数字：压成一条，别占一块高度 -->
-      <div
-        class="card px-5 py-2.5 flex items-center gap-5 flex-wrap min-w-0"
-        v-reveal="{ delay: 0.02 }"
-      >
-        <div class="flex items-baseline gap-2 min-w-0" :title="t('磁盘共 {n} 个', { n: num(agg.total) })">
-          <span class="text-micro font-semibold tracking-wider text-faint uppercase shrink-0">{{ t('会上传') }}</span>
-          <span class="num text-title font-semibold text-accent leading-none">{{ num(agg.upload) }}</span>
-          <span class="text-label text-faint">{{ t('个文件', { n: agg.upload }) }}</span>
-        </div>
-        <span class="w-px h-5 bg-line shrink-0" />
-        <div class="flex items-baseline gap-2 min-w-0" :title="t('磁盘共 {size} MB', { size: totalMb.toFixed(1) })">
-          <span class="text-micro font-semibold tracking-wider text-faint uppercase shrink-0">{{ t('上传体积') }}</span>
-          <span class="num text-title font-semibold text-ink leading-none">{{ uploadMb >= 1024 ? (uploadMb / 1024).toFixed(2) : uploadMb.toFixed(1) }}</span>
-          <span class="text-label text-faint">{{ uploadMb >= 1024 ? 'GB' : 'MB' }}</span>
-        </div>
-        <span class="w-px h-5 bg-line shrink-0" />
-        <div class="flex items-baseline gap-2 min-w-0" :title="t('只不上传，本地保留')">
-          <span class="text-micro font-semibold tracking-wider text-faint uppercase shrink-0">{{ t('被排除') }}</span>
-          <span
-            class="num text-title font-semibold leading-none"
-            :class="agg.excluded ? 'text-amber' : 'text-muted'"
-          >{{ num(agg.excluded) }}</span>
-          <span class="text-label text-faint">{{ t('个文件', { n: agg.excluded }) }}</span>
-        </div>
-        <span class="w-px h-5 bg-line shrink-0" />
-        <div
-          class="flex items-baseline gap-2 min-w-0"
-          :title="
-            activeProblems
-              ? t('见上方问题清单')
-              : ignoredProblems
-                ? t('还有 {n} 项已忽略', { n: ignoredProblems })
-                : t('没有发现问题')
-          "
-        >
-          <span class="text-micro font-semibold tracking-wider text-faint uppercase shrink-0">{{ t('待处理') }}</span>
-          <span
-            class="num text-title font-semibold leading-none"
-            :class="activeProblems ? 'text-danger' : 'text-success'"
-          >{{ activeProblems }}</span>
-          <span class="text-label text-faint">{{ t('项', { n: activeProblems }) }}</span>
-        </div>
-      </div>
-
-      <!-- 左边 Depot（下面挂分支），右边构建输出：右列用 absolute 铺满左列的高度，
+      <!-- 左边分支在上、Depot 在下，右边构建输出：右列用 absolute 铺满左列的高度，
            这样行高只由左列决定，日志再多也只会在卡片内部滚动，不会把两列撑高。 -->
       <div class="grid grid-cols-2 gap-4 min-w-0">
         <div class="flex flex-col gap-4 min-w-0 min-h-80">
-          <DepotMatrix :depots="detail.depots || []" />
           <BranchPanel />
+          <DepotMatrix :depots="detail.depots || []" />
         </div>
         <div class="relative min-w-0">
           <div class="absolute inset-0 flex flex-col min-h-0">

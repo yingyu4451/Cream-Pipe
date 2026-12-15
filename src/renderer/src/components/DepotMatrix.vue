@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { fmtSize, fmtInt, fmtTime } from '../format.js'
+import { fmtSize, fmtTime } from '../format.js'
 import { t, listSeparator } from '../i18n/index.js'
 import { state, openDrawer, reloadDetail, toast, openDepotSlide, setActiveDepot, PLATFORM_LABEL, depotUploadEnabled, toggleDepotUpload } from '../store.js'
 import PathLink from './PathLink.vue'
@@ -239,37 +239,6 @@ async function openPath(p) {
             <button class="btn btn-sm px-2.5  no-drag" @click="openDrawer('depot', current.file)">
               {{ t('编辑') }}
             </button>
-          </div>
-        </div>
-
-        <!-- 体积统计：一整块，四个格子用竖线隔开 -->
-        <div
-          v-if="a"
-          class="mt-3 flex items-center rounded-card border border-line-soft bg-black/15 px-3 py-2"
-        >
-          <div class="flex-1 min-w-0">
-            <div class="text-micro text-faint">{{ t('磁盘文件') }}</div>
-            <div class="num text-lead font-semibold mt-0.5">{{ fmtInt(a.fileCount) }}</div>
-          </div>
-          <div class="w-px self-stretch bg-line-soft/70 mx-2"></div>
-          <div class="flex-1 min-w-0">
-            <div class="text-micro text-faint">{{ t('总体积') }}</div>
-            <div class="num text-lead font-semibold mt-0.5">{{ fmtSize(a.totalBytes) }}</div>
-          </div>
-          <div class="w-px self-stretch bg-line-soft/70 mx-2"></div>
-          <div class="flex-1 min-w-0">
-            <div class="text-micro" :class="a.excludedCount ? 'text-amber' : 'text-faint'">{{ t('被排除') }}</div>
-            <div
-              class="num text-lead font-semibold mt-0.5"
-              :class="a.excludedCount ? 'text-amber' : 'text-faint'"
-            >
-              {{ fmtInt(a.excludedCount) }}
-            </div>
-          </div>
-          <div class="w-px self-stretch bg-line-soft/70 mx-2"></div>
-          <div class="flex-1 min-w-0">
-            <div class="text-micro text-accent">{{ t('会上传') }}</div>
-            <div class="num text-lead font-semibold mt-0.5 text-accent">{{ fmtInt(a.uploadCount) }}</div>
           </div>
         </div>
 

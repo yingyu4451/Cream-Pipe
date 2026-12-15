@@ -5,17 +5,17 @@ import {
   setBranch,
   selectedApp,
   loadBuildPanel,
-  openBuildsDialog
+  openBuildsDialog,
+  toast
 } from '../store.js'
 import { RefreshCw, Plus } from '@lucide/vue'
-import { t, num } from '../i18n/index.js'
+import { t } from '../i18n/index.js'
 import BranchManageDialog from './BranchManageDialog.vue'
 
 const creating = ref(false)
 const draft = ref('')
 const inputEl = ref(null)
 const busy = ref(false)
-const message = ref(null)
 const manageOpen = ref(false)
 
 const appId = computed(() => state.detail?.appId || selectedApp.value?.appId)
@@ -84,24 +84,21 @@ async function apply(branch) {
     return
   }
   busy.value = true
-  message.value = null
   try {
     const res = await setBranch(branch)
     if (!res.ok) {
-      message.value = { tone: 'bad', text: res.error || t('写入失败') }
+      toast(res.error || t('写入失败'), 'bad')
     } else {
-      message.value = {
-        tone: 'ok',
-        text: branch
+      toast(
+        branch
           ? t('SetLive 已切成 "{branch}"', { branch })
           : t('已清空 SetLive：构建只生成，不自动设到任何分支')
-      }
+      )
       creating.value = false
       draft.value = ''
     }
   } finally {
     busy.value = false
-    setTimeout(() => (message.value = null), 4000)
   }
 }
 
@@ -121,7 +118,7 @@ watch(appId, () => {
 <template>
   <section class="card p-5 flex flex-col min-w-0" v-reveal="{ delay: 0.05 }">
     <header class="flex items-center gap-2 flex-wrap">
-      <h2 class="font-semibold tracking-tight m-0">{{ t('分支 / SetLive') }}</h2>
+      <h2 class="font-semibold tracking-tight m-0">{{ t('分支') }}</h2>
       <span
         class="pill"
         :class="current ? 'pill-warn' : 'pill-idle'"
@@ -129,10 +126,33 @@ watch(appId, () => {
       >
         {{ current || t('未设置') }}
       </span>
-      <span class="ml-auto flex items-center gap-1.5">
-        <span v-if="hasKey" class="text-micro text-faint">
-          {{ backendBusy ? t('读取后台分支…') : backendBetas.length ? t('{n} 个后台分支', { n: num(backendBetas.length) }) : t('后台分支未读到') }}
-        </span>
+      <span class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
+        <button
+          class="btn btn-sm"
+          :disabled="!appId"
+          :title="t('查看后台最近构建，设 live 或回滚')"
+          @click="openBuildsDialog()"
+        >
+          {{ t('后台构建') }}
+        </button>
+        <button
+          class="btn btn-sm"
+          :class="creating ? 'border-accent text-accent' : ''"
+          :disabled="busy"
+          :title="t('新建一个 beta 分支：只写本地 vdf 的 SetLive，后台还要在 Steamworks 里配')"
+          @click="toggleCreating"
+        >
+          <Plus :size="13" :stroke-width="2" />
+          {{ t('新建分支') }}
+        </button>
+        <button
+          class="btn btn-sm"
+          :disabled="!appId"
+          :title="t('管理本机记录的分支；后台分支只读')"
+          @click="manageOpen = true"
+        >
+          {{ t('管理分支') }}
+        </button>
         <button
           v-if="hasKey"
           class="btn btn-sm px-2"
@@ -166,34 +186,6 @@ watch(appId, () => {
       >
         {{ t('不设分支') }}
       </button>
-      <span class="ml-auto flex items-center gap-1.5">
-        <button
-          class="btn btn-sm"
-          :disabled="!appId"
-          :title="t('查看后台最近构建，设 live 或回滚')"
-          @click="openBuildsDialog()"
-        >
-          {{ t('后台构建') }}
-        </button>
-        <button
-          class="btn btn-sm"
-          :class="creating ? 'border-accent text-accent' : ''"
-          :disabled="busy"
-          :title="t('新建一个 beta 分支：只写本地 vdf 的 SetLive，后台还要在 Steamworks 里配')"
-          @click="toggleCreating"
-        >
-          <Plus :size="13" :stroke-width="2" />
-          {{ t('新建分支') }}
-        </button>
-        <button
-          class="btn btn-sm"
-          :disabled="!appId"
-          :title="t('管理本机记录的分支；后台分支只读')"
-          @click="manageOpen = true"
-        >
-          {{ t('管理分支') }}
-        </button>
-      </span>
     </div>
 
     <div v-if="creating" class="mt-3 flex gap-2">
@@ -209,23 +201,6 @@ watch(appId, () => {
       <button class="btn btn-sm px-3" :disabled="busy || !draft.trim()" @click="confirmNew">{{ t('写入') }}</button>
       <button class="btn btn-sm px-2" :disabled="busy" @click="creating = false">{{ t('取消') }}</button>
     </div>
-
-    <Transition
-      enter-active-class="transition duration-200"
-      enter-from-class="opacity-0 -translate-y-1"
-    >
-      <div
-        v-if="message"
-        class="mt-3 text-label rounded-card px-3 py-2 border"
-        :class="
-          message.tone === 'ok'
-            ? 'text-accent border-accent/22 bg-accent/5'
-            : 'text-danger border-danger/24 bg-danger/6'
-        "
-      >
-        {{ message.text }}
-      </div>
-    </Transition>
 
     <!-- 管理分支：合并后台 / 本机记录，只在本机增删 -->
     <BranchManageDialog :open="manageOpen" @close="manageOpen = false" />
