@@ -2,15 +2,18 @@
 
 把 SteamSDK 自带那套老旧的 `steamcmd` / SteamPipe 上传流程，做成一款更现代、更顺手的桌面工具。
 
-Cream Pipe 是一个面向 Steam 开发者的 Windows 桌面应用：一份 SteamSDK 管理所有 App 和 Depot，在图形界面里完成配置、检查、预览、上传和上线。
+Cream Pipe 是一个面向 Steam 开发者的 Windows / Linux / macOS 桌面应用：一份 SteamSDK 管理所有 App 和 Depot，在图形界面里完成配置、检查、预览、上传和上线。
 
 [English](README.en.md)
 
 ## 下载
 
 - [最新版本](https://github.com/yingyu4451/Cream-Pipe/releases/latest)
-- 安装版：`Cream-Pipe-x.y.z-setup.exe`，支持自动更新，默认安装到 `D:\Cream Pipe`
-- 便携版：`Cream-Pipe-x.y.z-portable.exe`，解压即用，更新时手动替换
+- Windows 安装版：`Cream-Pipe-x.y.z-setup.exe`，支持自动更新，默认安装到 `D:\Cream Pipe`
+- Windows 便携版：`Cream-Pipe-x.y.z-portable.exe`，解压即用，更新时手动替换
+- Linux x64：`Cream-Pipe-x.y.z-linux-x86_64.AppImage` 和 `Cream-Pipe-x.y.z-linux-amd64.deb`
+- macOS：`Cream-Pipe-x.y.z-mac-x64.dmg` / `Cream-Pipe-x.y.z-mac-arm64.dmg`（另有对应 zip）
+- macOS 包目前未签名、未公证，首次打开请在 Finder 里右键 → 打开；Linux AppImage 需要先 `chmod +x`
 - 从旧版 SteamSDK Tool 升级：首次以打包版启动时，会把 `%APPDATA%\steamsdk-tool` 里的设置、账号、密钥和 Depot 平台缓存迁移到 `%APPDATA%\cream-pipe`；旧目录保留作备份
 
 ## 它解决什么问题
@@ -118,7 +121,9 @@ Steam 的 `SetLive` 不接受 `default`；需要把已发布 App 上线到默认
 
 ## 已知限制
 
-- 仅支持 Windows x64；
+- 提供 Windows x64、Linux x64（AppImage / deb）和 macOS x64 / arm64（dmg / zip）；macOS 包未签名未公证；
+- 清空成就目前只支持 Windows（依赖 Windows 的 Steam 窗口自动化）；
+- Linux / macOS 的自动更新不覆盖自身，会下载对应安装包并打开下载位置，需要手动替换/安装；
 - `SetLive` 不能设为 `default`；
 - `FileExclusion` 不会排除空目录；
 - 拖拽导入只支持 `.zip`；
@@ -136,6 +141,9 @@ pnpm build           # 构建到 out/
 pnpm build:unpacked  # 生成 release/win-unpacked/Cream Pipe.exe
 pnpm dist            # 安装版 + 便携版
 pnpm dist:portable   # 仅便携版
+pnpm dist:win        # Windows（安装版 + 便携版）
+pnpm dist:mac        # macOS（dmg + zip，x64 + arm64）
+pnpm dist:linux      # Linux（AppImage + deb）
 ```
 
 国内网络可设置：
@@ -165,16 +173,16 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-bu
 
 1. 修改 `package.json` 的 `version`；
 2. 在 `docs/release-notes/release-notes-<version>.md` 写上完整 Release Notes（工作流会优先使用它，没有才自动生成）；
-3. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会构建安装版和便携版并自动创建/更新 Release。
+3. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会在 Windows / Linux / macOS 三个平台构建全部产物并自动创建/更新 Release。
 
-### Linux 独立脚本
+### Linux / macOS 脚本
 
-Windows 版和 Windows 的 `build.ps1` / `check.ps1` 保持不动；仓库另外提供了一套独立的 Linux 命令行脚本（Node.js 18+，不依赖 PowerShell）：
+Windows 版的 `build.ps1` / `check.ps1` 保持不动；Linux / macOS 使用随包提供的 Node 脚本（Electron 内置 Node 运行，不依赖 PowerShell）：
 
 - `resources/scripts/linux/build.mjs`：对应构建/上传流程；
 - `resources/scripts/linux/check.mjs`：对应配置与内容检查。
 
-用法、参数和环境变量见 [resources/scripts/linux/README.md](resources/scripts/linux/README.md)。桌面图形界面目前仍只提供 Windows 构建。
+这些脚本也可以脱离桌面程序独立从命令行运行（需要 Node.js 18+）。用法、参数和环境变量见 [resources/scripts/linux/README.md](resources/scripts/linux/README.md)。
 
 ## 反馈与链接
 

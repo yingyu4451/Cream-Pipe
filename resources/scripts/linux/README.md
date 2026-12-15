@@ -1,13 +1,13 @@
 # Linux 独立脚本
 
-这里是不改动现有 Windows 脚本（`build.ps1` / `check.ps1`）的一套独立命令行脚本：
+这里是不改动现有 Windows 脚本（`build.ps1` / `check.ps1`）的一套 Linux / macOS 脚本，桌面版在 Linux / macOS 上会自动使用并安装它们，也可以作为独立命令行工具运行：
 
 - `build.mjs`：对应 `build.ps1`，调用 `steamcmd` 检查并执行 SteamPipe 构建（支持 `--preview`、`--local`、跳过 Depot 等）
 - `check.mjs`：对应 `check.ps1`，离线检查 VDF、Depot 引用、ContentRoot、FileExclusion 和疑似调试文件
 
 两者都只需要 **Node.js 18+**，没有第三方依赖，不需要 PowerShell。它们不依赖 Windows 版桌面程序，Windows 版的脚本和界面行为完全不变。
 
-> 目前提供的是 Linux/macOS 命令行脚本；Cream Pipe 的图形界面目前仍只提供 Windows 构建。
+> Windows 图形界面继续使用 `build.ps1` / `check.ps1`；Linux / macOS 图形界面使用这里的 Node 脚本，不需要 PowerShell。
 
 ## 准备
 

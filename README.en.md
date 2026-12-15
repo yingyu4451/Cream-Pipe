@@ -2,15 +2,18 @@
 
 A modern, convenient desktop front end for the old `steamcmd` / SteamPipe upload workflow shipped with the Steamworks SDK.
 
-Cream Pipe is a Windows desktop app for Steam developers: manage all of your Apps and Depots with one SteamSDK installation and handle configuration, checks, previews, uploads and publishing from a graphical interface.
+Cream Pipe is a Windows / Linux / macOS desktop app for Steam developers: manage all of your Apps and Depots with one SteamSDK installation and handle configuration, checks, previews, uploads and publishing from a graphical interface.
 
 [中文](README.md)
 
 ## Download
 
 - [Latest release](https://github.com/yingyu4451/Cream-Pipe/releases/latest)
-- Installer: `Cream-Pipe-x.y.z-setup.exe`, supports automatic updates, installs to `D:\Cream Pipe` by default
-- Portable: `Cream-Pipe-x.y.z-portable.exe`, no installation required; replace it manually when updating
+- Windows installer: `Cream-Pipe-x.y.z-setup.exe`, supports automatic updates, installs to `D:\Cream Pipe` by default
+- Windows portable: `Cream-Pipe-x.y.z-portable.exe`, no installation required; replace it manually when updating
+- Linux x64: `Cream-Pipe-x.y.z-linux-x86_64.AppImage` and `Cream-Pipe-x.y.z-linux-amd64.deb`
+- macOS: `Cream-Pipe-x.y.z-mac-x64.dmg` / `Cream-Pipe-x.y.z-mac-arm64.dmg` (plus matching zip builds)
+- macOS builds are unsigned and not notarized: on first launch, right-click the app in Finder and choose Open; Linux AppImages need `chmod +x`
 - Upgrading from SteamSDK Tool: on first launch of the packaged Cream Pipe app, settings, Steam account, encrypted credentials, Web API key and Depot platform cache are copied from `%APPDATA%\steamsdk-tool` to `%APPDATA%\cream-pipe`. The old folder is kept as a backup.
 
 ## What it solves
@@ -118,7 +121,9 @@ That Depot's `contentroot` points outside its App project folder. If that is int
 
 ## Known limitations
 
-- Windows x64 only;
+- Builds are provided for Windows x64, Linux x64 (AppImage / deb) and macOS x64 / arm64 (dmg / zip); macOS builds are unsigned and not notarized;
+- Clearing achievements is currently Windows-only (it automates the Windows Steam window);
+- On Linux / macOS, auto-update downloads the matching package and opens its location instead of replacing the app automatically;
 - `SetLive` cannot be set to `default`;
 - `FileExclusion` does not exclude empty directories;
 - Drag-and-drop import only supports `.zip`;
@@ -136,6 +141,9 @@ pnpm build           # build to out/
 pnpm build:unpacked  # creates release/win-unpacked/Cream Pipe.exe
 pnpm dist            # installer + portable
 pnpm dist:portable   # portable only
+pnpm dist:win        # Windows (installer + portable)
+pnpm dist:mac        # macOS (dmg + zip, x64 + arm64)
+pnpm dist:linux      # Linux (AppImage + deb)
 ```
 
 For networks in mainland China:
@@ -165,16 +173,16 @@ Main-process code lives in `src/main/`:
 
 1. Update `version` in `package.json`;
 2. Write a complete `docs/release-notes/release-notes-<version>.md` (the workflow uses it when present, otherwise falls back to generated notes);
-3. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds the installer and portable package and creates or updates the GitHub Release.
+3. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds Windows, Linux and macOS packages and creates or updates the GitHub Release.
 
-### Standalone Linux scripts
+### Linux / macOS scripts
 
-The Windows app and its `build.ps1` / `check.ps1` scripts are untouched. The repository also includes a separate set of Linux command-line scripts (Node.js 18+, no PowerShell required):
+The Windows `build.ps1` / `check.ps1` scripts are untouched. Linux and macOS use the bundled Node scripts (run with Electron's built-in Node, no PowerShell required):
 
 - `resources/scripts/linux/build.mjs` for building/uploading;
 - `resources/scripts/linux/check.mjs` for configuration and content checks.
 
-See [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for usage, arguments and environment variables. The desktop GUI currently still ships Windows builds only.
+The same scripts can also be run as standalone command-line tools (Node.js 18+). See [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for usage, arguments and environment variables.
 
 ## Links
 
