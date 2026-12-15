@@ -167,6 +167,15 @@ Main-process code lives in `src/main/`:
 2. Write a complete `docs/release-notes/release-notes-<version>.md` (the workflow uses it when present, otherwise falls back to generated notes);
 3. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds the installer and portable package and creates or updates the GitHub Release.
 
+### Standalone Linux scripts
+
+The Windows app and its `build.ps1` / `check.ps1` scripts are untouched. The repository also includes a separate set of Linux command-line scripts (Node.js 18+, no PowerShell required):
+
+- `resources/scripts/linux/build.mjs` for building/uploading;
+- `resources/scripts/linux/check.mjs` for configuration and content checks.
+
+See [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for usage, arguments and environment variables. The desktop GUI currently still ships Windows builds only.
+
 ## Links
 
 - Repository: [yingyu4451/Cream-Pipe](https://github.com/yingyu4451/Cream-Pipe)

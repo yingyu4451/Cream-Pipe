@@ -167,6 +167,15 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-bu
 2. 在 `docs/release-notes/release-notes-<version>.md` 写上完整 Release Notes（工作流会优先使用它，没有才自动生成）；
 3. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会构建安装版和便携版并自动创建/更新 Release。
 
+### Linux 独立脚本
+
+Windows 版和 Windows 的 `build.ps1` / `check.ps1` 保持不动；仓库另外提供了一套独立的 Linux 命令行脚本（Node.js 18+，不依赖 PowerShell）：
+
+- `resources/scripts/linux/build.mjs`：对应构建/上传流程；
+- `resources/scripts/linux/check.mjs`：对应配置与内容检查。
+
+用法、参数和环境变量见 [resources/scripts/linux/README.md](resources/scripts/linux/README.md)。桌面图形界面目前仍只提供 Windows 构建。
+
 ## 反馈与链接
 
 - 仓库：[yingyu4451/Cream-Pipe](https://github.com/yingyu4451/Cream-Pipe)
