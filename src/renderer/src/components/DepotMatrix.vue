@@ -154,7 +154,7 @@ async function openPath(p) {
 </script>
 
 <template>
-  <section class="card overflow-hidden min-w-0" v-reveal="{ delay: 0.04 }">
+  <section class="card overflow-hidden min-w-0 flex flex-col grow" v-reveal="{ delay: 0.04 }">
     <header class="px-5 pt-4 pb-3 flex items-center gap-3 flex-wrap">
       <h2 class="font-semibold tracking-tight m-0">Depot</h2>
       <span class="ml-auto flex items-center gap-1.5">
@@ -391,7 +391,7 @@ async function openPath(p) {
       </div>
     </div>
 
-    <div v-else class="border-t border-line px-5 py-3">
+    <div v-else class="border-t border-line px-5 flex-1 grid place-items-center">
       <div class="py-4 flex flex-col items-center gap-2 text-center">
         <Package :size="30" :stroke-width="1.6" class="text-cta-cyan" />
         <span class="text-label text-faint">{{ t('点击右上角「新建 Depot」') }}</span>
