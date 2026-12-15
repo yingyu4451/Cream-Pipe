@@ -306,7 +306,7 @@ const exitTone = computed(() => {
       </div>
 
       <div v-if="!state.logs.length" class="h-full grid place-items-center">
-        <EmptyState :icon="Terminal" />
+        <EmptyState :icon="Terminal" :icon-size="32" />
       </div>
     </div>
   </section>
