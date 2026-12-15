@@ -150,7 +150,7 @@ watch(
       {{ state.preflight.busy ? t('检查中…') : t('检查文件') }}
     </button>
 
-    <div class="w-[3px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
+    <div class="w-[1.5px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button class="btn no-drag" :disabled="disabled" @click="doPreview">
       <Eye :size="16" :stroke-width="1.8" />
@@ -175,12 +175,12 @@ watch(
       </button>
     </Transition>
 
-    <div class="w-[3px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
+    <div class="w-[1.5px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button
       class="btn no-drag"
       :disabled="!appId"
-      :title="t('查看生成版本并设 live / 回滚')"
+      :title="t('查看生成版本并上线 / 回滚')"
       @click="openBuildsDialog()"
     >
       <Rocket :size="15" :stroke-width="1.9" />

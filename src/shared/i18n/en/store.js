@@ -92,7 +92,7 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · structure and exclusion rules look good',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · restart Steam and it’s downloadable from this machine',
   '{who} · 空跑成功，没有上传任何东西': '{who} · dry run succeeded — nothing was uploaded',
-  '{who} · 去 Steamworks 把这次构建设为 live': '{who} · set this build live in Steamworks',
+  '{who} · 去 Steamworks 把这次构建上线': '{who} · set this build live in Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (all apps)',
   '(全部)': '(all)',
 

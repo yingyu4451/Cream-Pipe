@@ -1612,7 +1612,7 @@ export async function setBuildLive(buildId, branch) {
   if (!/^\d+$/.test(appId)) return { ok: false, error: t('这个 App 没有可用的 AppID') }
   try {
     const res = await api.steam.setBuildLive(appId, String(buildId), String(branch))
-    return res || { ok: false, error: t('设置 live 失败') }
+    return res || { ok: false, error: t('上线失败') }
   } catch (e) {
     return { ok: false, error: e?.message || String(e) }
   }
@@ -2761,7 +2761,7 @@ export function wireEvents() {
             ? t('{who} · 重启 Steam 后就能从本机下到', { who })
             : wasPreview
               ? t('{who} · 空跑成功，没有上传任何东西', { who })
-              : t('{who} · 去 Steamworks 把这次构建设为 live', { who })
+              : t('{who} · 去 Steamworks 把这次构建上线', { who })
     api.notify(title, body).catch(() => {})
 
     reloadDetail()

@@ -114,7 +114,7 @@ const alreadyLive = computed(() => {
 
 function branchOptionLabel(name) {
   if (selectedBuild.value && branchLiveBuild(name) === String(selectedBuild.value.buildid)) {
-    return branchLabel(name) + ' · ' + t('已是 live')
+    return branchLabel(name) + ' · ' + t('已上线')
   }
   return branchLabel(name)
 }
@@ -171,7 +171,7 @@ async function checkPendingOnce() {
   if (pending.value !== p) return false
   if (!ok) return false
   pending.value = null
-  toast(t('Build {id} 已设为 {branch} 的 live', { id: p.buildid, branch: branchLabel(p.branch) }))
+  toast(t('Build {id} 已上线到 {branch}', { id: p.buildid, branch: branchLabel(p.branch) }))
   selectedBuild.value = null
   selectedBranch.value = ''
   await loadBuildPanel(true)
@@ -201,7 +201,7 @@ async function confirmSetLive() {
   try {
     const res = await setBuildLive(build.buildid, branch)
     if (!res?.ok) {
-      opError.value = res?.error || t('设置 live 失败')
+      opError.value = res?.error || t('上线失败')
       return
     }
     if (res.pending) {
@@ -218,7 +218,7 @@ async function confirmSetLive() {
       pollTimer = setTimeout(pollPending, POLL_MS)
       return
     }
-    toast(t('Build {id} 已设为 {branch} 的 live', { id: build.buildid, branch: branchLabel(branch) }))
+    toast(t('Build {id} 已上线到 {branch}', { id: build.buildid, branch: branchLabel(branch) }))
     selectedBuild.value = null
     selectedBranch.value = ''
     await loadBuildPanel(true)
@@ -336,7 +336,7 @@ onBeforeUnmount(stopPoll)
             <EmptyState
               :icon="Lock"
               :title="t('需要 Steamworks Web API 密钥')"
-              :hint="t('查看生成版本并设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。')"
+              :hint="t('查看生成版本并上线需要 Publisher 级别的 Web API 密钥；先到设置里填上。')"
             >
               <button class="btn btn-primary" @click="openSettings">{{ t('去设置') }}</button>
               <button class="btn" @click="openBuildsPage">{{ t('打开构建页') }}</button>
@@ -400,9 +400,9 @@ onBeforeUnmount(stopPoll)
                       v-for="br in liveBranchLabels(b)"
                       :key="br"
                       class="pill pill-ok"
-                      :title="t('这个 build 当前是该分支的 live')"
+                      :title="t('这个 build 当前已上线到该分支')"
                     >
-                      live · {{ br }}
+                      {{ t('已上线') }} · {{ br }}
                     </span>
                   </div>
                   <div v-if="b.description" class="mt-1 text-label text-muted break-all">
@@ -425,7 +425,7 @@ onBeforeUnmount(stopPoll)
                   :disabled="busy || !!pending"
                   @click="pickBuild(b)"
                 >
-                  {{ t('设为 live') }}
+                  {{ t('上线') }}
                 </button>
               </div>
             </div>
@@ -458,7 +458,7 @@ onBeforeUnmount(stopPoll)
             <!-- 选分支并确认 -->
             <template v-else-if="selectedBuild">
               <span class="text-label text-muted shrink-0">
-                {{ t('把 Build {id} 设为', { id: selectedBuild.buildid }) }}
+                {{ t('把 Build {id} 上线到', { id: selectedBuild.buildid }) }}
               </span>
               <select
                 v-model="selectedBranch"
@@ -472,10 +472,10 @@ onBeforeUnmount(stopPoll)
               <button
                 class="btn btn-primary btn-sm shrink-0"
                 :disabled="busy || !selectedBranch || alreadyLive"
-                :title="alreadyLive ? t('这个 build 已经是该分支的 live') : ''"
+                :title="alreadyLive ? t('这个 build 已经上线到该分支') : ''"
                 @click="confirmSetLive"
               >
-                {{ busy ? t('提交中…') : t('设为 live') }}
+                {{ busy ? t('提交中…') : t('上线') }}
               </button>
               <button class="btn btn-sm shrink-0" :disabled="busy" @click="cancelOp">
                 {{ t('取消') }}

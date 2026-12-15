@@ -814,7 +814,7 @@ function registerIpc() {
       return {
         ok: false,
         needsKey: true,
-        error: t('设置 live 需要 Steamworks Web API 密钥（发布商密钥）。请先到「设置」里填写。')
+        error: t('上线需要 Steamworks Web API 密钥（发布商密钥）。请先到「设置」里填写。')
       }
     }
 

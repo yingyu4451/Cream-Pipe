@@ -270,7 +270,7 @@ const exitTone = computed(() => {
       </div>
     </Transition>
 
-    <!-- 上传成功后：还差「设为 live」这一步 -->
+    <!-- 上传成功后：还差「上线」这一步 -->
     <Transition
       enter-active-class="transition duration-200"
       enter-from-class="opacity-0 -translate-y-2"
@@ -283,11 +283,11 @@ const exitTone = computed(() => {
       >
         <Check :size="16" :stroke-width="2.4" class="text-success shrink-0" />
         <span class="text-body text-success">
-          {{ t('上传成功。还差一步：把这次构建设为 live（目标分支由 vdf 决定）。') }}
+          {{ t('上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。') }}
         </span>
         <div class="flex-1" />
         <button class="btn no-drag" @click="openBuildsDialog(uploaded.buildId || '')">
-          {{ t('设为 live') }}
+          {{ t('上线') }}
         </button>
         <button class="btn no-drag" @click="state.uploaded = null">{{ t('知道了') }}</button>
       </div>

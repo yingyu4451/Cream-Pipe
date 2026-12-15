@@ -13,8 +13,8 @@ export default {
   '后台 BuildID {id}{desc}': 'Backend BuildID {id}{desc}',
   '后台分支（Web API）': 'Backend branch (Web API)',
   '本机记下的分支': 'Branch saved locally',
-  '清空分支：构建只生成，不自动设到任何分支（上传后用「生成版本上线」面板设 live）':
-    'Clear branch: builds are generated only and will not be assigned to any branch automatically (use the “Publish builds” panel to set one live after uploading)',
+  '清空分支：构建只生成，不自动设到任何分支（上传后可在「生成版本上线」面板上线）':
+    'Clear branch: builds are generated only and will not be assigned to any branch automatically (use the “Publish builds” panel to publish one after uploading)',
   '不设分支': 'No branch',
   '管理本机记录的分支；后台分支只读': 'Manage locally saved branches; backend branches are read-only',
   '管理分支': 'Manage branches',
@@ -43,8 +43,8 @@ export default {
     'Steam needs a Steam Guard code — the one on the “Steam Guard” page of the mobile Steam app or in your email',
   '验证码': 'Code',
   '带验证码重试': 'Retry with code',
-  '上传成功。还差一步：把这次构建设为 live（目标分支由 vdf 决定）。':
-    'Uploaded. One step left: set this build live (the target branch comes from the vdf).',
+  '上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。':
+    'Uploaded. One step left: publish this build (the target branch comes from the vdf).',
   '打开构建页': 'Open builds page',
   '知道了': 'Got it',
 
