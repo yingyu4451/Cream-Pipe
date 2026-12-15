@@ -5,6 +5,7 @@ import { GitBranch } from '@lucide/vue'
 import { state, selectedApp, loadBuildPanel } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { t } from '../i18n/index.js'
+import { branchLabel } from '../branches.js'
 
 const props = defineProps({ open: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
@@ -30,8 +31,11 @@ const panelMatches = computed(
 )
 
 const backendBetas = computed(() => {
-  if (!panelMatches.value || !state.buildPanel.data) return []
-  return (state.buildPanel.data.betas || []).filter((b) => b.betakey)
+  if (panelMatches.value && state.buildPanel.data) {
+    return (state.buildPanel.data.betas || []).filter((b) => b.betakey)
+  }
+  const cache = state.settings?.branchCache?.[String(appId.value || '')]
+  return (Array.isArray(cache) ? cache : []).filter((b) => b && b.betakey)
 })
 
 const backendBusy = computed(() => panelMatches.value && state.buildPanel.busy)
@@ -260,7 +264,7 @@ watch(appId, () => {
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-mono text-label text-ink break-all" :title="rowTitle(row)">
-                      {{ row.key }}
+                      {{ branchLabel(row.key) }}
                     </span>
                     <span class="pill" :class="rowStatus(row).cls">{{ rowStatus(row).text }}</span>
                   </div>

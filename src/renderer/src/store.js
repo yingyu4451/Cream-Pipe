@@ -660,6 +660,30 @@ export async function refreshApiKeyState() {
   return state.hasApiKey
 }
 
+/** 后台分支按 AppID 缓存进 settings：切换 App / 重启后立刻能看到，不用等网络回来才“冒出来” */
+function cacheBackendBranches(appId, betas) {
+  const id = String(appId || '')
+  if (!id || !state.settings || !Array.isArray(betas)) return
+  const list = betas
+    .filter((b) => b && b.betakey)
+    .map((b) => ({
+      betakey: String(b.betakey),
+      buildid: String(b.buildid || ''),
+      description: String(b.description || '')
+    }))
+  const prev = state.settings.branchCache?.[id]
+  if (JSON.stringify(prev || null) === JSON.stringify(list)) return
+  const next = { ...(state.settings.branchCache || {}), [id]: list }
+  state.settings.branchCache = next
+  try {
+    const plain = JSON.parse(JSON.stringify(next))
+    const p = api.settings.save({ branchCache: plain })
+    if (p && typeof p.catch === 'function') p.catch(() => {})
+  } catch {
+    /* 缓存写失败不影响本次使用 */
+  }
+}
+
 
 export async function rescan() {
   state.scanning = true
@@ -1560,6 +1584,7 @@ export async function loadBuildPanel(force = false) {
       return res
     }
     state.buildPanel = { busy: false, error: null, data: res, appId }
+    cacheBackendBranches(appId, res.betas)
     return res
   } catch (e) {
     if (state.selectedDir === forDir) {
@@ -1649,6 +1674,7 @@ export async function verifyAgainstSteam(dirName, via) {
     }
     // picksTouched：用户有没有手动动过同步勾选。平台晚到时只在没动过时自动勾上新认出来的
     state.verify = { busy: false, error: null, via: res.via || '', data: res, picksTouched: false }
+    if (Array.isArray(res.betas)) cacheBackendBranches(state.detail?.appId, res.betas)
     // 默认勾上「后台有、本地还没配」并且能认出平台的那些 —— 这些才是要同步的。
     // 其余一律不勾，加不加由用户自己决定。
     const local = new Set(

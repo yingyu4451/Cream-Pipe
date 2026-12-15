@@ -22,7 +22,6 @@ export default {
   '查看后台构建、设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。':
     'Viewing backend builds and setting a build live needs a publisher-level Web API key. Add one in Settings first.',
   '正在读取后台构建…': 'Reading backend builds...',
-  '分支指向': 'Branch heads',
   '当前密钥读不到构建历史': 'This key can’t read build history',
   '检查密钥权限，或在后台网页查看构建。':
     'Check the key permissions, or view builds on the Steamworks website.',

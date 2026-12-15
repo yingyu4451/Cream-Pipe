@@ -15,6 +15,7 @@ import { useDialogA11y } from '../composables/useDialogA11y.js'
 import EmptyState from './EmptyState.vue'
 import { t } from '../i18n/index.js'
 import { fmtTime, fmtSize } from '../format.js'
+import { branchLabel, branchKey } from '../branches.js'
 
 const el = ref(null)
 const open = computed(() => !!state.buildsDialog?.open)
@@ -35,27 +36,12 @@ const betas = computed(() => data.value?.betas || [])
 const buildsUnavailable = computed(() => !!data.value?.buildsUnavailable)
 const latestId = computed(() => builds.value[0]?.buildid || '')
 
-/** 后台分支当前各指向哪个 BuildID；public 永远补在第一位 */
-const branchRows = computed(() => {
-  const map = new Map()
-  for (const b of betas.value) {
-    const key = String(b.betakey || '')
-    if (key) map.set(key, b)
-  }
-  if (!map.has('public')) map.set('public', { betakey: 'public', buildid: '', description: '' })
-  const list = [map.get('public')]
-  for (const [key, value] of map) {
-    if (key !== 'public') list.push(value)
-  }
-  return list
-})
-
-/** 设 live 时可选的分支：后台分支 + public + 本机记过 / SetLive 用过的（私有分支可能读不到） */
+/** 设 live 时可选的分支：后台分支 + default + 本机记过 / SetLive 用过的（私有分支可能读不到） */
 const branchNames = computed(() => {
   const list = []
   const seen = new Set()
   const add = (name) => {
-    const key = String(name || '').trim()
+    const key = branchKey(name)
     if (!key || seen.has(key)) return
     seen.add(key)
     list.push(key)
@@ -68,16 +54,20 @@ const branchNames = computed(() => {
   return list
 })
 
-function liveBranches(build) {
+function liveBranchKeys(build) {
   const names = new Set()
   for (const b of betas.value) {
-    if (String(b.buildid || '') === String(build.buildid)) names.add(String(b.betakey))
+    if (String(b.buildid || '') === String(build.buildid)) names.add(branchKey(b.betakey))
   }
   return [...names]
 }
 
+function liveBranchLabels(build) {
+  return liveBranchKeys(build).map(branchLabel)
+}
+
 function branchLiveBuild(name) {
-  const hit = betas.value.find((b) => String(b.betakey) === String(name))
+  const hit = betas.value.find((b) => branchKey(b.betakey) === branchKey(name))
   return hit ? String(hit.buildid || '') : ''
 }
 
@@ -108,8 +98,8 @@ function stopPoll() {
 
 function defaultBranchFor(build) {
   const names = branchNames.value
-  const alive = new Set(liveBranches(build))
-  const setLive = String(state.detail?.setLive || '')
+  const alive = new Set(liveBranchKeys(build))
+  const setLive = branchKey(state.detail?.setLive)
   if (setLive && names.includes(setLive) && !alive.has(setLive)) return setLive
   if (names.includes('public') && !alive.has('public')) return 'public'
   return names.find((name) => !alive.has(name)) || names[0] || ''
@@ -124,9 +114,9 @@ const alreadyLive = computed(() => {
 
 function branchOptionLabel(name) {
   if (selectedBuild.value && branchLiveBuild(name) === String(selectedBuild.value.buildid)) {
-    return name + ' · ' + t('已是 live')
+    return branchLabel(name) + ' · ' + t('已是 live')
   }
-  return name
+  return branchLabel(name)
 }
 
 function pickBuild(build) {
@@ -172,7 +162,7 @@ async function checkPendingOnce() {
   try {
     const r = await window.api.steam.betas(appId.value)
     if (r?.ok) {
-      const hit = (r.betas || []).find((b) => String(b.betakey) === String(p.branch))
+      const hit = (r.betas || []).find((b) => branchKey(b.betakey) === branchKey(p.branch))
       ok = !!hit && String(hit.buildid) === String(p.buildid)
     }
   } catch {
@@ -181,7 +171,7 @@ async function checkPendingOnce() {
   if (pending.value !== p) return false
   if (!ok) return false
   pending.value = null
-  toast(t('Build {id} 已设为 {branch} 的 live', { id: p.buildid, branch: p.branch }))
+  toast(t('Build {id} 已设为 {branch} 的 live', { id: p.buildid, branch: branchLabel(p.branch) }))
   selectedBuild.value = null
   selectedBranch.value = ''
   await loadBuildPanel(true)
@@ -228,7 +218,7 @@ async function confirmSetLive() {
       pollTimer = setTimeout(pollPending, POLL_MS)
       return
     }
-    toast(t('Build {id} 已设为 {branch} 的 live', { id: build.buildid, branch }))
+    toast(t('Build {id} 已设为 {branch} 的 live', { id: build.buildid, branch: branchLabel(branch) }))
     selectedBuild.value = null
     selectedBranch.value = ''
     await loadBuildPanel(true)
@@ -322,9 +312,6 @@ onBeforeUnmount(stopPoll)
             <History :size="18" class="text-accent shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1">
               <h2 id="builds-dialog-title" class="text-title font-semibold m-0">{{ t('后台构建') }}</h2>
-              <p class="mt-1 mb-0 text-label text-faint truncate">
-                {{ appId ? `AppID ${appId}` : t('还没选 App') }}
-              </p>
             </div>
             <button
               class="btn btn-sm shrink-0"
@@ -373,22 +360,6 @@ onBeforeUnmount(stopPoll)
           </div>
 
           <template v-else>
-            <!-- 每个分支现在指向哪个 BuildID -->
-            <div
-              v-if="data"
-              class="px-5 py-2.5 border-b border-line flex items-center gap-2 flex-wrap shrink-0"
-            >
-              <span class="text-micro text-faint shrink-0">{{ t('分支指向') }}</span>
-              <span
-                v-for="b in branchRows"
-                :key="b.betakey"
-                class="pill pill-idle font-mono max-w-full truncate"
-                :title="b.description || ''"
-              >
-                {{ b.betakey }} → {{ b.buildid || '—' }}
-              </span>
-            </div>
-
             <div
               v-if="opError"
               role="alert"
@@ -426,7 +397,7 @@ onBeforeUnmount(stopPoll)
                       {{ t('最新') }}
                     </span>
                     <span
-                      v-for="br in liveBranches(b)"
+                      v-for="br in liveBranchLabels(b)"
                       :key="br"
                       class="pill pill-ok"
                       :title="t('这个 build 当前是该分支的 live')"

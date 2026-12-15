@@ -11,6 +11,7 @@ import {
 import { RefreshCw, Plus } from '@lucide/vue'
 import { t } from '../i18n/index.js'
 import BranchManageDialog from './BranchManageDialog.vue'
+import { branchLabel, branchKey } from '../branches.js'
 
 const creating = ref(false)
 const draft = ref('')
@@ -22,11 +23,19 @@ const appId = computed(() => state.detail?.appId || selectedApp.value?.appId)
 const current = computed(() => state.detail?.setLive || '')
 const hasKey = computed(() => !!state.hasApiKey)
 
-/** 后台分支（GetAppBetas）。构建面板会顺手拉，切 App 时已经预取。 */
+/** 上次从后台读到的分支（设置里缓存），切 App 时先显示它，不用等网络 */
+function cachedBetasFor(id) {
+  const cache = state.settings?.branchCache?.[String(id || '')]
+  return Array.isArray(cache) ? cache : []
+}
+
+/** 后台分支（GetAppBetas）；当前构建面板还没返回时先用缓存，避免每次切 App 都像“新增” */
 const backendBetas = computed(() => {
   const p = state.buildPanel
-  if (!p.data || String(p.data.appId) !== String(appId.value)) return []
-  return (p.data.betas || []).filter((b) => b.betakey)
+  if (p.data && String(p.data.appId) === String(appId.value)) {
+    return (p.data.betas || []).filter((b) => b.betakey)
+  }
+  return cachedBetasFor(appId.value).filter((b) => b.betakey)
 })
 
 const backendBusy = computed(() => {
@@ -44,18 +53,24 @@ const localKnown = computed(() => {
 const branches = computed(() => {
   const map = new Map()
   for (const b of backendBetas.value) {
-    map.set(b.betakey, {
-      key: b.betakey,
+    const key = branchKey(b.betakey)
+    map.set(key, {
+      key,
+      label: branchLabel(key),
       buildid: b.buildid || '',
       description: b.description || '',
       backend: true
     })
   }
   for (const k of localKnown.value) {
-    if (!map.has(k)) map.set(k, { key: k, buildid: '', description: '', backend: false })
+    const key = branchKey(k)
+    if (key && !map.has(key)) {
+      map.set(key, { key, label: branchLabel(key), buildid: '', description: '', backend: false })
+    }
   }
-  if (current.value && !map.has(current.value)) {
-    map.set(current.value, { key: current.value, buildid: '', description: '', backend: false })
+  const cur = branchKey(current.value)
+  if (cur && !map.has(cur)) {
+    map.set(cur, { key: cur, label: branchLabel(cur), buildid: '', description: '', backend: false })
   }
   return [...map.values()]
 })
@@ -91,7 +106,7 @@ async function apply(branch) {
     } else {
       toast(
         branch
-          ? t('SetLive 已切成 "{branch}"', { branch })
+          ? t('SetLive 已切成 "{branch}"', { branch: branchLabel(branch) })
           : t('已清空 SetLive：构建只生成，不自动设到任何分支')
       )
       creating.value = false
@@ -138,7 +153,6 @@ watch(appId, () => {
         <button
           class="btn btn-sm"
           :class="creating ? 'border-accent text-accent' : ''"
-          :disabled="busy"
           :title="t('新建一个 beta 分支：只写本地 vdf 的 SetLive，后台还要在 Steamworks 里配')"
           @click="toggleCreating"
         >
@@ -170,12 +184,12 @@ watch(appId, () => {
         v-for="b in branches"
         :key="b.key"
         class="btn btn-sm no-drag"
-        :class="b.key === current ? 'btn-selected' : ''"
+        :class="b.key === branchKey(current) ? 'btn-selected' : ''"
         :disabled="busy"
         :title="branchTitle(b)"
         @click="apply(b.key)"
       >
-        {{ b.key }}
+        {{ b.label }}
       </button>
       <button
         class="btn btn-sm no-drag"
