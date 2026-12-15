@@ -15,7 +15,7 @@ const detail = computed(() => state.detail)
 </script>
 
 <template>
-  <div class="p-5 flex flex-col gap-6 min-w-0">
+  <div class="p-5 flex flex-col gap-6 min-w-0 min-h-full">
     <!-- scripts 根目录下有游离的 vdf：它们不属于任何 App，列表里看不见 -->
     <div
       v-if="state.orphans.length"
@@ -59,13 +59,13 @@ const detail = computed(() => state.detail)
         />
       </div>
 
-      <div v-else-if="detail" :key="state.selectedDir" class="flex flex-col gap-4 min-w-0">
+      <div v-else-if="detail" :key="state.selectedDir" class="flex flex-col gap-4 min-w-0 grow">
         <AppHeader />
         <ActionBar />
 
       <!-- 左边分支在上、Depot 在下，右边构建输出：右列用 absolute 铺满左列的高度，
            这样行高只由左列决定，日志再多也只会在卡片内部滚动，不会把两列撑高。 -->
-      <div class="grid grid-cols-2 gap-4 min-w-0">
+      <div class="grid grid-cols-2 gap-4 min-w-0 grow">
         <div class="flex flex-col gap-4 min-w-0 min-h-80">
           <BranchPanel />
           <DepotMatrix :depots="detail.depots || []" />
