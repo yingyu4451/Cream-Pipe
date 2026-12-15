@@ -26,6 +26,21 @@ export function isInside(child, parent) {
 }
 
 /**
+ * 路径的真实位置：把 junction / 符号链接 / 映射盘别名解析掉。
+ * 逐级向上解析，路径还不存在时也能尽量落到真实的父目录下。
+ */
+function realPathFor(p) {
+  const abs = path.resolve(String(p))
+  try {
+    return fs.realpathSync.native(abs)
+  } catch {
+    const parent = path.dirname(abs)
+    if (parent === abs) return abs
+    return path.join(realPathFor(parent), path.basename(abs))
+  }
+}
+
+/**
  * 删掉目录里的所有东西，目录本身保留（保留 ACL、目录属性，也避免删掉正在被
  * 当成工作目录的文件夹）。只读文件用 rmSync 的 force 处理。
  */
@@ -67,8 +82,13 @@ export function emptyDir(dir) {
 export function replaceDirContents(src, dest, opts = {}) {
   const srcAbs = path.resolve(String(src))
   const destAbs = path.resolve(String(dest))
+  // 同一性/包含关系必须按真实路径判断：源可能是指向目标的 junction、
+  // 符号链接或映射盘别名；只比字面路径会把「源=目标」判成两个目录，
+  // 然后先清空目标（也就是源）再复制空目录，数据全丢。
+  const srcReal = realPathFor(srcAbs)
+  const destReal = realPathFor(destAbs)
 
-  if (samePath(srcAbs, destAbs)) return { skipped: true, staged: false }
+  if (samePath(srcReal, destReal)) return { skipped: true, staged: false }
 
   const fail = (code, phase, message) => {
     const err = new Error(message)
@@ -98,7 +118,7 @@ export function replaceDirContents(src, dest, opts = {}) {
     throw fail('empty-source', 'layout', 'source is empty')
   }
 
-  if (isInside(destAbs, srcAbs)) {
+  if (isInside(destReal, srcReal)) {
     throw fail('dest-in-source', 'layout', 'destination is inside source')
   }
 
@@ -107,7 +127,7 @@ export function replaceDirContents(src, dest, opts = {}) {
     let copyFrom = srcAbs
 
     // 源在目标里面时，清空目标会连源一起删掉：先复制到暂存区保住它。
-    if (isInside(srcAbs, destAbs)) {
+    if (isInside(srcReal, destReal)) {
       let stageRoot = path.resolve(String(opts.stageRoot || path.dirname(destAbs)))
       // 暂存区不能放在目标（马上要清空）或源（复制时踩到自己）里面
       if (isInside(stageRoot, destAbs) || isInside(stageRoot, srcAbs)) {

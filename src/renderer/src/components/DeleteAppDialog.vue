@@ -21,6 +21,7 @@ const ARMED_MS = 5000
 const armed = ref(false)
 const left = ref(0)
 let tick = null
+let armedAt = 0
 
 function disarm() {
   armed.value = false
@@ -31,6 +32,7 @@ function disarm() {
 
 function arm() {
   armed.value = true
+  armedAt = Date.now()
   left.value = Math.ceil(ARMED_MS / 1000)
   clearInterval(tick)
   tick = setInterval(() => {
@@ -44,6 +46,8 @@ function onDeleteClick() {
     arm()
     return
   }
+  // 双击的第二次 click 不算“确认”
+  if (Date.now() - armedAt < 350) return
   disarm()
   confirmDelete()
 }
@@ -177,7 +181,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
       <footer class="px-6 py-4 border-t border-line flex items-center gap-2">
         <span class="text-micro text-faint">{{ t('Steam 后台的 App / Depot 不受影响') }}</span>
         <div class="flex-1" />
-        <button class="btn no-drag" @click="closeDeleteDialog">{{ t('取消') }}</button>
+        <button class="btn no-drag" :disabled="d.busy" @click="closeDeleteDialog">{{ t('取消') }}</button>
         <button
           ref="btn"
           class="btn no-drag"

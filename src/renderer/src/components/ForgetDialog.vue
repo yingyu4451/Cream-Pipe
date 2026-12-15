@@ -9,7 +9,12 @@ import { t } from '../i18n/index.js'
 const el = ref(null)
 const f = computed(() => state.forget)
 
-useDialogA11y(el, closeForget, { isOpen: () => !!f.value?.open })
+function closeF() {
+  disarm()
+  closeForget()
+}
+
+useDialogA11y(el, closeF, { isOpen: () => !!f.value?.open })
 const items = computed(() => f.value?.data?.items || [])
 const result = computed(() => f.value?.result || null)
 
@@ -18,6 +23,7 @@ const ARMED_MS = 5000
 const armed = ref(false)
 const left = ref(0)
 let tick = null
+let armedAt = 0
 
 function disarm() {
   armed.value = false
@@ -30,6 +36,7 @@ function disarm() {
 
 function arm() {
   armed.value = true
+  armedAt = Date.now()
   left.value = Math.round(ARMED_MS / 1000)
   tick = setInterval(() => {
     left.value -= 1
@@ -42,6 +49,7 @@ function onForgetClick() {
     arm()
     return
   }
+  if (Date.now() - armedAt < 350) return
   disarm()
   doForgetLogin()
 }
@@ -58,7 +66,7 @@ onUnmounted(disarm)
 <template>
   <Transition name="overlay">
   <div v-if="f.open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-    <div class="absolute inset-0 bg-black/25" @click="closeForget" />
+    <div class="absolute inset-0 bg-black/25" @click="closeF" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="forget-title" class="relative card s-modal w-full max-w-135 max-h-[86vh] overflow-y-auto scroll-thin">
       <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3">
@@ -123,7 +131,7 @@ onUnmounted(disarm)
 
       <footer class="px-5 py-3.5 border-t border-line flex items-center gap-2">
         <div class="flex-1" />
-        <button class="btn" @click="closeForget">{{ result ? t('关闭') : t('取消') }}</button>
+        <button class="btn" @click="closeF">{{ result ? t('关闭') : t('取消') }}</button>
         <button
           v-if="!result"
           class="btn"

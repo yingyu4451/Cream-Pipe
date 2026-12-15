@@ -157,5 +157,6 @@ export default {
   '保存失败': 'Save failed',
   '已保存': 'Saved',
   '读取失败': 'Load failed',
-  '启动失败': 'Startup failed'
+  '启动失败': 'Startup failed',
+  '还在处理上一个导入，稍等一下': 'Still processing the previous import — one moment'
 }

@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { platformById, platformFromOsArch } from './vdf-edit.js'
-import { addDepot, updateDepotFields, readAppProjectDir } from './sdk.js'
+import { addDepot, updateDepotFields, readAppProjectDir, precheckDropDepot } from './sdk.js'
 import { setDepotMeta } from './store.js'
 import { t } from './i18n.js'
 import { replaceDirContents, samePath } from './content-dir.mjs'
@@ -263,9 +263,12 @@ async function extractArchive(archive, destRoot, onProgress) {
   }
   fs.mkdirSync(dest, { recursive: true })
 
+  // 用 PowerShell 单引号字符串（单引号写成两个）：双引号里 $ 会被展开、
+  // 反引号会被当转义符，路径含这些字符时 Expand-Archive 会找错文件。
+  const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'"
   const ps = [
     '$ErrorActionPreference = "Stop"',
-    `Expand-Archive -LiteralPath ${JSON.stringify(archive)} -DestinationPath ${JSON.stringify(dest)} -Force`
+    `Expand-Archive -LiteralPath ${psq(archive)} -DestinationPath ${psq(dest)} -Force`
   ].join('\n')
 
   // 用异步 spawn 而不是 spawnSync：同步版本会把主进程整段堵死，
@@ -494,9 +497,26 @@ export async function applyDrop(spec, settings) {
     return { ok: false, error: t('不能清空构建根目录：{path}', { path: contentRootAbs }) }
   }
 
+  // ---- 0.5 Depot 侧校验：必须在清空内容目录之前做 ----
+  // 以前先清空复制、再让 addDepot / updateDepotFields 校验，校验失败时旧构建已经被清掉了。
+  const pre = precheckDropDepot(
+    appDirName,
+    {
+      depotFile: depotFileInput,
+      depotId: newDepotId,
+      platform,
+      allowDuplicatePlatform: !!spec?.allowDuplicatePlatform
+    },
+    settings
+  )
+  if (!pre.ok) {
+    return { ok: false, error: pre.error, duplicatePlatform: pre.duplicatePlatform, platform: pre.platform }
+  }
+
   // ---- 1. 先把源文件夹落到磁盘上 ----
   let srcDir = ''
   let extractedTo = ''
+  let usedProbeRoot = ''
   if (spec?.kind === 'archive') {
     /* 分析那一步已经把包解到 .drop-probe 了，这里接着用，不再解一遍
      * （再解要多花十几秒、多占一份空间）。
@@ -510,37 +530,17 @@ export async function applyDrop(spec, settings) {
       fs.existsSync(reused) &&
       path.resolve(reused).toLowerCase().startsWith(path.resolve(probeRoot).toLowerCase() + path.sep)
     if (inProbe) {
-      const stable = path.join(buildsRoot, path.basename(reused))
-      // 暂存目录和项目平台目录撞上时（比如包名正好等于项目文件夹名）不能挪：
-      // 清掉暂存目录可能连项目文件夹一起删掉，复制也会踩到自己。这种情况直接从探测区复制。
-      const stableAbs = path.resolve(stable).toLowerCase()
-      const targetAbs = contentRootAbs.toLowerCase()
-      const collide =
-        stableAbs === targetAbs ||
-        stableAbs.startsWith(targetAbs + path.sep) ||
-        targetAbs.startsWith(stableAbs + path.sep)
-      if (collide) {
-        srcDir = reused
-      } else {
-        try {
-          if (fs.existsSync(stable)) fs.rmSync(stable, { recursive: true, force: true })
-          fs.renameSync(reused, stable)
-        } catch {
-          // 跨卷之类挪不动的，退回复制
-          fs.cpSync(reused, stable, { recursive: true, force: true })
-        }
-        srcDir = stable
-        extractedTo = stable
-      }
-    } else if (reused && fs.existsSync(reused)) {
+      // 分析阶段已经解压在 .drop-probe 里了，直接从探测区复制，结束后统一清掉。
+      // 不再挪到 buildsRoot 根下的同名目录 —— 那个位置可能是别的 App 的项目文件夹。
       srcDir = reused
+      usedProbeRoot = probeRoot
     } else {
-      const destRoot = String(spec?.extractTo || buildsRoot).trim()
-      if (!fs.existsSync(destRoot)) fs.mkdirSync(destRoot, { recursive: true })
-      const r = await extractArchive(spec.archive, destRoot)
+      // 没得复用就重新解压，同样只落在 .drop-probe 里，绝不碰 buildsRoot 下的既有目录
+      if (!fs.existsSync(probeRoot)) fs.mkdirSync(probeRoot, { recursive: true })
+      const r = await extractArchive(spec.archive, probeRoot)
       if (!r || r.ok === false) return { ok: false, error: r?.error || t('解压失败') }
       srcDir = unwrapSingleDir(r.dir)
-      extractedTo = srcDir
+      usedProbeRoot = probeRoot
     }
   } else {
     srcDir = String(spec?.dir || spec?.target || '').trim()
@@ -560,6 +560,13 @@ export async function applyDrop(spec, settings) {
         }
       }
     } catch {}
+    if (usedProbeRoot) {
+      try {
+        fs.rmSync(usedProbeRoot, { recursive: true, force: true })
+      } catch {
+        /* 探测目录清不掉不影响导入结果 */
+      }
+    }
     cleanupProbe(settings)
   }
 

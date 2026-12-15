@@ -25,9 +25,9 @@ const SECTIONS = computed(() => [
           ],
           [
             t('读后台 Depot'),
-            t('向导里填 AppID，点「读后台 Depot」，拿回后台真实的 DepotID 和体积，不用照着 AppID+1 猜。')
+            t('向导里填 AppID，点「读后台 Depot」，后台已有的 DepotID 和平台会直接填进对应的平台行，不用照着 AppID+1 猜。')
           ],
-          [t('同步 Depot'), t('后台建好、本地还没配的 Depot，勾上一次性补进 scripts。')],
+          [t('同步 Depot'), t('后台建好、本地还没配的 Depot，勾上后点「添加选中的 N 个」补进 scripts；平台未知的要点「手动加」。')],
           [
             t('一个 App 管多平台'),
             t('win64 / macOS / linux 各建一个 Depot，一次构建全传。不用为了多平台拆成好几个 App。')
@@ -101,7 +101,7 @@ const SECTIONS = computed(() => [
           [t('正式上传'), t('真上传。要点两次才生效。')],
           [
             t('同步 Depot'),
-            t('读后台这个 App 下的 Depot 列表，勾上就把本地没有的补进 scripts。')
+            t('读后台这个 App 下的 Depot 列表，勾上并点「添加选中的 N 个」就把本地没有的补进 scripts。')
           ],
           [t('本地服务器'), t('把内容指到本地 ContentServer，Steam 客户端直接从你机器读。')]
         ]

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, nextTick, computed, onMounted } from 'vue'
+import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import { state, clearLogs, cancelRun, answerPrompt, saveApp, submitGuardCode, cancelGuardPrompt } from '../store.js'
 import { fmtClock } from '../format.js'
@@ -7,7 +7,7 @@ import { Check, TriangleAlert, ShieldAlert, LoaderCircle, Terminal } from '@luci
 import EmptyState from './EmptyState.vue'
 import { t, num } from '../i18n/index.js'
 
-const verbose = computed(() => state.detail?.verbose === '1')
+const verbose = computed(() => !!state.detail?.verbose)
 const verboseBusy = ref(false)
 
 /** verbose 是写进 app vdf 的一个开关：打开后 steamcmd 会打印每个文件，日志会长很多 */
@@ -61,12 +61,18 @@ watch(
       clearInterval(ticker)
       ticker = null
     }
-  }
+  },
+  { immediate: true }
 )
 
 onMounted(() => {
   const el = bodyEl.value
   if (el) el.scrollTop = el.scrollHeight
+})
+
+onUnmounted(() => {
+  clearInterval(ticker)
+  ticker = null
 })
 
 function onScroll() {
@@ -113,9 +119,17 @@ watch(
   }
 )
 
+/** 上传成功横幅只属于跑这次上传的 App，切到别的 App 不显示 */
+const uploaded = computed(() => {
+  const u = state.uploaded
+  if (!u) return null
+  if (u.dirName && u.dirName !== state.selectedDir) return null
+  return u
+})
+
 /** 上传成功后一键跳到 Steamworks 的构建页，省得自己找 */
 function openBuildsPage() {
-  const id = state.uploaded?.appId || state.detail?.appId
+  const id = uploaded.value?.appId || state.detail?.appId
   if (id) window.api.shell.openExternal(`https://partner.steamgames.com/apps/builds/${id}`)
 }
 
@@ -152,7 +166,7 @@ const exitTone = computed(() => {
 
       <span v-if="state.running" class="pill pill-warn">
         <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse" />
-        {{ state.runKind === 'check' ? t('检查配置中') : t('上传中') }} · {{ elapsed }}
+        {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('Preview 中') : t('上传中') }} · {{ elapsed }}
       </span>
       <span v-else-if="state.lastExit" class="pill" :class="exitTone === 'ok' ? 'pill-ok' : 'pill-bad'">
         {{ t('退出码 {code}', { code: state.lastExit.code }) }}
@@ -259,7 +273,7 @@ const exitTone = computed(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="state.uploaded"
+        v-if="uploaded"
         class="px-5 py-2.5 border-b border-success/25 bg-success/[0.06] flex items-center gap-3 shrink-0"
       >
         <Check :size="16" :stroke-width="2.4" class="text-success shrink-0" />

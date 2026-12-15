@@ -16,6 +16,7 @@
 import { app, net, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -249,7 +250,9 @@ async function assetFromLatestYml(tag) {
         }
       }
     }
-    return { name, url: urlOf(name), size, tag }
+    // 便携版换成 -portable.exe 后，latest.yml 里的 size 是 setup 安装包的大小；
+    // 这里置 0，让后面的 HEAD 兜底去取便携包自己的真实体积。
+    return { name, url: urlOf(name), size: name === setupName ? size : 0, tag }
   } catch {
     return null
   }
@@ -279,24 +282,35 @@ export async function checkUpdate() {
     return { ok: false, current, error: t('GitHub 返回 {status}', { status: feed.statusCode }) }
   }
 
-  const entry = /<entry>([\s\S]*?)<\/entry>/.exec(feed.text)
-  if (!entry) {
+  const entries = [...feed.text.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1])
+  if (!entries.length) {
     return { ok: false, current, error: t('仓库里还没有发布过 release。') }
   }
-  const tagM = /\/releases\/tag\/([^"<]+)/.exec(entry[1])
-  if (!tagM) {
+  // atom 按发布时间排，不一定版本最高（比如给旧分支补了个补丁）；遍历所有条目取
+  // 最高的稳定版本，预发布版（-beta 之类）跳过，与 electron-updater 的 allowPrerelease=false 一致。
+  let best = null
+  for (const e of entries) {
+    const tagM = /\/releases\/tag\/([^"<]+)/.exec(e)
+    if (!tagM) continue
+    const candidateTag = decodeURIComponent(tagM[1])
+    const candidateVersion = candidateTag.replace(/^v/i, '')
+    if (!/^\d+(\.\d+)*$/.test(candidateVersion)) continue
+    if (!best || compareVersions(candidateVersion, best.latest) > 0) {
+      best = { entry: e, tag: candidateTag, latest: candidateVersion }
+    }
+  }
+  if (!best) {
     return { ok: false, current, error: t('feed 里没找到 release 地址。') }
   }
 
-  const tag = decodeURIComponent(tagM[1])
-  const latest = tag.replace(/^v/i, '')
+  const { entry: entryText, tag, latest } = best
   const hasUpdate = compareVersions(latest, current) > 0
   const htmlUrl = `${repoUrl()}/releases/tag/${encodeURIComponent(tag)}`
-  const publishedAt = (/<updated>([^<]+)<\/updated>/.exec(entry[1]) || [])[1] || ''
+  const publishedAt = (/<updated>([^<]+)<\/updated>/.exec(entryText) || [])[1] || ''
 
   // 更新说明在 <content> 里，是转义过的 HTML
   let notes = ''
-  const cm = /<content[^>]*>([\s\S]*?)<\/content>/.exec(entry[1])
+  const cm = /<content[^>]*>([\s\S]*?)<\/content>/.exec(entryText)
   if (cm) notes = htmlToText(unescapeHtml(cm[1])).slice(0, 2000)
 
   // 2) 资产列表 —— 拿不到也不算什么，用户还能点「在 GitHub 上看」
@@ -345,6 +359,39 @@ export async function checkUpdate() {
  * 下载安装包。
  * @param {{url:string, name:string, onProgress?:(got:number,total:number)=>void}} o
  */
+const IDLE_TIMEOUT = 30000
+let activeFullDownload = null
+let incrementalToken = null
+let downloadCancelRequested = false
+
+export function cancelUpdateDownload() {
+  if (activeFullDownload) {
+    try {
+      activeFullDownload.cancel()
+      return { ok: true }
+    } catch {
+      /* ignore */
+    }
+  }
+  if (incrementalToken) {
+    downloadCancelRequested = true
+    try {
+      incrementalToken.cancel()
+      return { ok: true }
+    } catch {
+      /* ignore */
+    }
+  }
+  return { ok: false, error: t('当前没有在下载更新') }
+}
+
+/** 上一次下载/取消请求是否被取消过（给 index.js 区分增量取消和普通失败） */
+export function consumeDownloadCancelFlag() {
+  const v = downloadCancelRequested
+  downloadCancelRequested = false
+  return v
+}
+
 export async function downloadUpdate({ url, name, onProgress } = {}) {
   if (!url) return { ok: false, error: t('没读到安装包地址（GitHub 的资产列表当时没返回）。过一会儿再点一次「检查更新」。') }
   const dir = path.join(app.getPath('userData'), 'updates')
@@ -363,23 +410,71 @@ export async function downloadUpdate({ url, name, onProgress } = {}) {
   return new Promise((resolve) => {
     let settled = false
     let timer = null
+    let idleTimer = null
+    let resRef = null
+    let outRef = null
+    let got = 0
+    const clearTimers = () => {
+      if (timer) clearTimeout(timer)
+      if (idleTimer) clearTimeout(idleTimer)
+    }
     const done = (v) => {
       if (settled) return
       settled = true
-      if (timer) clearTimeout(timer)
+      clearTimers()
+      if (activeFullDownload && activeFullDownload.req === req) activeFullDownload = null
       resolve(v)
     }
-    // 这个超时只管「连上」这一段；开始收数据之后不再限时（100MB 的包要几分钟）
-    timer = setTimeout(() => {
+    const abortAll = () => {
       try {
         req.abort()
       } catch {
         /* ignore */
       }
+      try {
+        resRef?.destroy()
+      } catch {
+        /* ignore */
+      }
+      try {
+        outRef?.destroy()
+      } catch {
+        /* ignore */
+      }
+    }
+    activeFullDownload = {
+      req,
+      cancel: () => {
+        abortAll()
+        try {
+          fs.rmSync(dest, { force: true })
+        } catch {
+          /* ignore */
+        }
+        done({ ok: false, cancelled: true, error: t('已取消下载') })
+      }
+    }
+    // 连接阶段的超时
+    timer = setTimeout(() => {
+      abortAll()
       done({ ok: false, error: t('下载超时（20 秒内没连上）') })
     }, TIMEOUT)
+    // 收数据之后的空闲超时：一直没新数据（断流/代理卡死）就中止，免得界面永远停在“下载中”
+    const armIdle = () => {
+      if (idleTimer) clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        abortAll()
+        try {
+          fs.rmSync(dest, { force: true })
+        } catch {
+          /* ignore */
+        }
+        done({ ok: false, error: t('下载超时（{seconds} 秒没有收到数据）', { seconds: IDLE_TIMEOUT / 1000 }) })
+      }, IDLE_TIMEOUT)
+    }
 
     req.on('response', (res) => {
+      resRef = res
       if (timer) clearTimeout(timer)
       if (res.statusCode !== 200) {
         res.resume()
@@ -388,11 +483,13 @@ export async function downloadUpdate({ url, name, onProgress } = {}) {
       }
 
       const total = Number(h1(res.headers, 'content-length') || 0)
-      let got = 0
       const out = fs.createWriteStream(dest)
+      outRef = out
+      armIdle()
 
       res.on('data', (chunk) => {
         got += chunk.length
+        armIdle()
         try {
           onProgress?.(got, total)
         } catch {
@@ -428,14 +525,30 @@ export function installUpdate(filePath) {
     return { ok: true, manual: true, path: filePath }
   }
 
-  try {
-    const child = spawn(filePath, [], { detached: true, stdio: 'ignore' })
-    child.unref()
-    setTimeout(() => app.quit(), 700)
-    return { ok: true }
-  } catch (e) {
-    return { ok: false, error: t('起不来安装程序：{message}', { message: e.message }) }
-  }
+  return new Promise((resolve) => {
+    let child
+    try {
+      child = spawn(filePath, [], { detached: true, stdio: 'ignore' })
+    } catch (e) {
+      resolve({ ok: false, error: t('起不来安装程序：{message}', { message: e.message }) })
+      return
+    }
+    let settled = false
+    const fail = (e) => {
+      if (settled) return
+      settled = true
+      resolve({ ok: false, error: t('起不来安装程序：{message}', { message: e?.message || String(e) }) })
+    }
+    // spawn 的失败是异步 'error' 事件，try/catch 抓不到；只有确认成功启动进程后才退出自己
+    child.once('error', fail)
+    child.once('spawn', () => {
+      if (settled) return
+      settled = true
+      child.unref()
+      setTimeout(() => app.quit(), 700)
+      resolve({ ok: true })
+    })
+  })
 }
 
 export function openReleases() {
@@ -498,9 +611,14 @@ export function pruneOldDownloads(maxAgeDays = 3) {
  *     补一份 current.blockmap（见 seedBlockmap）。
  */
 
-/** 这个版本有没有资格走增量（装出来的、不是便携版、并且确实是打包产物） */
+/** 这个版本有没有资格走增量（装出来的、不是便携版、并且确实带 app-update.yml） */
 export function canIncremental() {
-  return app.isPackaged && !isPortable()
+  if (!app.isPackaged || isPortable()) return false
+  try {
+    return fs.existsSync(updaterYmlPath())
+  } catch {
+    return false
+  }
 }
 
 /* ── 差分的前置：补一份「当前版本」的旧块表 ──
@@ -595,6 +713,23 @@ async function seedBlockmap(version) {
 let updaterWired = false
 let progressSink = null
 let logSink = null
+let CancellationTokenClass = null
+let cancelTokenResolved = false
+
+/** CancellationToken 来自 electron-updater 的依赖 builder-util-runtime（pnpm 下不提升到顶层） */
+function getCancellationToken() {
+  if (cancelTokenResolved) return CancellationTokenClass
+  cancelTokenResolved = true
+  try {
+    const rootRequire = createRequire(path.join(app.getAppPath(), 'package.json'))
+    const entry = rootRequire.resolve('electron-updater')
+    const updaterRequire = createRequire(entry)
+    CancellationTokenClass = updaterRequire('builder-util-runtime').CancellationToken || null
+  } catch {
+    CancellationTokenClass = null
+  }
+  return CancellationTokenClass
+}
 
 function emitLog(level, args) {
   const text = args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : String(a))).join(' ')
@@ -641,6 +776,10 @@ function kbOf(text, label) {
 export async function incrementalDownload(onProgress, onEstimate) {
   wireUpdater()
   progressSink = onProgress || null
+  downloadCancelRequested = false
+  const CT = getCancellationToken()
+  const token = CT ? new CT() : null
+  incrementalToken = token
   const stats = { estimateBytes: 0, fullBytes: 0, fallback: false }
   let estimateSent = false
   logSink = (level, text) => {
@@ -670,7 +809,7 @@ export async function incrementalDownload(onProgress, onEstimate) {
       /* ignore */
     }
 
-    await autoUpdater.downloadUpdate()
+    await autoUpdater.downloadUpdate(token || undefined)
     const differential =
       !stats.fallback && stats.estimateBytes > 0 && (!stats.fullBytes || stats.estimateBytes < stats.fullBytes)
     return {
@@ -684,11 +823,25 @@ export async function incrementalDownload(onProgress, onEstimate) {
   } finally {
     progressSink = null
     logSink = null
+    incrementalToken = null
   }
 }
 
 /** 关掉自己、装掉刚下好的那份、再起来 */
 export function incrementalInstall() {
-  autoUpdater.quitAndInstall(false, true)
-  return { ok: true }
+  let installer = null
+  try {
+    installer = autoUpdater.installerPath
+  } catch {
+    installer = null
+  }
+  if (!installer || !fs.existsSync(installer)) {
+    return { ok: false, error: t('安装包已经不在了，重新下载一次') }
+  }
+  try {
+    autoUpdater.quitAndInstall(false, true)
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: t('起不来安装程序：{message}', { message: e?.message || String(e) }) }
+  }
 }

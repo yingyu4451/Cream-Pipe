@@ -11,10 +11,13 @@ import {
   checkUpdateNow,
   downloadUpdateNow,
   installUpdateNow,
+  cancelUpdateDownload,
   openReleases,
   zoomStep,
   setZoomPercent,
-  refreshScriptUpdate
+  refreshScriptUpdate,
+  refreshApiKeyState,
+  toast
 } from '../store.js'
 import { lang, languagePref, setLanguagePref, t } from '../i18n/index.js'
 
@@ -33,6 +36,8 @@ async function chooseLanguage(value) {
   setLanguagePref(value)
   const res = await window.api.settings.save({ language: value }).catch(() => null)
   if (res?.ok) state.settings = { ...state.settings, language: value }
+  // 错误提示是主进程按当时的语言翻好的字符串；换了语言重新拉一次，别停在旧语言
+  if (state.update?.error) void checkUpdateNow(true)
 }
 
 /** 当前界面缩放百分比 */
@@ -81,7 +86,9 @@ const loginMsg = computed(() => {
   }
   const r = loginResult.value
   if (r && loginPhase.value !== 'idle') {
-    if (r.ok) return r.passwordChecked ? t('登录验证通过，账号和密码已保存') : t('steamcmd 用缓存令牌登录成功，账号已保存')
+    if (r.ok && loginPhase.value === 'ok') {
+      return r.passwordChecked ? t('登录验证通过，账号和密码已保存') : t('steamcmd 用缓存令牌登录成功，账号已保存')
+    }
     switch (r.reason) {
       case 'bad-password':
         return t('Steam 说密码不对（Invalid Password）——账号名不是邮箱，检查一下大小写')
@@ -122,6 +129,7 @@ async function verifyAndSave() {
     if (passwordDraft.value) {
       const r = await window.api.settings.setPassword(passwordDraft.value)
       if (!r?.ok) {
+        loginResult.value = { ...loginResult.value, ok: false, reason: 'save-password', error: r?.error || t('密码没存上') }
         loginPhase.value = 'fail'
         return flash(r?.error || t('密码没存上'), 'bad')
       }
@@ -151,6 +159,19 @@ onMounted(async () => {
   keyState.value = await window.api.steam.keyState()
 })
 
+// 「忘记账号」会清掉 settings.account；输入框里的旧账号/密码草稿也要跟着清掉
+watch(
+  () => state.settings?.account,
+  (acc) => {
+    if (!acc) {
+      accountDraft.value = ''
+      passwordDraft.value = ''
+    } else if (!accountDraft.value) {
+      accountDraft.value = acc
+    }
+  }
+)
+
 function flashKey(text, tone = 'ok') {
   keyMsg.value = { text, tone }
   setTimeout(() => (keyMsg.value = null), 6000)
@@ -161,12 +182,14 @@ async function saveKey() {
   if (!res.ok) return flashKey(res.error, 'bad')
   apiKeyDraft.value = ''
   keyState.value = await window.api.steam.keyState()
+  await refreshApiKeyState()
   flashKey(t('密钥已用 DPAPI 加密保存'))
 }
 
 async function clearKey() {
   await window.api.steam.clearKey()
   keyState.value = { has: false, tail: '' }
+  await refreshApiKeyState()
   flashKey(t('已清除密钥'))
 }
 
@@ -174,6 +197,7 @@ async function testKey() {
   testingKey.value = true
   try {
     const res = await window.api.steam.testKey()
+    await refreshApiKeyState()
     if (!res.ok) {
       flashKey(
         res.status === 401 || res.status === 403
@@ -255,8 +279,8 @@ async function repairScripts() {
 }
 
 function flash(text, tone = 'ok') {
-  message.value = { text, tone }
-  setTimeout(() => (message.value = null), 4000)
+  // 之前写进局部 message，但模板从来没有渲染它，提示等于丢了；统一走全局 toast
+  toast(text, tone === 'bad' ? 'bad' : 'ok')
 }
 
 async function reloadSettings() {
@@ -605,7 +629,7 @@ async function openContentBuilder() {
             <span v-else-if="u.checked && u.data" class="pill pill-ok">{{ t('已是最新') }}</span>
             <button
               class="ml-auto btn btn-sm px-2.5  no-drag"
-              :disabled="u.busy"
+              :disabled="u.busy || u.downloading || u.installing"
               @click="checkUpdateNow()"
             >
               {{ u.busy ? t('检查中…') : t('检查更新') }}
@@ -649,7 +673,7 @@ async function openContentBuilder() {
               <button
                 v-if="!u.ready"
                 class="btn btn-primary px-3  no-drag"
-                :disabled="u.downloading || !(u.data.asset || u.incremental)"
+                :disabled="u.downloading || u.installing || !(u.data.asset || u.incremental)"
                 :title="
                   u.data.asset || u.incremental
                     ? t('下载新版安装包；装在系统里的版本会走增量下载')
@@ -659,8 +683,20 @@ async function openContentBuilder() {
               >
                 {{ u.downloading ? t('下载中…') : u.data.asset || u.incremental ? t('下载更新') : t('没读到安装包') }}
               </button>
-              <button v-else class="btn btn-primary px-3  no-drag" @click="installUpdateNow()">
-                {{ u.portable ? t('打开下载位置') : t('重启并安装') }}
+              <button
+                v-if="u.downloading"
+                class="btn px-3  no-drag"
+                @click="cancelUpdateDownload()"
+              >
+                {{ t('取消下载') }}
+              </button>
+              <button
+                v-if="u.ready"
+                class="btn btn-primary px-3  no-drag"
+                :disabled="u.installing || state.running"
+                @click="installUpdateNow()"
+              >
+                {{ u.installing ? t('正在安装…') : u.portable ? t('打开下载位置') : t('重启并安装') }}
               </button>
               <button class="btn px-3  no-drag" @click="openReleases()">{{ t('在 GitHub 上看') }}</button>
             </div>

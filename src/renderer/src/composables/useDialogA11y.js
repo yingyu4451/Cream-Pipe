@@ -9,6 +9,9 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
+/** 当前打开的模态栈：多个弹窗叠着时只有最上面那个响应 Esc / Tab */
+const modalStack = []
+
 /**
  * 给弹窗 / 滑层补上可访问性：Esc 关闭、Tab 焦点圈定、打开时焦点移入、关闭后还原。
  *
@@ -36,6 +39,7 @@ export function useDialogA11y(rootRef, onClose, options = {}) {
   }
 
   function onKeydown(event) {
+    if (modalStack[modalStack.length - 1] !== onKeydown) return
     const root = rootRef.value
     if (!root) return
     if (event.key === 'Escape' && closeOnEsc) {
@@ -72,12 +76,15 @@ export function useDialogA11y(rootRef, onClose, options = {}) {
     ;(items[0] || root).focus({ preventScroll: true })
     if (!keyHandler) {
       keyHandler = onKeydown
+      modalStack.push(keyHandler)
       document.addEventListener('keydown', keyHandler, true)
     }
   }
 
   function deactivate() {
     if (keyHandler) {
+      const i = modalStack.indexOf(keyHandler)
+      if (i >= 0) modalStack.splice(i, 1)
       document.removeEventListener('keydown', keyHandler, true)
       keyHandler = null
     }

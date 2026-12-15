@@ -50,9 +50,12 @@ export function interpolate(text, params) {
 function pickPlural(text, params) {
   if (!text.includes('|')) return text
   const raw = params?.n ?? params?.count
+  // 没有 n/count 参数时不要拆竖线：普通文案里也可能有字面量 |，
+  // 拆了会只剩最后一段（甚至空串），而不是原样显示。
+  if (raw === undefined || raw === null) return text
   const num = Number(raw)
   const parts = text.split('|')
-  if (!Number.isFinite(num)) return parts[parts.length - 1]
+  if (!Number.isFinite(num)) return text
   return num === 1 ? parts[0] : parts[1] ?? parts[parts.length - 1]
 }
 

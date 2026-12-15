@@ -22,7 +22,7 @@ const o = computed(() => state.onboard)
 
 useDialogA11y(el, () => {
   /* 新手教程允许跳过：Esc 等同「跳过教程」 */
-  if (state.onboard?.open) finishOnboard()
+  if (state.onboard?.open && checkPhase.value !== 'checking') finishOnboard()
 }, { isOpen: () => !!o.value?.open })
 
 const STEPS = computed(() => [t('欢迎'), t('SDK 路径'), t('登录 Steam 账号')])
@@ -198,9 +198,15 @@ const btnText = computed(() => {
 
 async function next() {
   const step = o.value.step
-  if (step === 1 && !sdkOk.value) {
-    const ok = await onboardApplySdk(o.value.manual)
-    if (!ok) return
+  if (step === 1) {
+    // 已保存的 SDK 有效、但用户手填/选了另一个路径时，也要把手填的那个保存下来再往下走
+    const typed = String(o.value.manual || '').trim()
+    const saved = String(state.settings?.sdkRoot || '').trim()
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+    if (!sdkOk.value || !same(typed, saved)) {
+      const ok = await onboardApplySdk(typed)
+      if (!ok) return
+    }
   }
   if (step === 2) {
     if (checkPhase.value === 'checking') return
@@ -234,13 +240,21 @@ async function next() {
           return
         }
         // 确认能登进去才存，免得把一个错的密码写进 DPAPI
-        await onboardSaveAccount()
+        const savedOk = await onboardSaveAccount()
+        if (!savedOk) {
+          checkPhase.value = 'fail'
+          return
+        }
         checkPhase.value = 'ok'
         await new Promise((r) => setTimeout(r, 1700))
         await finishOnboard()
       } else {
         // 没填 —— 那就只能报告这台机器上有没有现成的登录
-        await onboardSaveAccount()
+        const savedOk = await onboardSaveAccount()
+        if (!savedOk) {
+          checkPhase.value = 'fail'
+          return
+        }
         const t0 = Date.now()
         const l = await checkLogin()
         // 读一个几百字节的 vdf，实际只要 ~0.1 秒。快到看不见就等于没发生 ——
@@ -291,6 +305,7 @@ function skip() {
           v-for="(name, i) in STEPS"
           :key="name"
           class="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer"
+          :disabled="checkPhase === 'checking'"
           @click="onboardGo(i)"
         >
           <span
@@ -310,6 +325,7 @@ function skip() {
         </button>
         <button
           class="ml-auto text-label text-accent hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors"
+          :disabled="checkPhase === 'checking'"
           @click="skip"
         >
           {{ t('跳过教程') }}

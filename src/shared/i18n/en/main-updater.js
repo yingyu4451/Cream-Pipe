@@ -20,6 +20,8 @@ export default {
   '下载不完整（{got}/{total} 字节）': 'Incomplete download ({got}/{total} bytes)',
   '写文件失败：{message}': 'Failed to write the file: {message}',
   '下载中断：{message}': 'Download interrupted: {message}',
+  '下载超时（{seconds} 秒没有收到数据）': 'Download timed out (no data received for {seconds} seconds)',
+  '当前没有在下载更新': 'No update is being downloaded right now',
 
   // —— 安装 ——
   '安装包已经不在了，重新下载一次': 'The installer is gone — download it again',

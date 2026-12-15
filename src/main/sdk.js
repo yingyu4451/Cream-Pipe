@@ -155,13 +155,22 @@ function globToRegExp(pattern) {
 }
 
 const globCache = new Map()
+/**
+ * 排除规则和文件相对路径统一成 Windows 反斜杠再比较。
+ * preflight.js 的 rel 用 `/` 拼、sdk.js 的 walk 用 `\`，规则里也常见 `logs\*`；
+ * 不统一的话带目录的规则在「检查文件」里永远匹配不到。
+ */
+function normalizeGlobPath(s) {
+  return String(s ?? '').replace(/\//g, '\\')
+}
 export function globMatch(rel, pattern) {
-  let re = globCache.get(pattern)
+  const rule = normalizeGlobPath(pattern)
+  let re = globCache.get(rule)
   if (!re) {
-    re = globToRegExp(pattern)
-    globCache.set(pattern, re)
+    re = globToRegExp(rule)
+    globCache.set(rule, re)
   }
-  return re.test(rel)
+  return re.test(normalizeGlobPath(rel))
 }
 
 /* ------------------------------------------------------------------ *
@@ -335,6 +344,84 @@ export function readAppProjectDir(appDirName, settings) {
   const appText = readText(loc.appPath)
   if (appText == null) return { error: t('读取失败 {path}', { path: loc.appPath }) }
   return { ...loc, projectDir: getString(parseVdf(appText), 'ContentRoot') }
+}
+
+/** Depot 脚本路径：app vdf 里既可能是相对文件名，也可能是绝对路径 */
+export function resolveDepotPath(appDir, depotFile) {
+  const rel = String(depotFile || '')
+  return path.isAbsolute(rel) ? rel : path.join(appDir, rel)
+}
+
+/**
+ * 只读 app vdf 里 Depots 块的映射（id / 文件名 / 平台），不扫内容目录。
+ * 导入前的校验不能去走 readApp —— 那会把每个 Depot 的内容目录统计一遍，
+ * 几十 GB 的项目在清空前要干等好几秒。
+ */
+export function readAppDepotRefs(appDirName, settings) {
+  const loc = locateAppFile(appDirName, settings)
+  if (loc.error) return { error: loc.error }
+  const appText = readText(loc.appPath)
+  if (appText == null) return { error: t('读取失败 {path}', { path: loc.appPath }) }
+  const root = parseVdf(appText)
+  const refs = pairs(getBlock(root, 'Depots')).map((ref) => ({
+    id: ref.key,
+    file: ref.value,
+    platformId: guessPlatform(ref.value) || 'win64'
+  }))
+  return { ...loc, appText, refs }
+}
+
+/**
+ * 导入前对 Depot 侧的检查：重复 DepotID / 平台占用 / 目标脚本是否存在可写。
+ * 这些错误以前要等清空并复制完内容目录之后才暴露，旧构建已经被删掉了。
+ */
+export function precheckDropDepot(appDirName, spec, settings) {
+  const refs = readAppDepotRefs(appDirName, settings)
+  if (refs.error) return { ok: false, error: refs.error }
+
+  const depotFileInput = String(spec?.depotFile || '').trim()
+  if (!depotFileInput) {
+    const newId = String(spec?.depotId || '').trim()
+    if (!/^\d+$/.test(newId)) return { ok: false, error: t('DepotID 必须是数字') }
+    if (refs.refs.some((r) => String(r.id) === newId)) {
+      return { ok: false, error: t('Depot {id} 已经在这个 App 里了', { id: newId }) }
+    }
+    const platform = String(spec?.platform || '').trim() || 'win64'
+    if (!spec?.allowDuplicatePlatform && refs.refs.some((r) => r.platformId === platform)) {
+      return {
+        ok: false,
+        duplicatePlatform: true,
+        platform,
+        error: t('这个 App 已经有 {platform} 的 Depot 了', { platform: platformById(platform).label })
+      }
+    }
+    const file = `depot_${newId}_${platformById(platform).suffix}.vdf`
+    if (fs.existsSync(path.join(refs.dir, file))) {
+      return { ok: false, error: t('文件已存在：{file}', { file }) }
+    }
+    if (!/"Depots"[ \t\r\n]*\{/i.test(refs.appText || '')) {
+      return { ok: false, error: t('app 脚本里找不到 Depots 块，已回滚') }
+    }
+    return { ok: true }
+  }
+
+  const ref = refs.refs.find((r) => r.file === depotFileInput)
+  if (!ref) return { ok: false, error: t('找不到 depot 脚本 {file}', { file: depotFileInput }) }
+  let depotPath
+  try {
+    depotPath = safeInScripts(resolveDepotPath(refs.dir, depotFileInput), settings)
+  } catch (e) {
+    return { ok: false, error: e.message }
+  }
+  if (!fs.existsSync(depotPath)) {
+    return { ok: false, error: t('{file} 不存在', { file: depotFileInput }) }
+  }
+  try {
+    fs.accessSync(depotPath, fs.constants.R_OK | fs.constants.W_OK)
+  } catch {
+    return { ok: false, error: t('读取失败 {path}', { path: depotPath }) }
+  }
+  return { ok: true }
 }
 
 /** 读取单个 App 的全部信息（app vdf + 它引用的每个 depot vdf） */
@@ -603,7 +690,9 @@ export function scanOrphans(settings) {
         /* 忽略 */
       }
       const text = readText(full) || ''
-      const isApp = /^\s*"appbuild"/i.test(text)
+      // 工具生成的 app vdf 开头有注释，不能只认第一行；去掉整行注释后再找 "AppBuild" {
+      const codeText = text.replace(/^[ \t]*\/\/[^\n]*$/gm, '')
+      const isApp = /"appbuild"\s*\{/i.test(codeText)
       const depotId = isApp ? null : extractScalar(text, 'DepotID')
       const appId = isApp ? extractScalar(text, 'appid') : null
       return {
@@ -651,11 +740,11 @@ export function adoptOrphans(spec, settings) {
     referenced = referencedDepotIds(appText)
   }
 
-  // 只有被 app 引用、或者根目录下就是游离的 depot，才一起搬
-  const wantedDepotIds = new Set([
-    ...referenced,
-    ...depotOnly.map((d) => String(d.depotId || '')).filter(Boolean)
-  ])
+  // 有 app vdf 时只搬它实际引用的 depot（根目录其它游离 depot 不属于这个 App）；
+  // 没有 app 文件时才把所有游离 depot 收进来
+  const wantedDepotIds = new Set(
+    appFile ? referenced : depotOnly.map((d) => String(d.depotId || '')).filter(Boolean)
+  )
 
   const usedNames = new Set()
   for (const o of orphans) {
@@ -774,6 +863,11 @@ function lit(s) {
   return `"${String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`
 }
 
+/** 匹配 app vdf 里的一行 depot 映射（容忍 CRLF 和行尾注释） */
+function depotMapLineRe(id, file) {
+  return new RegExp(`^([ \\t]*)${lit(id)}([ \\t]+)${lit(file)}([ \\t]*(?://[^\\r\\n]*)?)$`, 'm')
+}
+
 /** scripts 目录下的路径安全检查 */
 function safeInScripts(file, settings) {
   const root = path.resolve(getPaths(settings).scriptsDir)
@@ -840,7 +934,9 @@ export function syncDepotRoots(appDirName, projectDir, settings) {
   }
   for (const d of app.depots) {
     if (d.missing) continue
-    const want = path.join(base, platformById(d.platform).suffix)
+    // d.platform 是显示名（Windows 64 / macOS…），platformById 要的是 id
+    // （win64 / macos…）；用错会把所有非 win64 的 Depot 都改到 win64 目录。
+    const want = path.join(base, platformById(d.platformId || guessPlatform(d.file) || 'win64').suffix)
     if (same(d.contentRoot, want)) continue
     const r = updateDepotFields(appDirName, d.file, { contentRoot: want }, settings)
     if (!r.ok) return { ok: false, error: r.error }
@@ -940,9 +1036,10 @@ export function updateDepotFields(appDirName, depotFile, patch, settings) {
   if (!depot) return { ok: false, error: t('找不到 depot 脚本 {file}', { file: depotFile }) }
   if (depot.missing) return { ok: false, error: t('{file} 不存在', { file: depotFile }) }
 
-  const srcPath = safeInScripts(path.join(app.dir, depotFile), settings)
+  const srcPath = safeInScripts(resolveDepotPath(app.dir, depotFile), settings)
   let text = readText(srcPath)
   if (text == null) return { ok: false, error: t('读取失败 {path}', { path: srcPath }) }
+  const originalText = text
 
   const newId = patch.depotId != null ? String(patch.depotId).trim() : depot.id
   if (patch.depotId != null) {
@@ -962,24 +1059,47 @@ export function updateDepotFields(appDirName, depotFile, patch, settings) {
   const platform = patch.platform || guessPlatform(depotFile) || 'win64'
   const newFile = `depot_${newId}_${platformById(platform).suffix}.vdf`
   const renamed = newFile !== depotFile
+  const dstPath = renamed ? safeInScripts(path.join(app.dir, newFile), settings) : srcPath
+  if (renamed && fs.existsSync(dstPath)) {
+    return { ok: false, error: t('文件已存在：{file}', { file: newFile }) }
+  }
 
-  fs.writeFileSync(renamed ? safeInScripts(path.join(app.dir, newFile), settings) : srcPath, text, 'utf8')
+  // 先把 app vdf 的新文本算好（不落盘）；映射行找不到就什么都还没改
+  let nextAppText = null
+  if (renamed || newId !== depot.id) {
+    const appText = readText(app.appPath)
+    if (appText == null) return { ok: false, error: t('读取失败 {path}', { path: app.appPath }) }
+    const re = depotMapLineRe(depot.id, depotFile)
+    if (!re.test(appText)) {
+      return { ok: false, error: t('app 脚本里找不到 depot 映射行，文件已改名但引用没更新') }
+    }
+    nextAppText = appText.replace(re, (...m) => `${m[1]}"${newId}"${m[2]}"${newFile}"${m[3]}`)
+  }
+
+  try {
+    fs.writeFileSync(dstPath, text, 'utf8')
+  } catch (e) {
+    return { ok: false, error: t('写入失败：{message}', { message: e.message }) }
+  }
+  if (nextAppText != null) {
+    try {
+      fs.writeFileSync(safeInScripts(app.appPath, settings), nextAppText, 'utf8')
+    } catch (e) {
+      // app vdf 没写成功：回退 depot 文件，旧引用/旧文件保持原样
+      try {
+        if (renamed) fs.unlinkSync(dstPath)
+        else fs.writeFileSync(srcPath, originalText, 'utf8')
+      } catch {
+        /* 回退尽力而为 */
+      }
+      return { ok: false, error: t('写入失败：{message}', { message: e.message }) }
+    }
+  }
   if (renamed) {
     try {
       fs.unlinkSync(srcPath)
     } catch {
       /* ignore */
-    }
-  }
-
-  if (renamed || newId !== depot.id) {
-    let appText = readText(app.appPath)
-    const re = new RegExp(`^([ \\t]*)${lit(depot.id)}([ \\t]+)${lit(depotFile)}([ \\t]*)$`, 'm')
-    if (re.test(appText)) {
-      appText = appText.replace(re, (...m) => `${m[1]}"${newId}"${m[2]}"${newFile}"${m[3]}`)
-      fs.writeFileSync(safeInScripts(app.appPath, settings), appText, 'utf8')
-    } else {
-      return { ok: false, error: t('app 脚本里找不到 depot 映射行，文件已改名但引用没更新') }
     }
   }
 
@@ -1079,7 +1199,7 @@ export function removeDepot(appDirName, depotFile, settings) {
   )
 
   try {
-    fs.unlinkSync(safeInScripts(path.join(app.dir, depotFile), settings))
+    fs.unlinkSync(safeInScripts(resolveDepotPath(app.dir, depotFile), settings))
   } catch {
     /* ignore */
   }
@@ -1390,8 +1510,11 @@ export function readLog(file, maxBytes = 512 * 1024) {
     // 只读尾部，避免几 MB 的日志把渲染进程卡住
     const fd = fs.openSync(file, 'r')
     const buf = Buffer.alloc(maxBytes)
-    fs.readSync(fd, buf, 0, maxBytes, st.size - maxBytes)
-    fs.closeSync(fd)
+    try {
+      fs.readSync(fd, buf, 0, maxBytes, st.size - maxBytes)
+    } finally {
+      fs.closeSync(fd)
+    }
     return t('…（仅显示最后 {kb} KB）…', { kb: Math.round(maxBytes / 1024) }) + '\n' + buf.toString('utf8')
   } catch (e) {
     return t('读取日志失败：{message}', { message: e.message })

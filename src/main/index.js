@@ -45,7 +45,8 @@ import {
   defaultContentRoot,
   detectSdkRoots,
   getPaths,
-  readSteamLogin
+  readSteamLogin,
+  resolveDepotPath
 } from './sdk.js'
 import { loginTest } from './login.js'
 import * as ptyconsole from './ptyconsole.js'
@@ -63,7 +64,9 @@ import {
   isPortable,
   canIncremental,
   incrementalDownload,
-  incrementalInstall
+  incrementalInstall,
+  cancelUpdateDownload,
+  consumeDownloadCancelFlag
 } from './updater.js'
 import { analyzeTarget, applyDrop, cleanupProbe } from './dropzone.js'
 import { clearAppAchievements } from './steam-console.js'
@@ -90,7 +93,7 @@ import {
   PLATFORM_LABEL
 } from './steamapi.js'
 import { fetchAppDepotsViaSteamcmd } from './steamcmdinfo.js'
-import { runScript, killRun, sendInput, listRuns } from './runner.js'
+import { runScript, killRun, sendInput, listRuns, killAllRuns } from './runner.js'
 import {
   resolveBundledScriptsDir,
   setBundledScriptsDir,
@@ -330,6 +333,28 @@ function createWindow() {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+
+  // 还有构建/检查在跑时关窗先确认：退出会中止任务，不能悄悄杀掉上传
+  let forceClose = false
+  mainWindow.on('close', (e) => {
+    if (forceClose) return
+    if (!listRuns().length) return
+    e.preventDefault()
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'question',
+      buttons: [t('取消'), t('停止任务并退出')],
+      defaultId: 0,
+      cancelId: 0,
+      title: t('还有任务在运行'),
+      message: t('还有构建或检查任务在运行'),
+      detail: t('现在退出会中止正在运行的任务。')
+    })
+    if (choice === 1) {
+      forceClose = true
+      killAllRuns()
+      mainWindow.close()
+    }
+  })
 
   // 记住的界面缩放：页面加载完再套（导航会重置缩放，所以绑 did-finish-load）
   mainWindow.webContents.on('did-finish-load', () => {
@@ -964,7 +989,43 @@ function registerIpc() {
     const s = loadSettings()
     const res = renameApp(dirName, newName, s)
     if (res.ok && res.changed) {
-      if (s.lastApp === dirName) saveSettings({ lastApp: res.dirName })
+      // 按目录名存的设置（是否上传 / 忽略的问题 / 文件夹归属 / 排序）都要跟着改名走，
+      // 否则新名字读不到旧记录：关掉上传的 Depot 会被重新上传、App 还会掉出文件夹。
+      const oldName = dirName
+      const newDir = res.dirName
+      const patch = {}
+      if (s.lastApp === oldName) patch.lastApp = newDir
+      const moveArrayMap = (map) => {
+        if (!map || !Object.prototype.hasOwnProperty.call(map, oldName)) return null
+        const next = { ...map }
+        const oldList = Array.isArray(next[oldName]) ? next[oldName] : []
+        const newList = Array.isArray(next[newDir]) ? next[newDir] : []
+        next[newDir] = [...new Set([...oldList.map(String), ...newList.map(String)])]
+        delete next[oldName]
+        return next
+      }
+      const uploadOff = moveArrayMap(s.uploadOff)
+      if (uploadOff) patch.uploadOff = uploadOff
+      const ignoredProblemsMap = (() => {
+        if (!s.ignoredProblems || !Object.prototype.hasOwnProperty.call(s.ignoredProblems, oldName)) return null
+        const next = { ...s.ignoredProblems }
+        const oldList = Array.isArray(next[oldName]) ? next[oldName] : []
+        const newList = Array.isArray(next[newDir]) ? next[newDir] : []
+        next[newDir] = [...new Set([...oldList, ...newList])]
+        delete next[oldName]
+        return next
+      })()
+      if (ignoredProblemsMap) patch.ignoredProblems = ignoredProblemsMap
+      if (s.folderMap && Object.prototype.hasOwnProperty.call(s.folderMap, oldName)) {
+        const next = { ...s.folderMap }
+        next[newDir] = next[oldName]
+        delete next[oldName]
+        patch.folderMap = next
+      }
+      if (Array.isArray(s.appOrder) && s.appOrder.includes(oldName)) {
+        patch.appOrder = s.appOrder.map((x) => (x === oldName ? newDir : x))
+      }
+      if (Object.keys(patch).length) saveSettings(patch)
       // 分支历史是按 AppID 存的，改名不影响
     }
     return res
@@ -1028,7 +1089,24 @@ function registerIpc() {
       }
       const depotMeta = { ...(s.depotMeta || {}) }
       for (const id of depotIds) delete depotMeta[id]
-      saveSettings({ branches, depotMeta, ...(s.lastApp === dirName ? { lastApp: null } : {}) })
+      // 按目录名存的设置也一起清掉，免得以后新建同名 App 继承旧设置
+      const uploadOff = { ...(s.uploadOff || {}) }
+      delete uploadOff[dirName]
+      const ignoredProblems = { ...(s.ignoredProblems || {}) }
+      delete ignoredProblems[dirName]
+      const folderMap = { ...(s.folderMap || {}) }
+      delete folderMap[dirName]
+      saveSettings({
+        branches,
+        depotMeta,
+        ...(s.lastApp === dirName ? { lastApp: null } : {}),
+        uploadOff,
+        ignoredProblems,
+        folderMap,
+        ...(Array.isArray(s.appOrder)
+          ? { appOrder: s.appOrder.filter((x) => x !== dirName) }
+          : {})
+      })
     }
     return res
   })
@@ -1038,7 +1116,7 @@ function registerIpc() {
     try {
       const app = readApp(dirName, loadSettings())
       if (app.error) return { ok: false, error: app.error }
-      const target = depotFile ? path.join(app.dir, depotFile) : app.appPath
+      const target = depotFile ? resolveDepotPath(app.dir, depotFile) : app.appPath
       const err = await shell.openPath(target)
       return err ? { ok: false, error: err } : { ok: true, path: target }
     } catch (e) {
@@ -1117,18 +1195,25 @@ function registerIpc() {
           // 差分日志里先算出「这次要下多少」——下载前就把预计大小发给界面
           (est) => send({ estimate: est.estimateBytes, full: est.fullBytes, incremental: true })
         )
-        if (r?.upToDate) return { ok: true, upToDate: true, version: r.version, incremental: true }
-        // 差分没成（比如校验不符自动回落），让界面别一直挂着「增量下载」
-        if (!r?.differential) send({ note: 'incremental-fallback: full', differential: false })
-        return {
-          ok: true,
-          incremental: true,
-          differential: !!r.differential,
-          estimateBytes: r.estimateBytes || 0,
-          fullBytes: r.fullBytes || 0,
-          version: r.version
+        if (r?.upToDate) {
+          // electron-updater 读到的 latest.yml 版本比网页检查旧（比如 tag 刚发、latest.yml 还是旧的）：
+          // 网页检查给了新版安装包地址就直接走整包，不要误报“已经是最新的”
+          if (!url) return { ok: true, upToDate: true, version: r.version, incremental: true }
+          send({ note: 'incremental-up-to-date-mismatch: full' })
+        } else {
+          // 差分没成（比如校验不符自动回落），让界面别一直挂着「增量下载」
+          if (!r?.differential) send({ note: 'incremental-fallback: full', differential: false })
+          return {
+            ok: true,
+            incremental: true,
+            differential: !!r.differential,
+            estimateBytes: r.estimateBytes || 0,
+            fullBytes: r.fullBytes || 0,
+            version: r.version
+          }
         }
       } catch (err) {
+        if (consumeDownloadCancelFlag()) return { ok: false, cancelled: true, error: t('已取消下载') }
         send({ note: `incremental-fallback: ${err.message}` })
       }
     }
@@ -1136,16 +1221,22 @@ function registerIpc() {
     return downloadUpdate({ url, name, onProgress: throttle })
   })
 
-  ipcMain.handle('update:install', (_e, { path: filePath } = {}) => {
+  ipcMain.handle('update:cancelDownload', () => cancelUpdateDownload())
+
+  ipcMain.handle('update:install', async (_e, { path: filePath } = {}) => {
+    // 还有构建/检查在跑时不能直接退出安装：先让任务结束或用户中止
+    if (listRuns().length) {
+      return { ok: false, error: t('还有任务在运行，等它结束或中止后再安装更新') }
+    }
     // 走增量下的那份由 electron-updater 自己记账，不用我们给路径
     if (!filePath && canIncremental()) {
       try {
-        return incrementalInstall()
+        return await incrementalInstall()
       } catch (err) {
         return { ok: false, error: err.message }
       }
     }
-    return installUpdate(filePath)
+    return await installUpdate(filePath)
   })
 
   ipcMain.handle('update:openReleases', () => openReleases())
@@ -1424,5 +1515,13 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('before-quit', () => {
+    try {
+      killAllRuns()
+    } catch {
+      /* 尽力而为 */
+    }
   })
 }

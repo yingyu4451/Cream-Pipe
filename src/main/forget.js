@@ -21,9 +21,10 @@ import { t } from './i18n.js'
  * 结果是块没删干净、还留下一个孤立的 }，整个 vdf 就废了。
  */
 function dropBlock(text, key) {
-  const re = new RegExp(`^[ \\t]*"${key}"[ \\t]*\\r?\\n[ \\t]*\\{`, 'm')
+  // 允许 "Key" { 写在同一行（VDF 合法写法），也允许换行后再 {
+  const re = new RegExp(`^[ \\t]*"${key}"[ \\t]*(?:\\r?\\n[ \\t]*)?\\{`, 'm')
   const m = re.exec(text)
-  if (!m) return text
+  if (!m) return { text, removed: false }
   const open = text.indexOf('{', m.index)
   let depth = 0
   for (let i = open; i < text.length; i++) {
@@ -33,11 +34,11 @@ function dropBlock(text, key) {
       if (depth === 0) {
         let end = i + 1
         while (end < text.length && (text[end] === '\r' || text[end] === '\n')) end++
-        return text.slice(0, m.index) + text.slice(end)
+        return { text: text.slice(0, m.index) + text.slice(end), removed: true }
       }
     }
   }
-  return text
+  return { text, removed: false }
 }
 
 const countBraces = (t) => {
@@ -147,11 +148,13 @@ export function forgetLogin(settings) {
   if (fs.existsSync(configPath)) {
     try {
       const orig = fs.readFileSync(configPath, 'utf8')
-      let next = dropBlock(orig, 'ConnectCache')
-      next = dropBlock(next, 'Accounts')
+      let next = dropBlock(orig, 'ConnectCache').text
+      next = dropBlock(next, 'Accounts').text
       if (!countBraces(next)) throw new Error(t('花括号不配平，没敢写回去'))
-      fs.writeFileSync(configPath, next, 'utf8')
-      removed.push(t('steamcmd 的登录令牌和账号名'))
+      if (next !== orig) {
+        fs.writeFileSync(configPath, next, 'utf8')
+        removed.push(t('steamcmd 的登录令牌和账号名'))
+      }
     } catch (e) {
       skipped.push(t('config.vdf 没清掉：{message}', { message: e.message }))
     }
@@ -199,7 +202,12 @@ export function forgetLogin(settings) {
         const missing = t('没有')
         let next = text
         for (const n of names) {
-          if (n && n !== missing && n !== '***') next = next.split(n).join('***')
+          if (!n || n === missing || n === '***') continue
+          // 只替换带引号的账号名（steamcmd 写的是 Logging in user '账号'）。
+          // 以前是整篇日志里见到子串就换，账号名叫 steam/user 时会把 steamcmd、路径全改花。
+          const esc = String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          next = next.replace(new RegExp(`'${esc}'`, 'g'), "'***'")
+          next = next.replace(new RegExp(`"${esc}"`, 'g'), '"***"')
         }
         if (next !== text) {
           fs.writeFileSync(logPath, next, 'utf8')

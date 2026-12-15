@@ -188,5 +188,10 @@ export default {
   '从 v0.1.18 到现在的改动。点版本行展开 / 收起。':
     'Changes from v0.1.18 to now. Click a version row to expand / collapse.',
   '最新': 'Latest',
-  '完整提交记录见 GitHub 仓库': 'Full commit history is in the GitHub repository'
+  '完整提交记录见 GitHub 仓库': 'Full commit history is in the GitHub repository',
+
+  // —— 更新下载/安装按钮 ——
+  '取消下载': 'Cancel download',
+  '正在安装…': 'Installing…',
+  '已取消下载': 'Download cancelled'
 }

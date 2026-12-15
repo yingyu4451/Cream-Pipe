@@ -94,7 +94,13 @@ const newDepotFile = computed(() => {
 const canApply = computed(() => {
   if (!d.value?.ok || state.drop.busy || !destRoot.value) return false
   if (effPick.value) return true
-  if (!target.value) return /^\d+$/.test(newDepotId.value.trim())
+  if (!target.value) {
+    const id = newDepotId.value.trim()
+    if (!/^\d+$/.test(id)) return false
+    // 已存在的 DepotID / 已占用的平台会在清空内容目录之后才被主进程拒绝 —— 这里先拦下
+    if (depots.value.some((x) => String(x.id) === id)) return false
+    if (depots.value.some((x) => x.platformId === (platform.value || suggested.value || 'win64'))) return false
+  }
   return true
 })
 
@@ -137,11 +143,12 @@ watch(d, (v) => {
   backendPick.value = null
   newPick.value = false
   if (!v) return
+  // 每次重新分析都按当前 App 重算默认 DepotID，别把上一个弹窗/另一个 App 的值留下来
+  newDepotId.value = suggestDepotId()
   platform.value = v.platform || ''
   depotName.value = v.appIdGuess ? `${state.selectedDir || ''} ${PLATFORM_LABEL[v.platform] || ''}`.trim() : ''
   const same = (state.detail?.depots || []).filter((x) => x.platformId === v.platform)
   target.value = same.length === 1 ? same[0].file : ''
-  if (!target.value) newDepotId.value = suggestDepotId()
   // 本地已经有同平台 Depot 时不查后台 —— 那正是最常见的情形（同一个平台传新包），
   // 而查一次要跑十几秒 steamcmd。只有「本地没有同平台 Depot」时才值得查：
   // 那种情况下默认的「新建」会拿 AppID+1 去撞后台已经存在的 ID。
@@ -302,9 +309,7 @@ async function doApply() {
             </div>
 
             <!-- .app bundle -->
-            <div v-if="d.hasAppBundle" class="mt-2 text-label text-amber">
-              {{ t('macOS 的 .app bundle 传上去容易坏签名 —— 跑「检查文件」能看到详情，Valve 的 tools\\ContentPrep 是专门处理这个的。') }}
-            </div>
+            <!-- macOS 的 .app bundle 结构检查统一由「检查文件」给出，这里不再放旧版 ContentPrep 警告 -->
           </div>
 
           <!-- 文件已经读完，但后台 Depot 清单可能还在读：
@@ -332,7 +337,7 @@ async function doApply() {
                     : 'border-line hover:border-rule'
                 "
               >
-                <input type="radio" value="" :checked="target === dep.file" class="accent-accent" @change="newPick = false; target = dep.file; backendPick = null" />
+                <input type="radio" value="" :checked="target === dep.file" class="accent-accent" @change="newPick = true; target = dep.file; backendPick = null" />
                 <span class="text-body text-ink">{{ PLATFORM_LABEL[dep.platformId] || dep.platformId }}</span>
                 <span class="font-mono num text-label text-faint">{{ dep.id }}</span>
                 <span
@@ -407,10 +412,11 @@ async function doApply() {
                   <button
                     v-for="p in platformChoices"
                     :key="p.id"
-                    class="btn btn-sm px-2.5"
-                    :class="platform === p.id ? 'btn-selected' : ''"
-                    :aria-pressed="platform === p.id"
-                    @click="pickPlatform(p.id)"
+                  class="btn btn-sm px-2.5"
+                  :class="platform === p.id ? 'btn-selected' : ''"
+                  :aria-pressed="platform === p.id"
+                  :disabled="p.used"
+                  @click="pickPlatform(p.id)"
                   >
                     {{ p.label }}<span v-if="p.used" class="text-faint"> {{ t('·已占用') }}</span>
                   </button>
@@ -448,7 +454,7 @@ async function doApply() {
 
       <footer class="px-5 py-4 border-t border-line flex items-center gap-2 shrink-0">
         <div class="flex-1" />
-        <button class="btn no-drag" @click="closeDrop">{{ t('取消') }}</button>
+        <button class="btn no-drag" :disabled="state.drop.busy" @click="closeDrop">{{ t('取消') }}</button>
         <button
           class="btn btn-primary no-drag"
           :disabled="!canApply"

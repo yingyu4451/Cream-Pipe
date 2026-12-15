@@ -35,7 +35,20 @@ onMounted(() => {
 
 const w = computed(() => state.wizard)
 
-useDialogA11y(el, closeWizard, { isOpen: () => !!w.value })
+function requestClose() {
+  if (w.value?.busy) return
+  closeWizard()
+}
+
+useDialogA11y(
+  el,
+  () => {
+    // 下拉列表开着时 Esc 先收起下拉，别直接关掉整个向导
+    if (appPick.value.open) closeAppPick()
+    else requestClose()
+  },
+  { isOpen: () => !!w.value }
+)
 const appIdOk = computed(() => /^\d+$/.test(String(w.value?.appId || '').trim()))
 const picked = computed(() => (w.value ? selectedPicks(w.value) : []))
 
@@ -264,14 +277,14 @@ const descTab = ref('desc')
 <template>
   <Transition name="overlay">
   <div v-if="w" class="fixed inset-0 z-50 grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" @click="closeWizard" />
+    <div class="absolute inset-0 bg-black/25" @click="requestClose" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="new-app-title" class="relative card s-modal w-full max-w-165 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-6 h-14 border-b border-line flex items-center gap-3">
         <h2 id="new-app-title" class="text-title font-semibold m-0">{{ t('新建 App') }}</h2>
         <button
           class="ml-auto w-7 h-7 grid place-items-center rounded-input text-faint hover:text-ink hover:bg-surface-2 transition-colors bg-transparent border-0 cursor-pointer"
-          @click="closeWizard"
+          @click="requestClose"
         >
           <X :size="16" :stroke-width="2" />
         </button>
@@ -583,7 +596,7 @@ const descTab = ref('desc')
 
       <footer class="px-6 py-4 border-t border-line flex items-center gap-2">
         <div class="flex-1" />
-        <button class="btn" @click="closeWizard">{{ t('取消') }}</button>
+        <button class="btn" :disabled="w.busy" @click="requestClose">{{ t('取消') }}</button>
         <button class="btn btn-primary" :disabled="!canSubmit" @click="submitWizard">
           {{ w.busy ? t('创建中…') : t('创建（{n} 个 Depot）', { n: picked.length }) }}
         </button>

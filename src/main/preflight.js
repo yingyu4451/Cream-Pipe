@@ -313,7 +313,9 @@ export function preflightApp(appDirName, settings, opts = {}) {
   problems.sort((a, b) => rank[a.level] - rank[b.level])
 
   return {
-    ok: errors === 0,
+    // ok 表示「扫描完成、拿到了结果」；有问题看 errors / warns / problems。
+    // 不能用 errors === 0：渲染层会把 ok:false 当成扫描失败，把问题清单整个吞掉。
+    ok: true,
     dirName: app.dirName,
     appId: app.appId,
     depots,

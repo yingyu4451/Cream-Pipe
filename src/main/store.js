@@ -52,10 +52,19 @@ function apiKeyFile() {
 export function loadSettings() {
   if (cache) return cache
   let disk = {}
+  const file = settingsFile()
   try {
-    disk = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))
-  } catch {
-    /* 首次运行，用默认值 */
+    disk = JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (e) {
+    // 首次运行（ENOENT）用默认值；文件存在却解析失败说明损坏了 ——
+    // 先留一份备份，避免下一次保存直接把原文件覆盖掉。
+    if (e?.code !== 'ENOENT') {
+      try {
+        fs.copyFileSync(file, `${file}.corrupt-${Date.now()}`)
+      } catch {
+        /* 备份失败也继续用默认值启动 */
+      }
+    }
   }
   cache = { ...DEFAULTS, ...disk }
   return cache
@@ -63,13 +72,17 @@ export function loadSettings() {
 
 export function saveSettings(patch) {
   const next = { ...loadSettings(), ...patch }
-  cache = next
+  const file = settingsFile()
   try {
-    fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
-    fs.writeFileSync(settingsFile(), JSON.stringify(next, null, 2), 'utf8')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    // 原子写：先写临时文件再改名替换，避免写到一半断电把 settings.json 截断
+    const tmp = file + '.tmp'
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8')
+    fs.renameSync(tmp, file)
+    cache = next
     return { ok: true, settings: next }
   } catch (e) {
-    return { ok: false, error: e.message, settings: next }
+    return { ok: false, error: e.message, settings: loadSettings() }
   }
 }
 

@@ -9,13 +9,19 @@ import { t } from '../i18n/index.js'
 const el = ref(null)
 const c = computed(() => state.clearAchievements)
 
-useDialogA11y(el, closeClearAchievements, { isOpen: () => !!c.value?.open })
+function closeAch() {
+  disarm()
+  closeClearAchievements()
+}
+
+useDialogA11y(el, closeAch, { isOpen: () => !!c.value?.open })
 
 /* 二次点击才真清 —— 跟删除 App / 忘记账号一个套路，避免手滑把成就清了 */
 const ARMED_MS = 5000
 const armed = ref(false)
 const left = ref(0)
 let tick = null
+let armedAt = 0
 
 function disarm() {
   armed.value = false
@@ -28,6 +34,7 @@ function disarm() {
 
 function arm() {
   armed.value = true
+  armedAt = Date.now()
   left.value = Math.round(ARMED_MS / 1000)
   tick = setInterval(() => {
     left.value -= 1
@@ -40,6 +47,7 @@ function onClearClick() {
     arm()
     return
   }
+  if (Date.now() - armedAt < 350) return
   disarm()
   clearAchievementsNow()
 }
@@ -65,7 +73,7 @@ onUnmounted(disarm)
 <template>
   <Transition name="overlay">
     <div v-if="c?.open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-      <div class="absolute inset-0 bg-black/25" @click="closeClearAchievements" />
+      <div class="absolute inset-0 bg-black/25" @click="closeAch" />
 
       <div
         ref="el"
@@ -146,7 +154,7 @@ onUnmounted(disarm)
 
         <footer class="px-5 py-3.5 border-t border-line flex items-center gap-2">
           <div class="flex-1" />
-          <button class="btn" :disabled="c.busy" @click="closeClearAchievements">
+          <button class="btn" :disabled="c.busy" @click="closeAch">
             {{ c.done ? t('关闭') : t('取消') }}
           </button>
           <button

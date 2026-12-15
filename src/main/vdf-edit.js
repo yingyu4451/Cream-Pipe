@@ -16,13 +16,30 @@ function escapeRe(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** VDF 字符串字面量。注意不能把反斜杠转义掉——Valve 自己的路径就是单反斜杠。 */
+/**
+ * VDF 字符串字面量。反斜杠原样保留（Valve 自己的路径就是单/双反斜杠），
+ * 但 Valve 的引号字符串不支持转义引号 —— 值里真出现双引号只能换成单引号，
+ * 否则会把字符串提前截断，连带把后面的字段也弄坏。
+ */
 function q(s) {
-  return `"${String(s ?? '').replace(/"/g, '\\"')}"`
+  return `"${String(s ?? '').replace(/"/g, "'")}"`
 }
 
 function eolOf(text) {
   return text.includes('\r\n') ? '\r\n' : '\n'
+}
+
+/** 根块开头 `{` 的位置：跳过整行注释，避免注释里的 `{` 被当成根块 */
+function findRootOpen(text) {
+  let offset = 0
+  for (const line of String(text).split('\n')) {
+    if (!line.trimStart().startsWith('//')) {
+      const brace = line.indexOf('{')
+      if (brace >= 0) return offset + brace
+    }
+    offset += line.length + 1
+  }
+  return -1
 }
 
 /* ------------------------------------------------------------------ *
@@ -34,9 +51,17 @@ function eolOf(text) {
 
 export function setField(text, key, value) {
   const original = text
+  const eol = eolOf(text)
   const k = escapeRe(key)
-  const activeRe = new RegExp(`^(\\s*)"${k}"(\\s+)"[^"]*"(\\s*)$`, 'im')
-  const commentRe = new RegExp(`^(\\s*)(//\\s*)"${k}"(\\s+)"[^"]*"(.*)$`, 'im')
+  // 行尾允许注释；值里不允许换行或双引号（Valve 本身也不支持转义引号）
+  const activeRe = new RegExp(
+    `^([ \\t]*)"${k}"([ \\t]+)"[^"\\r\\n]*"[ \\t]*(?://[^\\r\\n]*)?(\\r?)$`,
+    'im'
+  )
+  const commentRe = new RegExp(
+    `^([ \\t]*)(//[ \\t]*)"${k}"([ \\t]+)(?:"[^"\\r\\n]*")?([ \\t]*(?://[^\\r\\n]*)?)(\\r?)$`,
+    'im'
+  )
 
   const hasValue = value !== '' && value != null
   let out = text
@@ -44,24 +69,34 @@ export function setField(text, key, value) {
 
   if (activeRe.test(out)) {
     if (hasValue) {
-      out = out.replace(activeRe, (...m) => `${m[1]}${q(key)}${m[2]}${q(value)}${m[3]}`)
+      out = out.replace(activeRe, (...m) => {
+        const comment = /\/\/[^\r\n]*/.exec(m[0])
+        const cr = m[0].endsWith('\r') ? '\r' : ''
+        return `${m[1]}${q(key)}${m[2]}${q(value)}${comment ? ' ' + comment[0] : ''}${cr}`
+      })
       mode = 'updated'
     } else {
       // 置空 = 注释掉，避免留下 "SetLive" "" 这种半吊子状态
-      out = out.replace(activeRe, (...m) => `${m[1]}// ${q(key)}${m[2]}""${m[3]}`)
+      out = out.replace(activeRe, (...m) => {
+        const comment = /\/\/[^\r\n]*/.exec(m[0])
+        const cr = m[0].endsWith('\r') ? '\r' : ''
+        return `${m[1]}// ${q(key)}${m[2]}""${comment ? ' ' + comment[0] : ''}${cr}`
+      })
       mode = 'commented'
     }
   } else if (commentRe.test(out)) {
     out = out.replace(commentRe, (...m) =>
-      hasValue ? `${m[1]}${q(key)}${m[3]}${q(value)}${m[4]}` : `${m[1]}${m[2]}${q(key)}${m[3]}""${m[4]}`
+      hasValue
+        ? `${m[1]}${q(key)}${m[3]}${q(value)}${m[4]}${m[5]}`
+        : `${m[1]}${m[2]}${q(key)}${m[3]}""${m[4]}${m[5]}`
     )
     mode = hasValue ? 'uncommented' : 'unchanged'
   } else if (hasValue) {
-    const idx = out.indexOf('{')
+    const idx = findRootOpen(out)
     if (idx === -1) return { text: original, changed: false, mode: 'no-root-block' }
     const nl = out.indexOf('\n', idx)
     const at = nl === -1 ? out.length : nl + 1
-    out = `${out.slice(0, at)}\t${q(key)}\t\t${q(value)}\n${out.slice(at)}`
+    out = `${out.slice(0, at)}\t${q(key)}\t\t${q(value)}${eol}${out.slice(at)}`
     mode = 'inserted'
   }
 
@@ -76,23 +111,29 @@ export function setField(text, key, value) {
 export function setList(text, key, values) {
   const original = text
   const eol = eolOf(text)
-  const re = new RegExp(`^[ \\t]*"${escapeRe(key)}"[ \\t]+"[^"]*"[ \\t]*\\r?\\n?`, 'gim')
+  const re = new RegExp(
+    `^[ \\t]*"${escapeRe(key)}"[ \\t]+"[^"\\r\\n]*"[ \\t]*(?://[^\\r\\n]*)?(?:\\r?\\n|$)`,
+    'gim'
+  )
   const matches = [...text.matchAll(re)]
-  const rendered = values.map((v) => `\t${q(key)}\t${q(v)}`).join(eol)
+  const rendered = values.map((v) => `\t${q(key)}\t${q(v)}${eol}`).join('')
 
   let out
   if (matches.length) {
-    const start = matches[0].index
-    const last = matches[matches.length - 1]
-    const end = last.index + last[0].length
-    const body = values.length ? `${rendered}${eol}` : ''
-    out = text.slice(0, start) + body + text.slice(end)
+    // 只替换/删除匹配到的行本身，夹在中间的其它键和注释原样保留
+    out = text
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const m = matches[i]
+      const start = m.index
+      const end = start + m[0].length
+      out = out.slice(0, start) + (i === 0 ? rendered : '') + out.slice(end)
+    }
   } else if (values.length) {
     const close = text.lastIndexOf('}')
     if (close === -1) return { text: original, changed: false, mode: 'no-root-block' }
     const nl = text.lastIndexOf('\n', close)
     const at = nl === -1 ? close : nl + 1
-    out = `${text.slice(0, at)}${rendered}${eol}${text.slice(at)}`
+    out = `${text.slice(0, at)}${rendered}${text.slice(at)}`
   } else {
     return { text: original, changed: false, mode: 'nothing-to-do' }
   }

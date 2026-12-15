@@ -61,7 +61,8 @@ export default {
   '名字不能为空': 'Name cannot be empty',
   '名字不能以下划线开头（_ 开头的目录会被扫描跳过）':
     'Name cannot start with an underscore (folders starting with _ are skipped)',
-  '名字里不能有 \\ / : * ? " < > | 这几个字符': 'The name cannot contain any of \\ / : * ? " < > |',
+  '名字里不能有 \\ / : * ? " < > | 这几个字符':
+    'The name cannot contain characters Windows filenames disallow (backslash, slash, colon, asterisk, question mark, quotes, angle brackets or pipe)',
   '名字里不能有控制字符': 'Name cannot contain control characters',
   '名字里只能用字母、数字、下划线、点、横线、空格、括号或中文':
     'Use only letters, digits, underscores, dots, hyphens, spaces, brackets or Chinese characters',

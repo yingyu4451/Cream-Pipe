@@ -38,14 +38,10 @@ function tokenize(src) {
     if (c === '"') {
       i++
       let s = ''
+      // Valve KeyValues 的引号字符串没有转义：反斜杠就是普通字符，
+      // 下一个双引号就是结尾。这样 D:\content\（结尾反斜杠）和
+      // \\NAS\share（UNC）都能原样读回；写入端 q() 保证值里不带双引号。
       while (i < n && src[i] !== '"') {
-        // Valve 自己的脚本里就写着 D:\content\depot1002 这种单反斜杠路径，
-        // 所以只有 \\ 和 \" 才算转义序列，其余 \x 原样保留。
-        if (src[i] === '\\' && (src[i + 1] === '\\' || src[i + 1] === '"')) {
-          s += src[i + 1]
-          i += 2
-          continue
-        }
         s += src[i]
         i++
       }

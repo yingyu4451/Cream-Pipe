@@ -172,6 +172,7 @@ const api = {
     info: () => ipcRenderer.invoke('update:info'),
     check: () => ipcRenderer.invoke('update:check'),
     download: (url, name) => ipcRenderer.invoke('update:download', { url, name }),
+    cancelDownload: () => ipcRenderer.invoke('update:cancelDownload'),
     install: (p) => ipcRenderer.invoke('update:install', { path: p }),
     openReleases: () => ipcRenderer.invoke('update:openReleases'),
     cleanup: () => ipcRenderer.invoke('update:cleanup'),

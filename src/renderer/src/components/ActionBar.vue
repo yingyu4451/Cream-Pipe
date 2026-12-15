@@ -28,6 +28,7 @@ const confirming = ref(false)
 const pwDraft = ref('')
 const pwRemember = ref(true)
 let timer = null
+let confirmAt = 0
 
 function submitPw() {
   const v = pwDraft.value
@@ -77,14 +78,20 @@ function doPreview() {
 /** 正式上传要点两次，避免手滑把开发版推到线上 */function doLive() {
   if (!confirming.value) {
     confirming.value = true
+    confirmAt = Date.now()
     timer = setTimeout(() => (confirming.value = false), 4500)
     return
   }
+  // 双击的第二次 click 不算“确认”
+  if (Date.now() - confirmAt < 350) return
   reset()
   runBuild({ preview: false })
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  window.removeEventListener('resize', reanchor)
+})
 
 async function openExternal(url) {
   await window.api.shell.openExternal(url)
@@ -353,7 +360,7 @@ watch(
                 type="checkbox"
                 class="accent-accent w-3.5 h-3.5 shrink-0"
                 :checked="!!state.syncPicks[String(d.depotId)]"
-                :disabled="localIds.has(String(d.depotId))"
+                :disabled="localIds.has(String(d.depotId)) || !d.platform"
                 @change="toggleSyncPick(d.depotId)"
               />
               <span class="font-mono num text-label shrink-0">{{ d.depotId }}</span>

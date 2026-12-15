@@ -47,5 +47,13 @@ export default {
   // —— 路径与外链 ——
   '路径为空': 'Path is empty',
   '路径不存在：{path}': 'Path does not exist: {path}',
-  '只允许打开 http/https': 'Only http/https URLs can be opened'
+  '只允许打开 http/https': 'Only http/https URLs can be opened',
+
+  // —— 关窗确认 / 更新安装 ——
+  '停止任务并退出': 'Stop tasks and quit',
+  '还有任务在运行': 'Tasks are still running',
+  '还有构建或检查任务在运行': 'A build or check is still running',
+  '现在退出会中止正在运行的任务。': 'Quitting now will stop the running task.',
+  '还有任务在运行，等它结束或中止后再安装更新':
+    'A task is still running — wait for it to finish or cancel it before installing the update'
 }

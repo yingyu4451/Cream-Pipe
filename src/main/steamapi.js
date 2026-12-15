@@ -304,7 +304,7 @@ export function osToPlatform(os, osarch) {
   const a = String(osarch || '').toLowerCase()
   if (o === 'windows') return a === '32' ? 'win32' : 'win64'
   if (o === 'macos' || o === 'osx') return 'macos'
-  if (o === 'linux') return a === '64' && String(osarch).includes('arm') ? 'linuxarm64' : 'linux'
+  if (o === 'linux') return a.includes('arm') ? 'linuxarm64' : 'linux'
   return ''
 }
 
@@ -320,7 +320,7 @@ export function summarizeAppDepots(depots = []) {
     const ms = d.manifests || []
 
     // 平台优先级：depot 自己的 oslist（appinfo 走这条）> manifest 的 os
-    const fromList = oslistToPlatform(d.oslist || [])
+    const fromList = oslistToPlatform(d.oslist || [], d.osarch || '')
     const pick = ms.find((m) => osToPlatform(m.os, m.osarch)) || ms[0] || null
     const platform = fromList || (pick ? osToPlatform(pick.os, pick.osarch) : '')
 
@@ -390,8 +390,12 @@ export function diffDepots(app, steam) {
       continue
     }
 
-    const osPlat = osToPlatform(pub.os)
-    const mismatch = osPlat && l.platform && osPlat !== l.platform
+    // l.platform 是显示名（Windows 64 / macOS…），平台 id 在 platformId 里；
+    // 旧数据没有 platformId 时用显示名反推 id。比较时必须带上 osarch（win32）。
+    const localPlat =
+      l.platformId || Object.keys(PLATFORM_LABEL).find((k) => PLATFORM_LABEL[k] === l.platform) || ''
+    const osPlat = osToPlatform(pub.os, pub.osarch)
+    const mismatch = osPlat && localPlat && osPlat !== localPlat
     const osPart = pub.os ? ` · ${pub.os}${pub.osarch ? ' ' + pub.osarch : ''}` : ''
     const branchPart = pub.branch ? ' · ' + t('分支 {branch}', { branch: pub.branch }) : ''
     const buildPart = pub.buildid ? ` · build ${pub.buildid}` : ''
@@ -401,7 +405,7 @@ export function diffDepots(app, steam) {
       depotId: id,
       title: t('depot {id} 匹配', { id }),
       text: t('本地：{local}　后台：{remote}{os}{branch}{build}', {
-        local: PLATFORM_LABEL[l.platform] || l.platform,
+        local: PLATFORM_LABEL[localPlat] || l.platform,
         remote: r.name || t('未命名'),
         os: osPart,
         branch: branchPart,
@@ -410,7 +414,7 @@ export function diffDepots(app, steam) {
       hint: mismatch
         ? t(
             '注意：后台这个 Depot 的 Manifest 标的是 {remote}，本地脚本写的是 {local}。平台对不上通常意味着 DepotID 串了。',
-            { remote: pub.os, local: l.platform }
+            { remote: pub.os, local: PLATFORM_LABEL[localPlat] || l.platform }
           )
         : ''
     })

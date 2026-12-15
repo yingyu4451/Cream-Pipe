@@ -200,6 +200,7 @@ export const state = reactive({
     data: null, // checkUpdate 的返回值
     error: null,
     downloading: false,
+    installing: false,
     got: 0,
     total: 0,
     incremental: false, // 装出来的版本能走 electron-updater 增量
@@ -243,7 +244,8 @@ export async function boot() {
           id: String(f.id),
           name: String(f.name || '未命名'), // i18n-ignore 文件夹名要存进 settings.json
           collapsed: !!f.collapsed,
-          color: String(f.color || '')
+          color: String(f.color || ''),
+          colorAlpha: Number(f.colorAlpha) || 0
         }))
     : []
   state.folderMap =
@@ -336,15 +338,27 @@ export async function onboardApplySdk(root) {
   }
   o.busy = true
   o.error = null
+  const prev = state.settings?.sdkRoot || ''
   try {
     await api.settings.save({ sdkRoot: dir })
     const st = await api.sdk.status()
-    state.sdk = st
-    state.settings = { ...(state.settings || {}), sdkRoot: dir }
     if (!st.contentBuilderExists) {
+      // 验证失败：把设置恢复成原来的 SDK 路径，不能把有效路径覆盖成错的
+      if (prev !== dir) {
+        try {
+          await api.settings.save({ sdkRoot: prev })
+        } catch {
+          /* ignore */
+        }
+      }
+      const restored = await api.sdk.status().catch(() => st)
+      state.sdk = restored
+      state.settings = { ...(state.settings || {}), sdkRoot: prev }
       o.error = t('这个目录里没有 tools\\ContentBuilder —— {dir}', { dir })
       return false
     }
+    state.sdk = st
+    state.settings = { ...(state.settings || {}), sdkRoot: dir }
     o.manual = dir
     return true
   } catch (e) {
@@ -512,11 +526,15 @@ export async function checkUpdateNow(quiet = false) {
     const r = await api.update.check()
     u.checked = true
     if (r?.ok) {
+      // 同一版本已经下载好时保留 ready/got/total，别让“检查更新”把安装包入口清掉
+      const sameReady = !!(u.ready && u.data?.latest && r.latest === u.data.latest)
       u.data = r
       u.error = null
-      u.got = 0
-      u.total = 0
-      u.ready = ''
+      if (!sameReady) {
+        u.got = 0
+        u.total = 0
+        u.ready = ''
+      }
     } else {
       u.data = null
       u.error = quiet ? null : r?.error || t('检查失败')
@@ -545,7 +563,12 @@ export async function downloadUpdateNow() {
   u.error = null
   try {
     const r = await api.update.download(a?.url, a?.name)
-    if (r?.ok && r.upToDate) {
+    if (r?.cancelled) {
+      u.error = null
+      u.got = 0
+      u.total = 0
+      toast(t('已取消下载'))
+    } else if (r?.ok && r.upToDate) {
       u.ready = null
       toast(t('刚才那份已经是最新的了'))
     } else if (r?.ok) {
@@ -571,19 +594,53 @@ export async function downloadUpdateNow() {
   }
 }
 
+export async function cancelUpdateDownload() {
+  try {
+    await api.update.cancelDownload()
+  } catch {
+    /* 没有正在下载时忽略 */
+  }
+}
+
 export async function installUpdateNow() {
   const u = state.update
+  if (u.installing) return
+  if (state.running) return toast(t('还有任务在运行，等它结束或中止后再安装更新'), 'bad')
   if (!u.ready) return toast(t('先点「下载更新」'), 'bad')
   // 增量下好的那份不用给路径 —— electron-updater 自己知道在哪
   const passPath = u.ready === '__updater__' ? undefined : u.ready
-  const r = await api.update.install(passPath)
-  if (!r?.ok) return toast(r?.error || t('安装失败'), 'bad')
-  // 便携版：主进程只把文件夹打开，替换得用户自己来
-  if (r.manual) toast(t('已经把新版所在的位置打开了 —— 关掉工具，替换掉你那个 exe'))
+  u.installing = true
+  try {
+    const r = await api.update.install(passPath)
+    if (!r?.ok) {
+      u.installing = false
+      return toast(r?.error || t('安装失败'), 'bad')
+    }
+    // 便携版：主进程只把文件夹打开，替换得用户自己来
+    if (r.manual) {
+      u.installing = false
+      toast(t('已经把新版所在的位置打开了 —— 关掉工具，替换掉你那个 exe'))
+    }
+  } catch (e) {
+    u.installing = false
+    toast(String(e?.message || e), 'bad')
+  }
 }
 
 export function openReleases() {
   api.update.openReleases()
+}
+
+/** 设置页保存/清除密钥后刷新全局密钥状态（分支面板、选 App 时自动拉后台都看它） */
+export async function refreshApiKeyState() {
+  try {
+    const ks = await api.steam.keyState()
+    state.hasApiKey = !!ks?.has
+  } catch {
+    /* ignore */
+  }
+  if (state.hasApiKey && state.selectedDir) void loadBuildPanel(true)
+  return state.hasApiKey
 }
 
 
@@ -592,7 +649,7 @@ export async function rescan() {
   try {
     const res = await api.sdk.scan()
     state.apps = res.apps || []
-    state.scanErrors = res.errors || []
+    state.scanErrors = res.errors || (res.error ? [{ error: res.error }] : [])
     state.duplicates = res.duplicates || []
     state.orphans = res.orphans || []
     // 选中的 App 被删掉时回退到第一个
@@ -636,7 +693,8 @@ export async function updateBuildScripts() {
 }
 
 export async function selectApp(dirName) {
-  state.selectedDir = dirName
+  const dir = String(dirName || '')
+  state.selectedDir = dir
   // 从「构建历史 / 设置」点左侧的 App，应该跳回工作台 —— 只换 selectedDir
   // 的话页面还停在原处，看起来像「点了没反应」
   state.view = 'workbench'
@@ -646,17 +704,32 @@ export async function selectApp(dirName) {
   // 换 App 了，上一个 App 的（每个 Depot 的）文件检查结果不能再挂到新 App 上
   state.preflightByDepot = {}
   clearBuildPanel()
+  // 上一个 App 没走完的密码 / 验证码提示不能留到新的 App 上
+  state.askPassword = null
+  state.askPasswordError = null
+  state.askGuard = null
+  state.prompt = null
+  // 加载期间不能继续显示旧 App 的 detail，否则按钮会把旧 App 的 appId 和新目录混用
+  state.detail = null
+  if (!dir) {
+    state.detailLoading = false
+    return
+  }
   state.detailLoading = true
   try {
-    state.detail = await api.sdk.app(dirName)
+    const d = await api.sdk.app(dir)
+    if (state.selectedDir !== dir) return
+    state.detail = d
     ensureActiveDepot()
-    state.settings = { ...state.settings, lastApp: dirName }
-    api.settings.save({ lastApp: dirName })
+    state.settings = { ...state.settings, lastApp: dir }
+    api.settings.save({ lastApp: dir })
+  } catch (e) {
+    if (state.selectedDir === dir) state.detail = { dirName: dir, error: String(e?.message || e) }
   } finally {
-    state.detailLoading = false
+    if (state.selectedDir === dir) state.detailLoading = false
   }
   // 后台构建 / 分支面板：有密钥才自动拉（没密钥会白等一次 steamcmd）
-  if (state.hasApiKey) void loadBuildPanel()
+  if (state.selectedDir === dir && state.hasApiKey) void loadBuildPanel()
 }
 
 /** 待处理里某一条「永久忽略 / 恢复提示」—— 写进 settings，重开还在 */
@@ -665,7 +738,8 @@ export async function ignoreProblem(text, on = true) {
   if (!dir || !text) return
   const res = await api.app.ignoreProblem(dir, text, on)
   if (!res?.ok) return toast(res?.error || t('没记下来'), 'bad')
-  if (res.app) state.detail = res.app
+  // 等待期间可能已经切到别的 App：旧 App 的 readApp 结果不能写进当前 detail
+  if (res.app && state.selectedDir === dir) state.detail = res.app
   // 侧栏那颗灯也要跟着变
   const row = state.apps.find((a) => a.dirName === dir)
   if (row && res.app) {
@@ -710,12 +784,19 @@ function syncAppMeta(dirName) {
 }
 
 export async function reloadDetail() {
-  if (!state.selectedDir) return
-  state.detail = await api.sdk.app(state.selectedDir)
-  // Depot tab 选中的那个可能已经没了（改名 / 删除），回落到编号最小的那个。
-  ensureActiveDepot()
-  // 左侧列表里这张 App 卡片跟着更新（尤其是切完分支后的 SetLive）
-  syncAppMeta(state.selectedDir)
+  const dir = state.selectedDir
+  if (!dir) return
+  try {
+    const d = await api.sdk.app(dir)
+    if (state.selectedDir !== dir) return
+    state.detail = d
+    // Depot tab 选中的那个可能已经没了（改名 / 删除），回落到编号最小的那个。
+    ensureActiveDepot()
+    // 左侧列表里这张 App 卡片跟着更新（尤其是切完分支后的 SetLive）
+    syncAppMeta(dir)
+  } catch (e) {
+    if (state.selectedDir === dir) toast(String(e?.message || e), 'bad')
+  }
 }
 
 /**
@@ -733,7 +814,8 @@ function ensureActiveDepot() {
 export function setActiveDepot(id) {
   state.activeDepot = String(id)
   // 检查文件面板里是上一个 Depot 的结果，切走就收起来（每个 Depot 的结果仍缓存在 preflightByDepot）
-  if (state.preflight?.data) state.preflight = { busy: false, error: null, data: null }
+  // 扫描中（busy=true、data=null）也要清：旧请求会因 stale 直接退出，不清 busy 会永远卡在“检查中”
+  state.preflight = { busy: false, error: null, data: null }
 }
 
 /** Apps 列表拖动排序：记住 dirName 顺序，下次启动仍按这个顺序显示 */
@@ -890,7 +972,7 @@ export async function toggleDepotUpload(depotId) {
     res = { ok: false, error: String(e?.message || e) }
   }
   if (!res?.ok) {
-    toast(res?.error || t('切换失败'), 'error')
+    toast(res?.error || t('切换失败'), 'bad')
     return
   }
   const next = { ...(state.uploadOff || {}) }
@@ -1295,7 +1377,7 @@ export function selectedPicks(w) {
 
 export async function submitWizard() {
   const w = state.wizard
-  if (!w) return
+  if (!w || w.busy) return
   const picked = selectedPicks(w)
   w.error = null
 
@@ -1365,7 +1447,29 @@ export async function renameApp(dirName, newName) {
     return res
   }
   if (!res.changed) return res
-  state.selectedDir = res.dirName
+  const oldName = dirName
+  const nextName = res.dirName
+  // 主进程已经把 settings.json 里按目录名存的键迁移好了；这里同步内存中的副本
+  if (state.uploadOff && Object.prototype.hasOwnProperty.call(state.uploadOff, oldName)) {
+    const next = { ...state.uploadOff }
+    const oldList = Array.isArray(next[oldName]) ? next[oldName].map(String) : []
+    const curList = Array.isArray(next[nextName]) ? next[nextName].map(String) : []
+    next[nextName] = [...new Set([...oldList, ...curList])]
+    delete next[oldName]
+    state.uploadOff = next
+  }
+  if (state.folderMap && Object.prototype.hasOwnProperty.call(state.folderMap, oldName)) {
+    state.folderMap[nextName] = state.folderMap[oldName]
+    delete state.folderMap[oldName]
+  }
+  if (Array.isArray(state.appOrder)) {
+    state.appOrder = state.appOrder.map((x) => (x === oldName ? nextName : x))
+  }
+  if (state.sessionIgnored && Object.prototype.hasOwnProperty.call(state.sessionIgnored, oldName)) {
+    state.sessionIgnored[nextName] = state.sessionIgnored[oldName]
+    delete state.sessionIgnored[oldName]
+  }
+  state.selectedDir = nextName
   toast(t('已改名为 {name}', { name: res.dirName }))
   await rescan()
   await selectApp(res.dirName)
@@ -1493,7 +1597,9 @@ export function syncPickAll(on) {
   const picks = {}
   for (const d of state.verify.data?.steamDepots || []) {
     const id = String(d.depotId || '')
-    if (id && !local.has(id)) picks[id] = true
+    // 平台未知的后台 Depot 不能自动建：没有平台就推不出 <项目文件夹>\<平台>，
+    // 会写出项目根目录 + 默认 win64 的错配置，只能走「手动加」
+    if (id && d.platform && !local.has(id)) picks[id] = true
   }
   state.syncPicks = picks
 }
@@ -1514,6 +1620,10 @@ export async function syncAddSelected() {
     for (const id of picked) {
       const d = all.find((x) => String(x.depotId) === id)
       if (!d) continue
+      if (!d.platform) {
+        failed.push(`${id}: ${t('平台未知')}`) // i18n-ignore 模板里的 t() 检查器认不出
+        continue
+      }
       // 内容目录默认落在项目文件夹下的平台子目录
       const root = projectDir ? `${projectDir}\\${d.platform}` : ''
       const res = await api.app.addDepot(forDir, {
@@ -1663,6 +1773,7 @@ export function slideDepotHint() {
 }
 
 export function closeDepotSlide() {
+  if (state.depotSlide?.busy) return
   state.depotSlide = null
 }
 
@@ -1700,6 +1811,7 @@ export function setDepotPlatform({ os, arch }) {
 export async function submitDepotSlide() {
   const s = state.depotSlide
   if (!s) return { ok: false }
+  if (s.busy) return { ok: false }
   if (!/^\d+$/.test(String(s.depotId || '').trim())) {
     s.error = t('DepotID 必须是数字')
     return { ok: false }
@@ -1740,8 +1852,8 @@ export async function submitDepotSlide() {
 export async function pickDepotRoot() {
   const s = state.depotSlide
   if (!s) return
-  const p = await api.settings.pickFolder(s.contentRoot)
-  if (p) s.contentRoot = p
+  const r = await api.settings.pickFolder(s.contentRoot)
+  if (r?.ok && r.path) s.contentRoot = r.path
 }
 
 /* ------------------------------------------------------------------ *
@@ -1797,12 +1909,14 @@ export function openOrphanDialog() {
 }
 
 export function closeOrphanDialog() {
+  if (state.orphanDialog?.busy) return
   state.orphanDialog = null
 }
 
 export async function submitOrphanDialog() {
   const d = state.orphanDialog
   if (!d) return
+  if (d.busy) return
   d.busy = true
   d.error = null
   try {
@@ -1835,17 +1949,17 @@ export function closeDrawer() {
 
 export async function saveApp(patch, { silent = false } = {}) {
   if (!state.selectedDir) return { ok: false }
-  const res = await api.app.update(state.selectedDir, patch)
+  const dir = state.selectedDir
+  const res = await api.app.update(dir, patch)
   if (!res.ok) {
     toast(res.error || t('保存失败'), 'bad')
     return res
   }
-  // 只有一个 depot 时，内容目录一起改，省得改两遍
-  if (patch.contentRoot != null && state.detail?.depots?.length === 1) {
-    await api.app.updateDepot(state.selectedDir, state.detail.depots[0].file, {
-      contentRoot: patch.contentRoot
-    })
-  }
+  // App 层的 ContentRoot 是「项目文件夹」，各 Depot 的内容目录是 <项目文件夹>\<平台>。
+  // 改项目文件夹不再顺手把唯一的 Depot 内容目录也改成项目根目录（那会把整棵项目树都传上去）；
+  // 需要跟着改的话由用户点「各 Depot 按项目文件夹重排」。
+  // 项目文件夹/描述等变了以后，旧的文件检查结果不再代表当前状态
+  if (state.preflightByDepot?.[dir]) delete state.preflightByDepot[dir]
   await reloadDetail()
   if (!silent) toast(t('已保存'))
   return res
@@ -1853,11 +1967,14 @@ export async function saveApp(patch, { silent = false } = {}) {
 
 export async function saveDepot(depotFile, patch) {
   if (!state.selectedDir) return { ok: false }
-  const res = await api.app.updateDepot(state.selectedDir, depotFile, patch)
+  const dir = state.selectedDir
+  const res = await api.app.updateDepot(dir, depotFile, patch)
   if (!res.ok) {
     toast(res.error || t('保存失败'), 'bad')
     return res
   }
+  // 内容目录/排除规则变了，之前「检查文件」的缓存作废
+  if (state.preflightByDepot?.[dir]) delete state.preflightByDepot[dir]
   await reloadDetail()
   state.drawer = state.drawer ? { ...state.drawer, depotFile: res.file || depotFile } : null
   toast(res.renamed ? t('已保存（文件重命名为 {file}）', { file: res.file }) : t('已保存'))
@@ -1922,6 +2039,8 @@ export async function openDeleteDialog() {
 }
 
 export function closeDeleteDialog() {
+  // 正在删（可能正在删大目录）时不允许关闭：删完/失败会写回这个对象，关了界面就看不到失败原因
+  if (state.deleteDialog?.busy) return
   state.deleteDialog = null
 }
 
@@ -1931,16 +2050,38 @@ export async function confirmDelete() {
   // 二次点击的「第一次」由弹窗自己管（armed 状态）；这里只管真删。
 
   d.busy = true
-  const res = await api.app.delete(d.dirName, d.deleteContent)
-  if (!res.ok) {
+  d.error = null
+  let res
+  try {
+    res = await api.app.delete(d.dirName, d.deleteContent)
+  } catch (e) {
+    res = { ok: false, error: String(e?.message || e) }
+  }
+  if (!res || !res.ok) {
     d.busy = false
-    d.error = res.error
+    d.error = res?.error || t('删除失败')
+    if (state.deleteDialog !== d) toast(d.error, 'bad')
     return
   }
 
-  state.deleteDialog = null
+  const goneName = d.dirName
+  if (state.deleteDialog === d) state.deleteDialog = null
   state.drawer = null
-  if (state.selectedDir === d.dirName) {
+  // 清理内存里按目录名存的设置（主进程也已清理 settings.json 里的对应键）
+  if (state.uploadOff && Object.prototype.hasOwnProperty.call(state.uploadOff, goneName)) {
+    const next = { ...state.uploadOff }
+    delete next[goneName]
+    state.uploadOff = next
+  }
+  if (state.folderMap && Object.prototype.hasOwnProperty.call(state.folderMap, goneName)) {
+    delete state.folderMap[goneName]
+  }
+  if (Array.isArray(state.appOrder)) state.appOrder = state.appOrder.filter((x) => x !== goneName)
+  if (state.sessionIgnored && Object.prototype.hasOwnProperty.call(state.sessionIgnored, goneName)) {
+    delete state.sessionIgnored[goneName]
+  }
+  if (state.preflightByDepot) delete state.preflightByDepot[goneName]
+  if (state.selectedDir === goneName) {
     state.selectedDir = null
     state.detail = null
   }
@@ -1971,10 +2112,13 @@ export function clearLogs() {
 
 /** 记下这次运行是哪个 App —— 跑完时界面可能已经切走了 */
 function captureRunTarget() {
+  const dir = state.selectedDir || ''
+  const live = state.detail && state.detail.dirName === dir ? state.detail : null
+  const scanned = state.apps.find((a) => a.dirName === dir) || null
   return {
-    dirName: state.selectedDir || '',
-    appId: String(state.detail?.appId || ''),
-    appName: state.selectedDir || ''
+    dirName: dir,
+    appId: String(live?.appId ?? scanned?.appId ?? ''),
+    appName: dir
   }
 }
 
@@ -1999,9 +2143,27 @@ export async function runCheck() {
 
 export async function runBuild({ preview, password, local, guardCode }) {
   if (state.running || !state.selectedDir) return
+  // 只允许给当前真正加载好的 App 启动构建：切 App 的加载间隙里 detail 不属于 selectedDir
+  if (!state.detail || state.detail.dirName !== state.selectedDir || state.detail.error) return
+  const target = captureRunTarget()
+  // 同步上锁，避免 await 期间（refreshScriptUpdate / IPC）再点一次并发起两次构建
+  state.running = true
+  state.runKind = 'build'
+  state.runPreview = !!preview
+  state.runLocal = !!local
+  state.runGuardCode = String(guardCode || '').trim()
+  // 目标 App 在启动时就记下来：构建期间用户很可能去别的 App 看东西
+  state.runTarget = target
   // 构建脚本不是最新就先拦下来：旧 build.ps1 不认「跳过某个 Depot」这类参数，
   // 放它跑下去只会得到一个「看起来成功、其实传了不该传的 Depot」的结果。
   await refreshScriptUpdate()
+  if (state.selectedDir !== target.dirName) {
+    // 启动前用户已经切去别的 App 了：取消这次启动，不把构建算到新 App 头上
+    state.running = false
+    state.runKind = null
+    state.runTarget = null
+    return
+  }
   if (state.scriptUpdate?.needsUpdate) {
     const files = [...(state.scriptUpdate.missing || []), ...(state.scriptUpdate.stale || [])].join(listSeparator())
     toast(
@@ -2010,23 +2172,26 @@ export async function runBuild({ preview, password, local, guardCode }) {
         : t('构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试', { files }),
       'bad'
     )
+    state.running = false
+    state.runKind = null
+    state.runTarget = null
     return
   }
+  // 到这里已确认当前选中的就是目标 App，clearLogs() 清的就是它的输出
   clearLogs()
   state.askPasswordError = null
   state.askGuard = null
-  state.running = true
-  state.runKind = 'build'
-  state.runPreview = !!preview
-  state.runLocal = !!local
-  state.runGuardCode = String(guardCode || '').trim()
-  // 目标 App 在启动时就记下来：构建期间用户很可能去别的 App 看东西
-  state.runTarget = captureRunTarget()
-  pushLog(
+  pushLogTo(
+    target.dirName,
     'system',
-    `> build.ps1 -App ${state.selectedDir}${preview ? ' -Preview' : ''}${local ? ' -Local' : ''}`
+    `> build.ps1 -App ${target.dirName}${preview ? ' -Preview' : ''}${local ? ' -Local' : ''}`
   )
-  const res = await api.run.build(state.selectedDir, !!preview, password, !!local, guardCode)
+  let res
+  try {
+    res = await api.run.build(target.dirName, !!preview, password, !!local, guardCode)
+  } catch (e) {
+    res = { ok: false, error: String(e?.message || e) }
+  }
 
   if (res.ok) {
     state.runId = res.id
@@ -2040,20 +2205,24 @@ export async function runBuild({ preview, password, local, guardCode }) {
 
   if (res.needsPassword) {
     // 不把这条当成错误刷进日志，而是弹输入行让用户补密码
-    state.logs = []
-    // local 也要带着 —— 否则补完密码会退化成一次普通上传
-    state.askPassword = { preview: !!preview, local: !!local }
+    bucketFor(target.dirName).logs = []
+    // local 和目标 App 都带着 —— 否则补完密码会退化成普通上传 / 跑到别的 App
+    state.askPassword = { preview: !!preview, local: !!local, dirName: target.dirName }
     state.askPasswordError = res.error
     return
   }
 
-  pushLog('stderr', res.error || t('启动失败'))
+  pushLogTo(target.dirName, 'stderr', res.error || t('启动失败'))
 }
 
 /** 用户在界面里补了密码 */
 export async function submitPassword(pw, { remember = false } = {}) {
   const req = state.askPassword
   if (!req || !pw) return
+  if (req.dirName && state.selectedDir !== req.dirName) {
+    cancelPasswordPrompt()
+    return
+  }
   if (remember) {
     const r = await api.settings.setPassword(pw)
     if (r.ok) state.hasPassword = true
@@ -2070,6 +2239,10 @@ export async function submitPassword(pw, { remember = false } = {}) {
 export async function submitGuardCode(code) {
   const req = state.askGuard
   if (!req || !code) return
+  if (req.dirName && state.selectedDir !== req.dirName) {
+    state.askGuard = null
+    return
+  }
   state.askGuard = null
   await runBuild({ preview: req.preview, local: req.local, guardCode: code })
 }
@@ -2186,6 +2359,7 @@ export function wireEvents() {
   api.run.onExit((d) => {
     state.running = false
     state.runId = null
+    state.prompt = null
     const code = d.code
     const kind = state.runKind
     const wasPreview = state.runPreview
@@ -2200,7 +2374,8 @@ export function wireEvents() {
     const appName = runTarget.appName || ''
     const targetDir = runTarget.dirName || ''
     const targetLogs = bucketFor(targetDir).logs
-    state.lastExit = { code, at: Date.now(), kind }
+    // 退出状态写到这次运行的目标 App 自己的输出桶里；中途切走也不会写到别的 App 上
+    bucketFor(targetDir).lastExit = { code, at: Date.now(), kind }
     pushLogTo(targetDir, code === 0 ? 'system' : 'stderr', t('— 进程结束，退出码 {code} —', { code }))
     state.runKind = null
     state.runLocal = false
@@ -2215,7 +2390,7 @@ export function wireEvents() {
           text
         )
       ) {
-        state.askGuard = { preview: wasPreview, local: wasLocal }
+        state.askGuard = { preview: wasPreview, local: wasLocal, dirName: targetDir }
       }
     }
 
@@ -2245,7 +2420,7 @@ export function wireEvents() {
     // 正式上传成功 -> 记下来，界面上给一个直接跳 Steamworks 的入口
     // 本地服务器构建不算上传 —— 一个字节都没到 Steam
     if (code === 0 && kind === 'build' && !wasPreview && !wasLocal) {
-      state.uploaded = { appId: runTarget.appId || '', at: Date.now() }
+      state.uploaded = { appId: runTarget.appId || '', dirName: targetDir, at: Date.now() }
       // 从这次运行的日志里取 BuildID，只汇报「已上传」，不核对后台最新构建
       void verifyUploadedBuild(
         String(runTarget.appId || ''),
@@ -2316,7 +2491,10 @@ export function setDropOver(on) {
   state.drop.over = !!on
 }
 
-export function closeDrop() {
+export function closeDrop(force = false) {
+  // 分析/导入进行中不能关闭：后台任务没法取消，关了之后结果回来又会弹出来，
+  // 提前清 .drop-probe 还会把正在用的解压目录删掉。等这一步做完再关。
+  if (state.drop.busy && !force) return
   state.drop.data = null
   state.drop.error = null
   state.drop.over = false
@@ -2409,6 +2587,7 @@ export async function dropSyncDepot(depotId, platform) {
 export async function dropAnalyze(target) {
   const p = String(target || '').trim()
   if (!p) return
+  if (state.drop.busy) return
   state.drop.over = false
   state.drop.busy = true
   state.drop.error = null
@@ -2455,6 +2634,8 @@ export async function dropAnalyze(target) {
 /** 第二步：导入选好的 Depot（没有就给新建一个） */
 export async function dropApply(spec) {
   if (!state.selectedDir) return toast(t('先选一个 App'), 'bad')
+  if (state.drop.busy) return { ok: false, error: t('还在处理上一个导入，稍等一下') }
+  const applyDir = state.selectedDir
   state.drop.busy = true
   try {
     const res = await api.drop.apply({
@@ -2469,7 +2650,9 @@ export async function dropApply(spec) {
       state.drop.error = res?.error || t('放不进去')
       return res
     }
-    closeDrop()
+    closeDrop(true)
+    // 内容被替换了，之前「检查文件」的缓存作废
+    if (state.preflightByDepot?.[applyDir]) delete state.preflightByDepot[applyDir]
     await rescan()
     await reloadDetail()
     toast(t('已复制进 {path}', { path: res.contentRoot }), 'ok')
@@ -2496,6 +2679,7 @@ export function openClearAchievements() {
     error: '',
     done: false,
     appName: d.dirName || state.selectedDir || '',
+    dirName: d.dirName || state.selectedDir || '',
     appId: String(d.appId),
     message: ''
   }
@@ -2513,12 +2697,14 @@ export function closeClearAchievements() {
  */
 export async function clearAchievementsNow() {
   const c = state.clearAchievements
-  if (!c || c.busy || !state.selectedDir) return null
+  const dir = c?.dirName || state.selectedDir
+  if (!c || c.busy || !dir) return null
   c.busy = true
   c.error = ''
   c.done = false
   try {
-    const res = await api.steam.clearAchievements(state.selectedDir)
+    // 清的是打开弹窗时选定的那个 App，不跟着当前选择变
+    const res = await api.steam.clearAchievements(dir)
     if (!res || res.ok === false) {
       c.error = res?.error || t('清空失败')
       return res

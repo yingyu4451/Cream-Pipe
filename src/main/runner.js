@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import { StringDecoder } from 'node:string_decoder'
 import { t } from './i18n.js'
 
 /* ------------------------------------------------------------------ *
@@ -66,6 +67,17 @@ export function killRun(id) {
   return { ok: true }
 }
 
+/** 退出/关闭窗口前结束所有还在跑的任务 */
+export function killAllRuns() {
+  for (const id of [...runs.keys()]) {
+    try {
+      killRun(id)
+    } catch {
+      /* 尽力而为 */
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ *
  *  启动一个 PowerShell 脚本，实时流式回报输出
  * ------------------------------------------------------------------ */
@@ -125,25 +137,30 @@ export function runScript({
 
   let bufOut = ''
   let bufErr = ''
+  const decOut = new StringDecoder('utf8')
+  const decErr = new StringDecoder('utf8')
 
   // 万一密码以任何形式回显到输出里，这里兜底抹掉，绝不进界面
   const scrub = (s) => (password ? String(s).split(password).join('********') : String(s))
 
-  const emit = (stream, raw) => {
-    const text = scrub(raw.toString('utf8'))
+  const emit = (stream, rawText) => {
+    if (!rawText) return
+    // 缓冲里保留未脱敏的原文，按整行再脱敏 —— 密码被 chunk 截断时也能匹配到
     const key = stream === 'stderr' ? 'bufErr' : 'bufOut'
-    let buf = (key === 'bufErr' ? bufErr : bufOut) + text
+    let buf = (key === 'bufErr' ? bufErr : bufOut) + rawText
     const parts = buf.split(/\r?\n/)
     buf = parts.pop() ?? ''
     if (key === 'bufErr') bufErr = buf
     else bufOut = buf
 
-    for (const line of parts) {
-      if (line === '' && stream === 'stderr') continue
+    for (const rawLine of parts) {
+      if (rawLine === '' && stream === 'stderr') continue
+      const line = scrub(rawLine)
       record.lines.push({ stream, line, t: Date.now() })
       onData?.({ stream, line, raw: line })
     }
 
+    const text = rawText
     // 手机令牌：steamcmd 会停在「Please confirm the login in the Steam Mobile app」
     // 上等你 —— 不用输任何码，去手机上点一下就行。这条要抢在下面「验证码」那条前面判，
     // 因为那句话里也含 "Steam Guard"。stdout 被块缓冲时看不到，属于尽力而为。
@@ -168,16 +185,27 @@ export function runScript({
     }
   }
 
-  child.stdout.on('data', (d) => emit('stdout', d))
-  child.stderr.on('data', (d) => emit('stderr', d))
+  child.stdout.on('data', (d) => emit('stdout', decOut.write(d)))
+  child.stderr.on('data', (d) => emit('stderr', decErr.write(d)))
 
   child.on('error', (err) => {
     onData?.({ stream: 'stderr', line: t('无法启动 {exe}：{message}', { exe, message: err.message }), raw: '' })
   })
 
   child.on('close', (code) => {
-    if (bufOut) emit('stdout', Buffer.from(bufOut))
-    if (bufErr) emit('stderr', Buffer.from(bufErr))
+    emit('stdout', decOut.end())
+    emit('stderr', decErr.end())
+    // 最后一行没有换行结尾时，上面的 emit 会把它留在 buf 里；这里补发出来
+    for (const stream of ['stdout', 'stderr']) {
+      const raw = stream === 'stderr' ? bufErr : bufOut
+      if (!raw) continue
+      if (stream === 'stderr') bufErr = ''
+      else bufOut = ''
+      if (raw === '' && stream === 'stderr') continue
+      const line = scrub(raw)
+      record.lines.push({ stream, line, t: Date.now() })
+      onData?.({ stream, line, raw: line })
+    }
     runs.delete(id)
     onExit?.({ code, runId: id, lines: record.lines })
   })

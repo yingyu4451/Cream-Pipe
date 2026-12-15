@@ -68,7 +68,7 @@ function portFree(port) {
     const s = net.createServer()
     s.once('error', () => resolve(false))
     s.once('listening', () => s.close(() => resolve(true)))
-    s.listen(port, '0.0.0.0')
+    s.listen(port, '127.0.0.1')
   })
 }
 
@@ -336,7 +336,9 @@ export async function startLocal(settings, port = DEFAULT_PORT) {
             : t('监听 {port} 端口失败：{message}', { port: p, message: e.message })
       })
     })
-    s.listen(p, '0.0.0.0', () => {
+    // 只绑本机回环：Steam 客户端和 probePort 都走 127.0.0.1，
+    // 没必要把还没发布的 htdocs 暴露给同一局域网的其他机器。
+    s.listen(p, '127.0.0.1', () => {
       if (done) return
       done = true
       resolve({ ok: true })
@@ -426,7 +428,10 @@ function findSteamPath() {
 export function steamDevCfg(settings, port = DEFAULT_PORT) {
   const steamPath = findSteamPath()
   const host = '127.0.0.1'
-  const line = `@localcontentserver ${host}`
+  const p = Number(port) || DEFAULT_PORT
+  // 不是 80 端口时必须带端口写进 steam_dev.cfg，否则 Steam 客户端还是去连 80；
+  // 带端口的格式按官方文档用引号包起来："ip:port"。
+  const line = p === DEFAULT_PORT ? `@localcontentserver ${host}` : `@localcontentserver "${host}:${p}"`
   if (!steamPath) {
     return { ok: false, error: t('找不到 Steam 安装目录（注册表里没有）'), line }
   }

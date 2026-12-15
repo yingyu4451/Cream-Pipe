@@ -11,6 +11,7 @@ import {
   openDeleteDialog,
   renameApp,
   rescan,
+  reloadDetail,
   toast,
   ignoreProblem,
   restoreProblemThisRun
@@ -160,10 +161,12 @@ async function commitEdit(key) {
   }
   const v = editValue.value.trim()
   if (key === 'appId' && !v) return toast(t('AppID 不能空'), 'bad')
+  if (key === 'appId' && !/^\d+$/.test(v)) return toast(t('AppID 必须是数字'), 'bad')
   if (key === 'buildOutput' && !v) return toast(t('BuildOutput 不能空 —— 日志和构建缓存都放这儿'), 'bad')
   busy.value = true
   try {
-    await saveApp({ [key]: v })
+    const res = await saveApp({ [key]: v })
+    if (res?.ok === false) return
     editing.value = null
     sync()
   } finally {
@@ -221,6 +224,8 @@ async function syncDepotRoots() {
         })
       : t('各 Depot 已经就是这个结构，没有改动')
   }
+  // 主进程已经改了 vdf；不刷新 detail 的话抽屉/Depot 矩阵还显示旧路径
+  await reloadDetail()
   sync()
   await rescan()
 }
@@ -229,13 +234,15 @@ async function submit() {
   busy.value = true
   try {
     if (isDepot.value) {
-      await saveDepot(drawer.value.depotFile, {
+      const res = await saveDepot(drawer.value.depotFile, {
         depotId: depotForm.value.depotId.trim(),
         platform: depotForm.value.platform,
         contentRoot: depotForm.value.contentRoot.trim(),
         exclusions: depotForm.value.exclusions.map((s) => s.trim()).filter(Boolean),
         userConfig: depotForm.value.userConfig.map((s) => s.trim()).filter(Boolean)
       })
+      // 保存失败时保留用户刚填的草稿，不要 sync() 覆盖掉
+      if (res?.ok === false) return
     } else {
       // App 那边是一行一条、点了按钮就单独保存，这里没有需要一起提交的东西
     }
@@ -277,6 +284,7 @@ function removeUserConfig(i) {
 const depotArmed = ref(false)
 const depotLeft = ref(0)
 let depotTick = null
+let depotArmedAt = 0
 
 function depotDisarm() {
   depotArmed.value = false
@@ -288,6 +296,7 @@ function depotDisarm() {
 function doDelete() {
   if (!depotArmed.value) {
     depotArmed.value = true
+    depotArmedAt = Date.now()
     depotLeft.value = 5
     clearInterval(depotTick)
     depotTick = setInterval(() => {
@@ -296,6 +305,8 @@ function doDelete() {
     }, 1000)
     return
   }
+  // 双击的第二次 click 间隔太短，不算“确认”
+  if (Date.now() - depotArmedAt < 350) return
   depotDisarm()
   busy.value = true
   deleteDepot(drawer.value.depotFile).finally(() => {
@@ -304,6 +315,13 @@ function doDelete() {
 }
 
 onUnmounted(depotDisarm)
+
+watch(
+  () => state.drawer,
+  (v) => {
+    if (!v) depotDisarm()
+  }
+)
 </script>
 
 <template>

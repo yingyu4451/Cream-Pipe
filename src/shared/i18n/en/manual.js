@@ -21,11 +21,11 @@ export default {
   '窗口任意位置拖入文件夹或 zip。自动认出平台（看 UnityPlayer.dll / .app / .so），告诉你该导入哪个 Depot；同一个平台还没 Depot，就现场建一个。':
     'Drag a folder or zip anywhere in the window. The platform is detected from UnityPlayer.dll / .app / .so and the tool tells you which depot to import it into — if that platform has no depot yet, it creates one on the spot.',
   '读后台 Depot': 'Read depots from the backend',
-  '向导里填 AppID，点「读后台 Depot」，拿回后台真实的 DepotID 和体积，不用照着 AppID+1 猜。':
-    'Enter the AppID in the wizard and click “Read backend depots” to get the real DepotIDs and sizes from Steamworks — no more guessing AppID+1.',
+  '向导里填 AppID，点「读后台 Depot」，后台已有的 DepotID 和平台会直接填进对应的平台行，不用照着 AppID+1 猜。':
+    'Enter the AppID in the wizard and click “Read backend depots” — existing DepotIDs and platforms from the backend are filled straight into the matching platform rows, so you don’t have to guess AppID+1.',
   '同步 Depot': 'Sync depots',
-  '后台建好、本地还没配的 Depot，勾上一次性补进 scripts。':
-    'Depots that exist in the backend but aren’t configured locally yet — tick them and they’re added to the scripts in one go.',
+  '后台建好、本地还没配的 Depot，勾上后点「添加选中的 N 个」补进 scripts；平台未知的要点「手动加」。':
+    'Tick depots that exist in the backend but aren’t configured locally yet, then click “Add selected (N)” to add them to the scripts. Depots with an unknown platform need “Add manually”.',
   '一个 App 管多平台': 'One app, many platforms',
   'win64 / macOS / linux 各建一个 Depot，一次构建全传。不用为了多平台拆成好几个 App。':
     'Create one depot per platform (win64 / macOS / linux) and ship them all in a single build. No need to split platforms across several apps.',
@@ -76,8 +76,8 @@ export default {
     'Runs a complete build without sending a single byte to Steam.',
   '正式上传': 'Upload',
   '真上传。要点两次才生效。': 'The real upload. Takes two clicks to confirm.',
-  '读后台这个 App 下的 Depot 列表，勾上就把本地没有的补进 scripts。':
-    'Reads the depot list for this app from the backend; tick the ones you want and any missing locally are added to the scripts.',
+  '读后台这个 App 下的 Depot 列表，勾上并点「添加选中的 N 个」就把本地没有的补进 scripts。':
+    'Reads the depot list for this app from the backend; tick the ones you want and click “Add selected (N)” to add the missing ones to the scripts.',
   '本地服务器': 'Local server',
   '把内容指到本地 ContentServer，Steam 客户端直接从你机器读。':
     'Points content at the local ContentServer so the Steam client reads straight from your machine.',

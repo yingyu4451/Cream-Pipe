@@ -103,8 +103,6 @@ export default {
   '判断依据：{why}': 'Detected by: {why}',
   '特征：{list}': 'Markers: {list}',
   '文件太多，只统计了前 3 万个。': 'Too many files — only the first 30,000 were counted.',
-  'macOS 的 .app bundle 传上去容易坏签名 —— 跑「检查文件」能看到详情，Valve 的 tools\\ContentPrep 是专门处理这个的。':
-    'Uploading a macOS .app bundle easily breaks its signature — run “Check files” for details; Valve’s tools\\ContentPrep is built for exactly this.',
 
   // —— DropDialog：选 Depot ——
   '文件已经读完，后台 Depot 还在读取…列表稍后会自动补全。':
