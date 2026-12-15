@@ -27,8 +27,8 @@ defineEmits(['pointerdown', 'click'])
     @pointerdown="$emit('pointerdown', $event)"
     @click="$emit('click', $event)"
   >
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="text-body font-normal truncate">{{ app.dirName }}</span>
+    <div class="flex items-center gap-2 min-w-0 min-h-[42px]">
+      <span class="text-body font-normal leading-[1.5] line-clamp-2 break-words">{{ app.dirName }}</span>
       <GripVertical class="ml-auto shrink-0 text-faint/60" :size="12" :stroke-width="2" />
     </div>
   </button>
