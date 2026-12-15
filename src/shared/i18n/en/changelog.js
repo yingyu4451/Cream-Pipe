@@ -3,6 +3,15 @@
  * 键与源码里的中文原文逐字一致；改中文时两边一起改。
  */
 export default {
+  // —— 1.4.0 ——
+  '工具更名为 Cream Pipe：exe、安装包、应用标识和快捷方式同步更新；旧版设置、账号与密钥首次启动自动迁移': 'Renamed the app to Cream Pipe: exe, installers, app identity and shortcuts are updated, and existing settings, accounts and keys are migrated automatically on first launch.',
+  '新增「项目文件夹默认创建位置」设置，新建 App 时的默认项目文件夹位置可以修改': 'Added a “Default project folder location” setting so the default project folder for new apps can be changed.',
+  '移除内置使用手册': 'Removed the built-in manual.',
+  'App 列表卡片默认使用两行文字高度；Depot 为空时提示可以拖入游戏文件夹或游戏压缩包导入': 'App cards now default to two lines of text in height, and the empty Depot state now mentions that you can drag in a game folder or game archive to import a Depot.',
+  '新建 App 的 AppID 输入框占满剩余宽度，下拉列表里本地已有的 App 置底且不可点击': 'In New App, the AppID field now fills the remaining width, and apps that already exist locally are placed at the bottom of the dropdown and cannot be selected.',
+  '「后台构建」更名为「生成版本上线」，中文界面里的 live 统一改为「上线」；分支面板不再显示 default 分支；弹窗和侧边栏禁止点击外部关闭': 'Renamed “Backend builds” to “Publish builds” and unified the Chinese “live” wording as “publish”; the branch panel no longer shows the default branch; dialogs and side drawers no longer close when clicking outside.',
+  '统一标签上下内边距、功能栏分隔线以及图标与文字垂直居中；更新日志改为一次只展开一个版本；打开浏览器的按钮统一带图标（「去后台取密钥」改为「获取密钥」）': 'Unified pill vertical padding, toolbar dividers, and vertical centering of icons and text; the changelog now opens only one version at a time; every button that opens the browser now has an icon, and “Get key from the backend” was renamed to “Get key”.',
+
   // —— 1.3.1 ——
   '文件导入改成先清空目标内容目录、再复制新包：上一次构建留下的旧插件、BepInEx、QA 工具文件不会再跟着新包一起传上 Steam': 'File import now clears the target content folder before copying the new build, so old plugins, BepInEx and QA-tool files from the previous build can no longer travel to Steam with the new upload.',
   '导入弹窗会提前说明要清空哪个目录；只允许清空「项目文件夹 / 平台」这一层，源文件夹为空、目标不在项目文件夹下或指向磁盘根目录时会直接拒绝，避免误删': 'The import dialog now says which folder will be cleared. It only clears the platform subfolder directly inside the project folder, and refuses when the source is empty, the target sits outside the project folder, or the target points at a drive root — so nothing is deleted by mistake.',
