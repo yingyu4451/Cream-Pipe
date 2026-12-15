@@ -43,27 +43,34 @@ const win = window.api.win
   <header
     class="drag s-header shrink-0 flex items-center gap-3 pl-4"
   >
-    <!-- 标记：和 scripts/make-icon.mjs 画的是同一个图形，几何常量一一对应
-         （背景 #2f516e→#121a24、立方体顶 #8fd4fa / 左 #3f92c9 / 右 #245c8c、箭头 #eaf6ff；
-         立方体顶顶点 (128,118)、半宽 58、半高 34、侧面下沉 50；箭头杆 x119-137 y40-150，
-         箭头三角 (96,74)(160,74)(128,22)）。箭头先画、立方体压上去，看着就是从箱子里升出来。
-         这里用矢量重画而不是贴 build/icon.png —— 22px 下位图会糊。 -->
+    <!-- 标记：和 scripts/make-icon.mjs 的 Cream Pipe 图标一致：
+         深蓝圆角底 + 奶油色 C 形弯管 + 三颗上升蒸汽。这里用矢量重画，22px 下不发糊。 -->
     <div class="flex items-center gap-2.5 no-drag">
       <svg viewBox="0 0 256 256" class="w-5 h-5 shrink-0" aria-hidden="true">
         <defs>
           <linearGradient id="tb-logo-bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2f516e" />
-            <stop offset="1" stop-color="#121a24" />
+            <stop offset="0" stop-color="#223b51" />
+            <stop offset="1" stop-color="#0d1722" />
+          </linearGradient>
+          <linearGradient id="tb-logo-cream" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff5df" />
+            <stop offset="0.55" stop-color="#e8c992" />
+            <stop offset="1" stop-color="#cfa56c" />
           </linearGradient>
         </defs>
         <rect width="256" height="256" rx="54" fill="url(#tb-logo-bg)" />
-        <rect x="119" y="40" width="18" height="110" fill="#eaf6ff" />
-        <polygon points="96,74 160,74 128,22" fill="#eaf6ff" />
-        <polygon points="128,118 186,152 128,186 70,152" fill="#8fd4fa" />
-        <polygon points="70,152 128,186 128,236 70,202" fill="#3f92c9" />
-        <polygon points="186,152 128,186 128,236 186,202" fill="#245c8c" />
+        <path
+          d="M 155.83 106.57 A 52 52 0 1 0 155.83 173.43"
+          fill="none"
+          stroke="url(#tb-logo-cream)"
+          stroke-width="32"
+          stroke-linecap="round"
+        />
+        <circle cx="187" cy="83" r="13" fill="#fbefd9" />
+        <circle cx="207" cy="58" r="9" fill="#fbefd9" opacity="0.85" />
+        <circle cx="222" cy="35" r="6" fill="#fbefd9" opacity="0.62" />
       </svg>
-      <span class="s-brand whitespace-nowrap">SteamSDK Tool</span>
+      <span class="s-brand whitespace-nowrap">Cream Pipe</span>
     </div>
 
     <div class="h-4 w-px bg-line" />

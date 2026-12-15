@@ -1,7 +1,7 @@
-appId: com.yingyu.steamsdktool
+appId: com.yingyu.creampipe
 # 产品名用 ASCII：它会参与安装路径、exe 文件名、快捷方式与卸载项显示名，
-# 中文容易在某些环境出问题，所以统一用 SteamSDK Tool（界面文案里的品牌名另外由 i18n 决定）。
-productName: SteamSDK Tool
+# 中文容易在某些环境出问题，所以统一用 Cream Pipe（界面文案里的品牌名另外由 i18n 决定）。
+productName: Cream Pipe
 copyright: Copyright © 2026 YingYu
 
 directories:
@@ -49,14 +49,14 @@ win:
   icon: build/icon.ico
   # 不用 ${productName}：它带空格，gh 上传时会把空格换成点，
   # 跟 latest.yml 里记的文件名对不上，electron-updater 就会 404。
-  artifactName: SteamSDK-Tool-${version}-setup.${ext}
+  artifactName: Cream-Pipe-${version}-setup.${ext}
 
 portable:
   # 名字里带 portable，别让更新逻辑把它当成安装包
-  artifactName: SteamSDK-Tool-${version}-portable.${ext}
+  artifactName: Cream-Pipe-${version}-portable.${ext}
   # 不申请管理员权限：便携版的意义就是解压即用
   requestExecutionLevel: user
-  unpackDirName: SteamSDKTool
+  unpackDirName: CreamPipe
 
 # 增量更新：electron-updater 靠 latest.yml 找版本、靠 .blockmap 只下改动的块。
 # 走 generic + /releases/latest/download/，不需要 api.github.com（那里匿名只有 60 次/小时）。
@@ -76,8 +76,8 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   # 快捷方式 / 应用列表 / 卸载列表统一用产品名（ASCII），外网用户看到的名字不再依赖语言
-  shortcutName: SteamSDK Tool
-  uninstallDisplayName: SteamSDK Tool
+  shortcutName: Cream Pipe
+  uninstallDisplayName: Cream Pipe
   deleteAppDataOnUninstall: false
   # 安装包 / 卸载程序自己的图标
   installerIcon: build/icon.ico

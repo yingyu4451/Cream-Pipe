@@ -1,5 +1,5 @@
 # 生成安装向导左侧的竖图（164x314，NSIS 要求 24 位 BMP）。
-# 用 System.Drawing 直接画：渐变底 + 我们的立方体 logo + 字标。
+# 用 System.Drawing 直接画：渐变底 + Cream Pipe 图标 + 字标。
 # 跑：pwsh -File scripts\make-installer-art.ps1
 # 产物：build\installerSidebar.bmp / build\uninstallerSidebar.bmp
 
@@ -74,7 +74,7 @@ function New-Sidebar([string]$out, [string]$wordmark, [string]$sub) {
   # 底部版本
   $fVer = New-Object System.Drawing.Font('JetBrains Mono', 9, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
   $bVer = New-Object System.Drawing.SolidBrush($cFaint)
-  $slug = 'steamsdk-tool'
+  $slug = 'cream-pipe'
   $verRect = New-Object System.Drawing.RectangleF(0, 288, $W, 14)
   $g.DrawString($slug, $fVer, $bVer, $verRect, $sf)
 
@@ -84,7 +84,7 @@ function New-Sidebar([string]$out, [string]$wordmark, [string]$sub) {
   "  生成 $out"
 }
 
-New-Sidebar (Join-Path $root 'build\installerSidebar.bmp') 'SteamSDK' '上传工作台'
-New-Sidebar (Join-Path $root 'build\uninstallerSidebar.bmp') 'SteamSDK' '卸载程序'
+New-Sidebar (Join-Path $root 'build\installerSidebar.bmp') 'Cream Pipe' '上传工作台'
+New-Sidebar (Join-Path $root 'build\uninstallerSidebar.bmp') 'Cream Pipe' '卸载程序'
 
 Get-ChildItem (Join-Path $root 'build') -Filter '*Sidebar.bmp' | Select-Object Name, Length | Format-Table -AutoSize

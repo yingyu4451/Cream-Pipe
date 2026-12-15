@@ -1,6 +1,6 @@
-# SteamSDK Tool
+# Cream Pipe
 
-一个给 Steam 开发者用的桌面工具：**一份 SteamSDK 管所有 App / Depot / 版本**，不用给每个版本复制一份 SDK，也不用记 steamcmd 的命令行。
+一个给 Steam 开发者用的现代桌面工具：把原先偏命令行的 steamcmd / SteamPipe 检查、构建、上传和上线流程，做成更直观、更顺手的图形界面。
 
 界面参考 Steam 自己的视觉风格，Vue 3 + Electron，Windows 免安装包，界面支持**中文 / English**（设置里切换，即时生效）。
 
@@ -27,7 +27,7 @@
 
 ## 快速开始
 
-1. 下载并运行 `SteamSDK Tool-x.y.z-setup.exe`；
+1. 下载并运行 `Cream-Pipe-x.y.z-setup.exe`；
 2. 第一次打开跟着三步引导走：**① 确认 SteamSDK 路径 → ② 填 Steam 账号 → ③ 新建或选一个 App**；
    - 老用户可以直接点「跳过教程」，所有设置都在「设置」页；
 3. 点「读取后台 Depot」，它会列出 Steamworks 后台这个 App 下**已经配好的 Depot**，勾上就自动填好 DepotID；
@@ -209,10 +209,10 @@ $env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
 pnpm dist
 # 3. 发 release —— tag 必须写成 vX.Y.Z，更新器按这个找
 gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
-  "release\SteamSDK-Tool-0.2.0-setup.exe" `
-  "release\SteamSDK-Tool-0.2.0-portable.exe" `
+  "release\Cream-Pipe-0.2.0-setup.exe" `
+  "release\Cream-Pipe-0.2.0-portable.exe" `
   "release\latest.yml" `
-  "release\SteamSDK-Tool-0.2.0-setup.exe.blockmap"
+  "release\Cream-Pipe-0.2.0-setup.exe.blockmap"
 ```
 
 > 四个文件都要传。
@@ -221,7 +221,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
 > - **不传 `latest.yml`**，`electron-updater` 找不到版本，增量更新就退回整包下载（还能用，只是每次 106 MB）。
 > - **不传 `.blockmap`**，没有块表，同样退回整包。
 
-文件名**不能带空格**：`win.artifactName` 里用的是 `SteamSDK-Tool-${version}-setup.${ext}` 而不是 `${productName}`。因为 `gh` 上传时会把空格换成点，和 `latest.yml` 里记的名字对不上，下载就 404。
+文件名**不能带空格**：`win.artifactName` 里用的是 `Cream-Pipe-${version}-setup.${ext}` 而不是 `${productName}`。因为 `gh` 上传时会把空格换成点，和 `latest.yml` 里记的名字对不上，下载就 404。
 
 ### 增量更新是怎么工作的
 
@@ -229,7 +229,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
 
 - 版本信息来自 `<release>/latest.yml`，地址是 `https://github.com/yingyu4451/SteamSDK-Tool/releases/latest/download/`（由 `resources/app-update.yml` 带进去）
 - 它拿新旧两版的 `.blockmap` 对比，**只下改动的块** —— 0.1.12 → 0.1.13 实测只下 938 KB（整包 106.8 MB）
-- 下载前会先把「当前版本的块表」写进 `%LOCALAPPDATA%\steamsdk-tool-updater\current.blockmap`：从对应 tag 的 release 资产里取（约 118 KB），和 NSIS 安装时缓存的 `installer.exe` 拼成差分基准 —— 所以**第一次更新也能增量**，不用等下一轮
+- 下载前会先把「当前版本的块表」写进 `%LOCALAPPDATA%\cream-pipe-updater\current.blockmap`：从对应 tag 的 release 资产里取（约 118 KB），和 NSIS 安装时缓存的 `installer.exe` 拼成差分基准 —— 所以**第一次更新也能增量**，不用等下一轮
 - `app-update.yml` 里写死了 `useMultipleRangeRequest: false`：GitHub 的下载端不支持 multipart range（会回 501），不关掉它差分永远失败、只能退回整包
 
 还会走整包的情况：

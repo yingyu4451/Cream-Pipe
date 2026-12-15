@@ -110,7 +110,7 @@ let mainWindow = null
 
 /** 窗口标题（任务栏 / Alt+Tab 显示的那个）。中英两种界面都叫这个名字，所以不走 t() */
 function windowTitle() {
-  return 'SteamSDK Tool'
+  return 'Cream Pipe'
 }
 
 /**
@@ -1593,6 +1593,26 @@ function registerIpc() {
  *  生命周期
  * ------------------------------------------------------------------ */
 
+/** 从旧品牌 SteamSDK Tool 的 userData 目录迁移设置、凭据与密钥（仅打包版，首次运行新名字时） */
+function migrateLegacyUserData() {
+  if (!app.isPackaged) return
+  try {
+    const newDir = app.getPath('userData')
+    const oldDir = path.join(app.getPath('appData'), 'steamsdk-tool')
+    if (path.resolve(newDir) === path.resolve(oldDir)) return
+    if (fs.existsSync(path.join(newDir, 'settings.json'))) return
+    if (!fs.existsSync(oldDir)) return
+    fs.mkdirSync(newDir, { recursive: true })
+    for (const name of ['settings.json', 'credentials.bin', 'webapi.key', 'Local State', 'depot-platforms.json']) {
+      const from = path.join(oldDir, name)
+      const to = path.join(newDir, name)
+      if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to)
+    }
+  } catch {
+    /* 迁移失败不挡启动，用户仍可在设置里重新填 */
+  }
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -1604,15 +1624,16 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
+    migrateLegacyUserData()
     // 任务栏 / 开始菜单靠这个 ID 认「这是哪个应用」。
     //
     // **开发版必须用另一个 ID**：开发时跑的是 node_modules\electron\dist\electron.exe，
-    // 如果和打包版共用一个 ID，Windows 会把「com.yingyu.steamsdktool」这个身份跟
+    // 如果和打包版共用一个 ID，Windows 会把「com.yingyu.creampipe」这个身份跟
     // electron.exe 的图标（那个原子球）绑在一起缓存下来 —— 用户装好的应用再打开，
     // 任务栏和快捷方式就会显示成 Electron 的图标。以前好几轮「图标又变回 electron」
     // 都是这个原因，不是打包没带图标。
     app.setAppUserModelId(
-      app.isPackaged ? 'com.yingyu.steamsdktool' : 'com.yingyu.steamsdktool.dev'
+      app.isPackaged ? 'com.yingyu.creampipe' : 'com.yingyu.creampipe.dev'
     )
     // 工具自带的构建脚本在安装包的 resources\scripts 下（开发时在仓库的 resources\scripts）。
     // 先定下位置，再给当前 SDK 补一次 —— 干净机器上 SDK 里本来就没有 build.ps1 / check.ps1。

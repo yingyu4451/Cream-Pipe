@@ -47,12 +47,12 @@ function spawnNode(script, args) {
 function appRunning() {
   return new Promise((resolve) => {
     if (process.platform !== 'win32') return resolve(false)
-    const child = spawn('tasklist', ['/FI', 'IMAGENAME eq SteamSDK Tool.exe', '/NH'], {
+  const child = spawn('tasklist', ['/FI', 'IMAGENAME eq Cream Pipe.exe', '/NH'], {
       windowsHide: true
     })
     let out = ''
     child.stdout.on('data', (d) => (out += d))
-    child.on('close', () => resolve(/SteamSDK Tool\,?exe/i.test(out) || /SteamSDK Tool\.exe/i.test(out)))
+    child.on('close', () => resolve(/Cream Pipe\,?exe/i.test(out) || /Cream Pipe\.exe/i.test(out)))
     child.on('error', () => resolve(false))
   })
 }
@@ -97,7 +97,7 @@ async function build() {
   building = false
   if (code === 0) {
     const sec = ((Date.now() - t0) / 1000).toFixed(1)
-    log(`✔ win-unpacked 已更新（${sec}s）→ release/win-unpacked/SteamSDK Tool.exe`)
+  log(`✔ win-unpacked 已更新（${sec}s）→ release/win-unpacked/Cream Pipe.exe`)
     if (dirty) return build()
     return 0
   }

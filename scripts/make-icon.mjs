@@ -4,8 +4,7 @@
  *
  *   node scripts/make-icon.mjs
  *
- * 图形：Steam 蓝底 + 等距立方体（depot / 内容箱）+ 从箱子里升起的上传箭头。
- * 箭头先画、箱子后压上去，看起来就是「把内容推进 Depot 里再传上去」。
+ * 图形：深蓝圆角底 + 奶油色 C 形弯管 + 从开口升起的蒸汽圆点（Cream Pipe）。
  *
  * ICO 里放 7 个尺寸（16/24/32/48/64/128/256）：
  * taskbar、Alt+Tab、资源管理器小图标各用各的尺寸，只放一个 256 会让
@@ -169,7 +168,7 @@ const ARROW = [0xea, 0xf6, 0xff]
 const byte = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(255, Math.round(v))) : 0)
 
 /** 按目标尺寸画一张 RGBA 图。几何坐标按 size/256 缩放，小尺寸多超采样一点。 */
-function render(size) {
+function renderLegacy(size) {
   const k = size / BASE
   const SS = size <= 32 ? 8 : 4
   const px = Buffer.alloc(size * size * 4)
@@ -276,6 +275,141 @@ function render(size) {
     }
   }
 
+  return px
+}
+
+/* ---------------- Cream Pipe 图标图形 ----------------
+   深蓝圆角底 + 奶油色弯管（C 形，右侧开口）+ 上升的蒸汽圆点。
+   主体只用几何形状，逐像素超采样，保证 16px 任务栏图标仍然清楚。 */
+
+const CP_BG_TOP = [0x22, 0x3b, 0x51]
+const CP_BG_BOT = [0x0d, 0x17, 0x22]
+const CP_RIM = [0xf4, 0xe4, 0xc6]
+const CP_LIGHT = [0xff, 0xf5, 0xdf]
+const CP_DARK = [0xcf, 0xa5, 0x6c]
+const CP_SHADE = [0xad, 0x7c, 0x47]
+const CP_STEAM = [0xfb, 0xef, 0xd9]
+
+function render(size) {
+  const SS = size <= 32 ? 8 : 4
+  const px = Buffer.alloc(size * size * 4)
+  const scale = BASE / size
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+
+  // 弯管：圆心 (116, 140)，中心线半径 52，管径 32，右侧留 80° 开口
+  const CX = 116
+  const CY = 140
+  const R = 52
+  const HW = 16
+  const GAP = (40 * Math.PI) / 180
+  const capA = { x: CX + R * Math.cos(GAP), y: CY - R * Math.sin(GAP) }
+  const capB = { x: CX + R * Math.cos(GAP), y: CY + R * Math.sin(GAP) }
+  const pipeDist = (x, y) => {
+    const dx = x - CX
+    const dy = y - CY
+    const d = Math.hypot(dx, dy)
+    let best = Infinity
+    if (Math.abs(Math.atan2(dy, dx)) >= GAP) best = Math.abs(d - R) - HW
+    best = Math.min(best, Math.hypot(x - capA.x, y - capA.y) - HW)
+    best = Math.min(best, Math.hypot(x - capB.x, y - capB.y) - HW)
+    return best
+  }
+
+  // 开口上方升起的三颗奶油色蒸汽
+  const steam = [
+    { x: 187, y: 83, r: 13, a: 1 },
+    { x: 207, y: 58, r: 9, a: 0.85 },
+    { x: 222, y: 35, r: 6, a: 0.62 }
+  ]
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let rr = 0
+      let gg = 0
+      let bb = 0
+      let inside = 0
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const qx = (x + (sx + 0.5) / SS) * scale
+          const qy = (y + (sy + 0.5) / SS) * scale
+          const bgCover = roundRectCoverage(qx, qy, BASE, 54)
+          if (bgCover < 0.5) continue
+          inside++
+
+          let t = clamp(qy / (BASE - 1))
+          let c = [
+            mix(CP_BG_TOP[0], CP_BG_BOT[0], t),
+            mix(CP_BG_TOP[1], CP_BG_BOT[1], t),
+            mix(CP_BG_TOP[2], CP_BG_BOT[2], t)
+          ]
+
+          // 顶部偏右的暖光
+          const gl = clamp(1 - Math.hypot(qx - 188, qy - 32) / 190) ** 2
+          c = [
+            mix(c[0], CP_RIM[0], gl * 0.16),
+            mix(c[1], CP_RIM[1], gl * 0.16),
+            mix(c[2], CP_RIM[2], gl * 0.16)
+          ]
+
+          // 细描边
+          if (bgCover < 0.985) {
+            c = [
+              mix(c[0], CP_RIM[0], 0.26),
+              mix(c[1], CP_RIM[1], 0.26),
+              mix(c[2], CP_RIM[2], 0.26)
+            ]
+          }
+
+          // 弯管柔和投影
+          if (pipeDist(qx, qy - 4) <= 0) {
+            c = [mix(c[0], 0, 0.32), mix(c[1], 0, 0.32), mix(c[2], 0, 0.32)]
+          }
+
+          if (pipeDist(qx, qy) <= 0) {
+            const d = Math.hypot(qx - CX, qy - CY)
+            const grad = clamp(((qx - 42) + (qy - 70)) / 350)
+            c = [
+              mix(CP_LIGHT[0], CP_DARK[0], grad),
+              mix(CP_LIGHT[1], CP_DARK[1], grad),
+              mix(CP_LIGHT[2], CP_DARK[2], grad)
+            ]
+            // 外沿高光 / 内沿阴影：让奶油管看起来有厚度
+            if (d > R + 5) {
+              const hi = clamp((d - (R + 5)) / (HW - 5)) * 0.42
+              c = [mix(c[0], 255, hi), mix(c[1], 252, hi), mix(c[2], 244, hi)]
+            } else if (d < R - 4) {
+              const sh = clamp((R - 4 - d) / (HW - 4)) * 0.35
+              c = [
+                mix(c[0], CP_SHADE[0], sh),
+                mix(c[1], CP_SHADE[1], sh),
+                mix(c[2], CP_SHADE[2], sh)
+              ]
+            }
+          }
+
+          for (const s of steam) {
+            if (Math.hypot(qx - s.x, qy - s.y) <= s.r) {
+              c = [
+                mix(c[0], CP_STEAM[0], s.a),
+                mix(c[1], CP_STEAM[1], s.a),
+                mix(c[2], CP_STEAM[2], s.a)
+              ]
+            }
+          }
+          rr += c[0]
+          gg += c[1]
+          bb += c[2]
+        }
+      }
+      const i = (y * size + x) * 4
+      if (inside > 0) {
+        px[i] = byte(rr / inside)
+        px[i + 1] = byte(gg / inside)
+        px[i + 2] = byte(bb / inside)
+        px[i + 3] = byte((inside / (SS * SS)) * 255)
+      }
+    }
+  }
   return px
 }
 

@@ -24,7 +24,7 @@ import { t } from './i18n.js'
 
 const FALLBACK_OWNER = 'yingyu4451'
 const FALLBACK_REPO = 'SteamSDK-Tool'
-const UA = 'SteamSDK-Tool-Updater'
+const UA = 'Cream-Pipe-Updater'
 const TIMEOUT = 20000
 
 /**
@@ -396,7 +396,7 @@ export async function downloadUpdate({ url, name, onProgress } = {}) {
   if (!url) return { ok: false, error: t('没读到安装包地址（GitHub 的资产列表当时没返回）。过一会儿再点一次「检查更新」。') }
   const dir = path.join(app.getPath('userData'), 'updates')
   fs.mkdirSync(dir, { recursive: true })
-  const dest = path.join(dir, String(name || 'SteamSDK-Tool-setup.exe').replace(/[\\/:*?"<>|]/g, '_'))
+  const dest = path.join(dir, String(name || 'Cream-Pipe-setup.exe').replace(/[\\/:*?"<>|]/g, '_'))
 
   let req
   try {
@@ -646,9 +646,9 @@ function updaterCacheDirName() {
   try {
     const text = fs.readFileSync(updaterYmlPath(), 'utf8')
     const m = /^\s*updaterCacheDirName:\s*['"]?([^'"\r\n]+?)['"]?\s*$/m.exec(text)
-    return m ? m[1].trim() : 'steamsdk-tool-updater'
+    return m ? m[1].trim() : 'cream-pipe-updater'
   } catch {
-    return 'steamsdk-tool-updater'
+    return 'cream-pipe-updater'
   }
 }
 
@@ -683,7 +683,7 @@ async function blockmapUrlOf(version) {
     /* 资产列表读不到就直接拼名字 */
   }
   return `${repoUrl()}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(
-    `SteamSDK-Tool-${version}-setup.exe.blockmap`
+    `Cream-Pipe-${version}-setup.exe.blockmap`
   )}`
 }
 

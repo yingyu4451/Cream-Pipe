@@ -342,20 +342,30 @@ function skip() {
             <svg viewBox="0 0 256 256" class="w-11 h-11 shrink-0">
               <defs>
                 <linearGradient id="ob-bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#2f516e" />
-                  <stop offset="1" stop-color="#121a24" />
+                  <stop offset="0" stop-color="#223b51" />
+                  <stop offset="1" stop-color="#0d1722" />
+                </linearGradient>
+                <linearGradient id="ob-cream" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff5df" />
+                  <stop offset="0.55" stop-color="#e8c992" />
+                  <stop offset="1" stop-color="#cfa56c" />
                 </linearGradient>
               </defs>
               <rect width="256" height="256" rx="54" fill="url(#ob-bg)" />
-              <rect x="3" y="3" width="250" height="250" rx="51" fill="none" stroke="#66c0f4" stroke-opacity=".3" />
-              <path d="M119 40h18v110h-18z" fill="#eaf6ff" />
-              <path d="M96 74h64l-32-52z" fill="#eaf6ff" />
-              <path d="M128 118 186 152 128 186 70 152z" fill="#8fd4fa" />
-              <path d="M70 152 128 186v50L70 202z" fill="#3f92c9" />
-              <path d="M186 152 128 186v50l58-34z" fill="#245c8c" />
+              <rect x="3" y="3" width="250" height="250" rx="51" fill="none" stroke="#f4e4c6" stroke-opacity=".3" />
+              <path
+                d="M 155.83 106.57 A 52 52 0 1 0 155.83 173.43"
+                fill="none"
+                stroke="url(#ob-cream)"
+                stroke-width="32"
+                stroke-linecap="round"
+              />
+              <circle cx="187" cy="83" r="13" fill="#fbefd9" />
+              <circle cx="207" cy="58" r="9" fill="#fbefd9" opacity="0.85" />
+              <circle cx="222" cy="35" r="6" fill="#fbefd9" opacity="0.62" />
             </svg>
             <div>
-              <h2 class="text-title font-semibold m-0">SteamSDK Tool</h2>
+              <h2 class="text-title font-semibold m-0">Cream Pipe</h2>
               <p class="text-label text-muted mt-1 mb-0">
                 {{ t('一份 SDK 管所有 App / Depot / 版本，不用给每个版本复制一份 SDK。') }}
               </p>

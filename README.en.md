@@ -1,4 +1,4 @@
-# SteamSDK Tool
+# Cream Pipe
 
 A desktop tool for Steam developers: **one SteamSDK install manages every App / Depot / build**, so you don't copy the SDK per version and don't have to memorise steamcmd flags.
 
@@ -29,7 +29,7 @@ This tool folds all of that into one window: **one App = one project folder, wit
 
 ## Quick start
 
-1. Download and run `SteamSDK-Tool-x.y.z-setup.exe`;
+1. Download and run `Cream-Pipe-x.y.z-setup.exe`;
 2. Follow the three-step guide on first launch: **① confirm the SteamSDK path → ② enter your Steam account → ③ create or pick an App**;
    - Returning users can click **Skip tutorial**; everything lives on the Settings page;
 3. Click **Read backend** — it lists the Depots already configured for this App in Steamworks, and ticking one fills in the real DepotID;
@@ -203,7 +203,7 @@ A portable build can't overwrite itself while running, so its update is manual b
 Installed builds (not the portable exe) use `electron-updater`:
 
 - Version info comes from `<release>/latest.yml`, fed in via `resources/app-update.yml` (served from `releases/latest/download/`, never the GitHub API — no anonymous rate limit);
-- Before downloading, the updater seeds `%LOCALAPPDATA%\steamsdk-tool-updater\current.blockmap` from the matching `vX.Y.Z` release asset (~118 KB) and pairs it with the `installer.exe` that NSIS keeps in that folder — so even the **first** update is incremental;
+- Before downloading, the updater seeds `%LOCALAPPDATA%\cream-pipe-updater\current.blockmap` from the matching `vX.Y.Z` release asset (~118 KB) and pairs it with the `installer.exe` that NSIS keeps in that folder — so even the **first** update is incremental;
 - `electron-updater` then diffs the old/new `.blockmap` files and downloads only the changed blocks — 0.1.12 → 0.1.13 took 938 KB instead of 106.8 MB;
 - `app-update.yml` sets `useMultipleRangeRequest: false` because GitHub's download endpoints reject multipart range requests (HTTP 501);
 - Portable builds always download the full package and swap manually;
@@ -222,7 +222,7 @@ $env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
 pnpm dist
 # 3. publish — the tag MUST be vX.Y.Z, that's what the updater looks for
 gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
-  "release\SteamSDK-Tool-0.2.0-setup.exe" "release\SteamSDK-Tool-0.2.0-portable.exe"
+"release\Cream-Pipe-0.2.0-setup.exe" "release\Cream-Pipe-0.2.0-portable.exe"
 ```
 
 > Upload both. If only the setup is published, portable users get an installer — downloadable, but the wrong thing.
