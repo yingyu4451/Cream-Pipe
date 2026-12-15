@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Download, ShieldOff, Wrench, Minus, Plus, LoaderCircle, Check, TriangleAlert, FolderOpen } from '@lucide/vue'
+import { Download, ShieldOff, Wrench, Minus, Plus, LoaderCircle, Check, TriangleAlert, FolderOpen, ExternalLink, BookOpen, SquareArrowOutUpRight } from '@lucide/vue'
 import ChangelogDialog from './ChangelogDialog.vue'
 import {
   state,
@@ -555,7 +555,8 @@ async function openContentBuilder() {
               class="btn no-drag"
               @click="openExternal('https://partner.steamgames.com/apps/webapikeys')"
             >
-              {{ t('去后台取密钥') }}
+              <ExternalLink :size="13" :stroke-width="1.9" />
+              {{ t('获取密钥') }}
             </button>
             <span v-if="keyMsg" class="text-label" :class="keyMsg.tone === 'bad' ? 'text-danger' : 'text-accent'">
               {{ keyMsg.text }}
@@ -698,7 +699,10 @@ async function openContentBuilder() {
               >
                 {{ u.installing ? t('正在安装…') : u.portable ? t('打开下载位置') : t('重启并安装') }}
               </button>
-              <button class="btn px-3  no-drag" @click="openReleases()">{{ t('在 GitHub 上看') }}</button>
+              <button class="btn px-3  no-drag" @click="openReleases()">
+                <ExternalLink :size="13" :stroke-width="1.9" />
+                {{ t('在 GitHub 上看') }}
+              </button>
             </div>
 
             <div v-if="!u.ready && !u.data.asset && !u.incremental" class="mt-2 text-micro text-faint">
@@ -716,12 +720,17 @@ async function openContentBuilder() {
 
           <div class="mt-3.5 flex gap-2 flex-wrap">
             <button class="btn no-drag" @click="openExternal('https://partner.steamgames.com/doc/sdk/uploading')">
+              <BookOpen :size="13" :stroke-width="1.9" />
               {{ t('SteamPipe 文档') }}
             </button>
             <button class="btn no-drag" @click="openExternal('https://partner.steamgames.com/apps/builds')">
+              <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
               {{ t('Steamworks 构建页') }}
             </button>
-            <button class="btn no-drag" @click="openReleases()">{{ t('GitHub 仓库') }}</button>
+            <button class="btn no-drag" @click="openReleases()">
+              <ExternalLink :size="13" :stroke-width="1.9" />
+              {{ t('GitHub 仓库') }}
+            </button>
             <button class="btn no-drag" @click="changelogOpen = true">{{ t('更新日志') }}</button>
           </div>
         </section>

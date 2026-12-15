@@ -83,7 +83,7 @@ export default {
   '清除': 'Clear',
   '测试中…': 'Testing...',
   '测试密钥': 'Test key',
-  '去后台取密钥': 'Get a key from the backend',
+  '获取密钥': 'Get key',
   '密钥已用 DPAPI 加密保存': 'Key encrypted with DPAPI and saved',
   '已清除密钥': 'Key cleared',
   '密钥无效或权限不够（需要 Publisher 级别）':

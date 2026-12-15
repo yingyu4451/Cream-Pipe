@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { RefreshCw, LoaderCircle, X, Lock, Rocket, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, LoaderCircle, X, Lock, Rocket, TriangleAlert, SquareArrowOutUpRight } from '@lucide/vue'
 import {
   state,
   selectedApp,
@@ -339,7 +339,10 @@ onBeforeUnmount(stopPoll)
               :hint="t('查看生成版本并上线需要 Publisher 级别的 Web API 密钥；先到设置里填上。')"
             >
               <button class="btn btn-primary" @click="openSettings">{{ t('去设置') }}</button>
-              <button class="btn" @click="openBuildsPage">{{ t('打开构建页') }}</button>
+              <button class="btn" @click="openBuildsPage">
+                <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
+                {{ t('打开构建页') }}
+              </button>
             </EmptyState>
           </div>
 
@@ -347,7 +350,10 @@ onBeforeUnmount(stopPoll)
           <div v-else-if="loadError" class="flex-1 min-h-0 grid place-items-center p-8">
             <EmptyState :icon="TriangleAlert" :title="t('读取失败')" :hint="loadError">
               <button class="btn" @click="refresh">{{ t('重试') }}</button>
-              <button class="btn" @click="openBuildsPage">{{ t('打开构建页') }}</button>
+              <button class="btn" @click="openBuildsPage">
+                <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
+                {{ t('打开构建页') }}
+              </button>
             </EmptyState>
           </div>
 
@@ -380,7 +386,10 @@ onBeforeUnmount(stopPoll)
                 :title="buildsUnavailable ? t('当前密钥读不到构建历史') : t('后台还没有构建记录')"
                 :hint="buildsUnavailable ? t('检查密钥权限，或在后台网页查看构建。') : ''"
               >
-                <button class="btn" @click="openBuildsPage">{{ t('打开构建页') }}</button>
+                <button class="btn" @click="openBuildsPage">
+                  <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
+                  {{ t('打开构建页') }}
+                </button>
               </EmptyState>
             </div>
             <div v-else class="flex-1 min-h-0 overflow-y-auto scroll-thin divide-y divide-line">
@@ -491,6 +500,7 @@ onBeforeUnmount(stopPoll)
                 class="btn btn-sm shrink-0"
                 @click="openBuildsPage"
               >
+                <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
                 {{ t('打开构建页') }}
               </button>
               <button class="btn btn-sm shrink-0" @click="close">{{ t('关闭') }}</button>
