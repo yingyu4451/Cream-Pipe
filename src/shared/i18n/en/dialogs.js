@@ -157,8 +157,6 @@ export default {
   '平台 ↑↓': 'Platform ↑↓',
   '拖动排序：从上到下就是 DepotID +1、+2… 的顺序':
     'Drag to reorder: top to bottom sets the DepotID +1, +2... order',
-  '32 位和 ARM64 的 Depot 只有老项目才需要；新 App 一般只建 Windows 64 / macOS / Linux。':
-    '32-bit and ARM64 depots are only needed by old projects; new apps usually just create Windows 64, macOS and Linux.',
   '{n} 个脚本': '{n} script|{n} scripts',
   '{n} 个目录': '{n} folder|{n} folders',
   '例如 MyGame 正式版': 'e.g. MyGame release',

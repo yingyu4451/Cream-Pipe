@@ -112,9 +112,9 @@ watch(appId, () => {
       <span
         v-if="branchKey(current) === 'public'"
         class="pill pill-warn"
-        :title="t('SetLive 不能设 default 分支：请在「后台构建」里设 live，或改成 beta 分支')"
+        :title="t('SetLive 设为 default 无效：Steam 会把它当作空，不自动发布到任何分支')"
       >
-        {{ t('default · SetLive 不生效') }}
+        {{ t('default 无效，Steam 会改为空') }}
       </span>
       <span class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
         <button

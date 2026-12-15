@@ -4,9 +4,9 @@
 export default {
   // —— BranchPanel：标题 / 分支 pill ——
   '从后台刷新分支（Web API GetAppBetas）': 'Refresh branches from the backend (Web API GetAppBetas)',
-  'default · SetLive 不生效': 'default · SetLive has no effect',
-  'SetLive 不能设 default 分支：请在「后台构建」里设 live，或改成 beta 分支':
-    'SetLive cannot target the default branch: set it live from Backend builds, or pick a beta branch',
+  'default 无效，Steam 会改为空': 'default is invalid — Steam turns it into empty',
+  'SetLive 设为 default 无效：Steam 会把它当作空，不自动发布到任何分支':
+    'Setting SetLive to default is invalid: Steam treats it as empty and publishes to no branch automatically',
 
   // —— BranchPanel：分支按钮 / 新建 / 管理 ——
   '分支': 'Branches',
@@ -25,7 +25,6 @@ export default {
   // —— ConsoleLog：标题栏 ——
   '构建输出': 'Build output',
   '退出码 {code}': 'Exit code {code}',
-  '还没有运行过': 'Not run yet',
   '{n} 行': '{n} line|{n} lines',
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Prints every file via steamcmd; the log gets much longer — only needed when checking which files were actually uploaded',
@@ -48,8 +47,6 @@ export default {
     'Uploaded. One step left: set this build live (the branch is determined by SetLive).',
   '打开构建页': 'Open builds page',
   '知道了': 'Got it',
-  '点「检查配置」或「预览上传」开始，steamcmd 和脚本的输出会实时出现在这里。':
-    'Click “Check config” or “Preview upload” to start; output from steamcmd and the scripts appears here in real time.',
 
   // —— NewDepotSlideover：头部 / 后台读取 ——
   '新建 Depot': 'New depot',

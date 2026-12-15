@@ -174,7 +174,6 @@ const exitTone = computed(() => {
       <span v-else-if="state.lastExit" class="pill" :class="exitTone === 'ok' ? 'pill-ok' : 'pill-bad'">
         {{ t('退出码 {code}', { code: state.lastExit.code }) }}
       </span>
-      <span v-else class="text-label text-faint shrink-0 whitespace-nowrap hidden xl:inline">{{ t('还没有运行过') }}</span>
 
       <span class="ml-auto num text-micro text-faint shrink-0 whitespace-nowrap">{{ t('{n} 行', { n: num(state.logs.length) }) }}</span>
 
@@ -307,11 +306,7 @@ const exitTone = computed(() => {
       </div>
 
       <div v-if="!state.logs.length" class="h-full grid place-items-center">
-        <EmptyState
-          :icon="Terminal"
-          :title="t('还没有运行过')"
-          :hint="t('点「检查配置」或「预览上传」开始，steamcmd 和脚本的输出会实时出现在这里。')"
-        />
+        <EmptyState :icon="Terminal" />
       </div>
     </div>
   </section>

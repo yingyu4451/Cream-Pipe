@@ -16,7 +16,7 @@ defineProps({
     <div v-if="icon" class="empty-icon" :class="tone==='danger'?'empty-icon-danger':''">
       <component :is="icon" :size="compact ? 16 : 20" :stroke-width="1.8" />
     </div>
-    <div class="empty-title">{{ title }}</div>
+    <div v-if="title" class="empty-title">{{ title }}</div>
     <p v-if="hint" class="empty-hint">{{ hint }}</p>
     <div v-if="$slots.default" class="empty-actions">
       <slot />

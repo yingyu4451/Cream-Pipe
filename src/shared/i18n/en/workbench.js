@@ -120,9 +120,7 @@ export default {
   '只不上传，本地都还在': 'Not uploaded, still on disk',
   '… 还有 {n} 个': '... and {n} more',
   '没有文件被排除。': 'No files excluded.',
-  '还没有 Depot': 'No depots yet',
-  '点右上角「新建 Depot」，按平台各建一个 —— 一次构建会全平台一起传。':
-    'Click “New depot” in the top right and create one per platform — a single build uploads all platforms together.',
+  '点击右上角「新建 Depot」': 'Click “New depot” in the top right',
 
   // --- DepotMatrix：toast ---
   '创建失败': 'Create failed',

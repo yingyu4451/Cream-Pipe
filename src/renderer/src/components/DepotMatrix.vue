@@ -15,7 +15,6 @@ import {
   verifyAgainstSteam
 } from '../store.js'
 import PathLink from './PathLink.vue'
-import EmptyState from './EmptyState.vue'
 import { ChevronRight, Package, CloudUpload, CloudOff, RefreshCw } from '@lucide/vue'
 
 const props = defineProps({ depots: { type: Array, default: () => [] } })
@@ -394,7 +393,10 @@ async function openPath(p) {
     </div>
 
     <div v-else class="border-t border-line px-5 py-3">
-      <EmptyState compact :icon="Package" :title="t('还没有 Depot')" :hint="t('点右上角「新建 Depot」，按平台各建一个 —— 一次构建会全平台一起传。')" />
+      <div class="py-4 flex flex-col items-center gap-2 text-center">
+        <Package :size="30" :stroke-width="1.6" class="text-faint" />
+        <span class="text-label text-faint">{{ t('点击右上角「新建 Depot」') }}</span>
+      </div>
     </div>
   </section>
 </template>

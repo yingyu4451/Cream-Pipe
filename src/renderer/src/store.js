@@ -771,8 +771,6 @@ export async function selectApp(dirName) {
   } finally {
     if (state.selectedDir === dir) state.detailLoading = false
   }
-  // 后台构建 / 分支面板：有密钥才自动拉（没密钥会白等一次 steamcmd）
-  if (state.selectedDir === dir && state.hasApiKey) void loadBuildPanel()
 }
 
 /** 待处理里某一条「永久忽略 / 恢复提示」—— 写进 settings，重开还在 */
