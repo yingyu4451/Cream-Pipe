@@ -87,7 +87,7 @@ const loginMsg = computed(() => {
   const r = loginResult.value
   if (r && loginPhase.value !== 'idle') {
     if (r.ok && loginPhase.value === 'ok') {
-      return r.passwordChecked ? t('登录验证通过，账号和密码已保存') : t('steamcmd 用缓存令牌登录成功，账号已保存')
+      return r.passwordChecked ? t('登录验证通过，账号和密码已保存') : t('steamcmd 登录成功，账号已保存（本次没有校验密码，未保存密码）')
     }
     switch (r.reason) {
       case 'bad-password':
@@ -126,19 +126,30 @@ async function verifyAndSave() {
       return
     }
     await window.api.settings.save({ account: acct })
-    if (passwordDraft.value) {
-      const r = await window.api.settings.setPassword(passwordDraft.value)
-      if (!r?.ok) {
-        loginResult.value = { ...loginResult.value, ok: false, reason: 'save-password', error: r?.error || t('密码没存上') }
+    let savedPassword = false
+    // 只有这次真的走过 password: 提示（steamcmd 缺缓存凭据、实际校验了密码）才保存密码。
+    // 用缓存令牌登录成功时密码根本没被读过，填错也“成功”—— 绝不能把它存下来或声称已验证。
+    if (r.passwordChecked && passwordDraft.value) {
+      const saved = await window.api.settings.setPassword(passwordDraft.value)
+      if (!saved?.ok) {
+        loginResult.value = { ...loginResult.value, ok: false, reason: 'save-password', error: saved?.error || t('密码没存上') }
         loginPhase.value = 'fail'
-        return flash(r?.error || t('密码没存上'), 'bad')
+        return flash(saved?.error || t('密码没存上'), 'bad')
       }
+      savedPassword = true
       passwordDraft.value = ''
       state.hasPassword = true
+    } else if (!r.passwordChecked) {
+      // 缓存令牌登录，密码没被校验 —— 草稿也清掉，免得看起来像已经保存
+      passwordDraft.value = ''
     }
     loginPhase.value = 'ok'
     await reloadSettings()
-    flash(t('登录验证通过，账号和密码已保存'))
+    flash(
+      savedPassword
+        ? t('登录验证通过，账号和密码已保存')
+        : t('steamcmd 登录成功，账号已保存（本次没有校验密码，未保存密码）')
+    )
   } catch (e) {
     loginResult.value = { ok: false, reason: 'error', error: String(e?.message || e) }
     loginPhase.value = 'fail'

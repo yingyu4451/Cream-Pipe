@@ -175,12 +175,14 @@ export function runScript({
       })
     }
 
-    // Steam Guard / 两步验证：stdout 被块缓冲时看不到提示，属于尽力而为
+    // Steam Guard / 两步验证：构建时密码走 PowerShell 管道，验证码只能在启动时通过
+    // STEAMSDK_GUARD_CODE 环境变量给 steamcmd；运行中往 pwsh stdin 写是到不了 steamcmd 的，
+    // 所以这里只提示“本次会失败”，真正的补码入口在失败后的「带验证码重试」。
     if (!record.askedGuard && /two-?factor|guard code|verification code|验证码/i.test(text)) { // i18n-ignore
       record.askedGuard = true
       onPrompt?.({
-        kind: 'steamguard',
-        hint: t('Steam 要求两步验证码，请输入后回车')
+        kind: 'guard-notice',
+        hint: t('Steam 要 Steam Guard 验证码 —— 构建过程中没法中途补码，本次会失败；结束后在下面输入验证码重试')
       })
     }
   }

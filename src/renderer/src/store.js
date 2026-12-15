@@ -391,7 +391,7 @@ export async function testTypedLogin(account, password, guardCode) {
   }
 }
 
-export async function onboardSaveAccount() {
+export async function onboardSaveAccount({ savePassword = true } = {}) {
   const o = state.onboard
   o.busy = true
   o.error = null
@@ -399,12 +399,15 @@ export async function onboardSaveAccount() {
     const acc = String(o.account || '').trim()
     if (acc) await api.settings.save({ account: acc })
     if (o.password) {
-      const r = await api.settings.setPassword(o.password)
-      if (!r?.ok) {
-        o.error = r?.error || t('密码没存上')
-        return false
+      // 缓存令牌登录时 steamcmd 根本没读密码，false 表示这次密码没有被验证 —— 不能存
+      if (savePassword) {
+        const r = await api.settings.setPassword(o.password)
+        if (!r?.ok) {
+          o.error = r?.error || t('密码没存上')
+          return false
+        }
+        state.hasPassword = true
       }
-      state.hasPassword = true
       o.password = ''
     }
     state.settings = { ...(state.settings || {}), account: acc || state.settings?.account }
@@ -2207,7 +2210,13 @@ export async function runBuild({ preview, password, local, guardCode }) {
     // 不把这条当成错误刷进日志，而是弹输入行让用户补密码
     bucketFor(target.dirName).logs = []
     // local 和目标 App 都带着 —— 否则补完密码会退化成普通上传 / 跑到别的 App
-    state.askPassword = { preview: !!preview, local: !!local, dirName: target.dirName }
+    state.askPassword = {
+      preview: !!preview,
+      local: !!local,
+      dirName: target.dirName,
+      // 这次如果是带着验证码来重试的，补完密码后要把同一个码一起带上
+      guardCode: String(guardCode || '').trim()
+    }
     state.askPasswordError = res.error
     return
   }
@@ -2229,7 +2238,7 @@ export async function submitPassword(pw, { remember = false } = {}) {
   }
   state.askPassword = null
   state.askPasswordError = null
-  await runBuild({ preview: req.preview, password: pw, local: req.local })
+  await runBuild({ preview: req.preview, password: pw, local: req.local, guardCode: req.guardCode })
 }
 
 /**

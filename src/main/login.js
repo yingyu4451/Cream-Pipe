@@ -47,21 +47,30 @@ function logFile(settings) {
   return path.join(p.builderDir, 'logs', 'console_log.txt')
 }
 
-/** console_log.txt 是追加写的，所以只认「这次跑之前不存在」的那些行 */
-function lineCount(file) {
+/** console_log.txt 是追加写的：记下启动前的字节位置，只读之后追加的内容 */
+function fileOffset(file) {
   try {
-    return fs.readFileSync(file, 'utf8').split(/\r?\n/).length
+    return fs.statSync(file).size
   } catch {
     return 0
   }
 }
 
-function newLines(file, from) {
+function newLines(file, fromByte) {
   try {
-    return fs.readFileSync(file, 'utf8').split(/\r?\n/).slice(from)
+    const buf = fs.readFileSync(file)
+    const start = Math.max(0, Number(fromByte) || 0)
+    return buf.subarray(start).toString('utf8').split(/\r?\n/)
   } catch {
     return []
   }
+}
+
+/** 日志里的本地时间 `[YYYY-MM-DD HH:mm:ss]` 解析成毫秒（按本机时区，不能写死 +08:00） */
+function logStampMs(text) {
+  const m = /\[(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\] Logging in user/.exec(text)
+  if (!m) return NaN
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime()
 }
 
 /**
@@ -75,13 +84,15 @@ const MOBILE_RE =
   /Steam Guard mobile authenticator|confirm the login in the Steam Mobile app|Open the Steam Mobile app/i
 
 /** 把一次登录的日志翻成人话 */
-export function classifyLogin(lines = [], exitCode = null) {
-  const text = lines.join('\n')
+export function classifyLogin(lines = [], exitCode = null, liveText = '') {
+  // 日志文件里往往只有 "Logging in user ..."，真正的 password: / Steam Guard /
+  // 手机确认提示只在控制台输出里 —— 实时输出要一起参与判定。
+  const text = [...lines, String(liveText || '')].join('\n')
   const usedAccount = (/Logging in user '([^']+)'/i.exec(text) || [])[1] || ''
 
   // steamcmd 是先看缓存：有令牌就直接用，压根不会走到 password: 那一步。
   // 这种情况即使返回成功，也**不能**说密码是对的 —— 它根本没验。
-  const askedForPassword = /^\s*password:\s*$/im.test(text) && /Cached credentials not found/i.test(text)
+  const askedForPassword = /^\s*password:\s*$/im.test(text)
   // 机器没被授权过 → steamcmd 会要一个 Steam Guard 码。
   // 它那句提示写的是「check your email」，但绑了手机令牌的账号会走上面那条手机确认。
   const askedForGuard = /has not been authenticated for your account|Steam Guard code|Two-factor code/i.test(text)
@@ -103,6 +114,8 @@ export function classifyLogin(lines = [], exitCode = null) {
   if (exitCode === 0) return { ...base, ok: true, reason: 'ok' }
   // 手机确认这条路：等超时了也不能说人家密码错 —— 就是没人去点
   if (askedMobile) return { ...base, ok: false, reason: 'mobile-timeout' }
+  // 停在 Steam Guard code / Two-factor code 提示上等码，还没提交过码
+  if (askedForGuard) return { ...base, ok: false, reason: 'steam-guard' }
   if (/FAILED|Login Failure/i.test(text)) return { ...base, ok: false, reason: 'failed' }
   return { ...base, ok: false, reason: 'unknown' }
 }
@@ -125,7 +138,7 @@ export function loginTest(account, password, guardCode = '', settings, onWait) {
   }
 
   const file = logFile(settings)
-  const from = lineCount(file)
+  const from = fileOffset(file)
   const ctx = { p, user, password, guardCode, file, from, onWait }
 
   if (pty) return runPtyLogin(ctx)
@@ -167,7 +180,13 @@ function runPtyLogin({ p, user, password, guardCode, file, from, onWait }) {
       } catch {
         /* 进程可能已经自己退了 */
       }
-      resolve({ ...classifyLogin(newLines(file, from), extra.exitCode ?? null), ...extra })
+      const res = { ...classifyLogin(newLines(file, from), extra.exitCode ?? null, streamed), ...extra }
+      // 实时已经确认在等手机确认（管道模式可能只靠 30 秒兜底判断到），
+      // 最终结论不要因为日志文件里没有那句话就变成 unknown
+      if (toldMobile && !res.ok && res.reason !== 'bad-password' && res.reason !== 'rate-limit') {
+        res.reason = 'mobile-timeout'
+      }
+      resolve(res)
     }
 
     const write = (value) => {
@@ -231,8 +250,7 @@ function runPtyLogin({ p, user, password, guardCode, file, from, onWait }) {
       // 已经 Logging in 了，30 秒既不出错也不 OK —— 那就是在等人。
       if (!/Logging in user/i.test(text)) return
       if (/ERROR|Retrying|Logged in OK/i.test(text)) return
-      const m = /\[([\d-]+ [\d:]+)\] Logging in user/.exec(text)
-      const since = m ? Date.parse(m[1].replace(' ', 'T') + '+08:00') : NaN
+      const since = logStampMs(text)
       const waited = Number.isFinite(since) ? Date.now() - since : 0
       if (waited > 30000) {
         toldMobile = true
@@ -294,8 +312,7 @@ function runPipeLogin({ p, user, password, guardCode, file, from, onWait }) {
       // 取中间，两边都留出余量。
       if (!/Logging in user/i.test(text)) return
       if (/ERROR|Retrying|Logged in OK/i.test(text)) return
-      const m = /\[([\d-]+ [\d:]+)\] Logging in user/.exec(text)
-      const since = m ? Date.parse(m[1].replace(' ', 'T') + '+08:00') : NaN
+      const since = logStampMs(text)
       const waited = Number.isFinite(since) ? Date.now() - since : 0
       if (waited > 30000) {
         toldMobile = true
@@ -319,7 +336,11 @@ function runPipeLogin({ p, user, password, guardCode, file, from, onWait }) {
       clearTimeout(timer)
       clearInterval(ticker)
       const lines = newLines(file, from)
-      resolve({ ...classifyLogin(lines, extra.exitCode ?? null), ...extra })
+      const res = { ...classifyLogin(lines, extra.exitCode ?? null, stripAnsi(streamed)), ...extra }
+      if (toldMobile && !res.ok && res.reason !== 'bad-password' && res.reason !== 'rate-limit') {
+        res.reason = 'mobile-timeout'
+      }
+      resolve(res)
     }
 
     const timer = setTimeout(() => {

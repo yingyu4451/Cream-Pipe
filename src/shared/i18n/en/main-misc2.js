@@ -46,7 +46,6 @@ export default {
   '脚本不存在：{path}': 'Script not found: {path}',
   'Steam 要你在手机上确认 —— 打开 Steam App，点「确认登录」。这边会自己继续':
     'Steam needs you to confirm on your phone — open the Steam App and tap “Confirm login”. This side will carry on by itself',
-  'Steam 要求两步验证码，请输入后回车': 'Steam is asking for a two-factor code — type it and press Enter',
   '无法启动 {exe}：{message}': 'Could not start {exe}: {message}',
 
   // --- scripts.js：自带构建脚本的安装 / 修复 ---
@@ -58,5 +57,11 @@ export default {
   '自带脚本缺失：{path}': 'Bundled script missing: {path}',
   '写不进 {dir}（{files}）：{reason} —— 这个目录可能被占用或没有写权限':
     'Could not write into {dir} ({files}): {reason} — the folder may be in use or read-only',
-  '安装包里没找到自带的构建脚本': 'The bundled build scripts were not found in the install package'
+  '安装包里没找到自带的构建脚本': 'The bundled build scripts were not found in the install package',
+
+  // —— 构建时 Steam Guard 通知 / steamcmd 解析 ——
+  'Steam 要 Steam Guard 验证码 —— 构建过程中没法中途补码，本次会失败；结束后在下面输入验证码重试':
+    'Steam is asking for a Steam Guard code — a code cannot be supplied mid-build, so this run will fail; enter the code below to retry once it ends',
+  'steamcmd 读到了 AppID {id} 的信息，但输出里没有 depots 数据（可能输出不完整）。':
+    'steamcmd returned info for AppID {id}, but the output contains no depots data (the output may be incomplete).'
 }

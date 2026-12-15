@@ -163,7 +163,9 @@ const rowText = computed(() => {
   }
   const res = testResult.value
   if (res) {
-    if (res.timedOut) return t('等太久了 —— 网络慢，或者手机那边一直没确认。可以点「跳过」，构建时再试')
+    if (res.timedOut && res.reason !== 'mobile-timeout') {
+      return t('等太久了 —— 网络慢，或者手机那边一直没确认。可以点「跳过」，构建时再试')
+    }
     switch (res.reason) {
       case 'ok':
         return res.passwordChecked
@@ -240,7 +242,7 @@ async function next() {
           return
         }
         // 确认能登进去才存，免得把一个错的密码写进 DPAPI
-        const savedOk = await onboardSaveAccount()
+        const savedOk = await onboardSaveAccount({ savePassword: !!res.passwordChecked })
         if (!savedOk) {
           checkPhase.value = 'fail'
           return
@@ -250,7 +252,8 @@ async function next() {
         await finishOnboard()
       } else {
         // 没填 —— 那就只能报告这台机器上有没有现成的登录
-        const savedOk = await onboardSaveAccount()
+        // 这条分支没有真的去 steamcmd 登录验证，密码草稿不能当作已验证密码保存
+        const savedOk = await onboardSaveAccount({ savePassword: false })
         if (!savedOk) {
           checkPhase.value = 'fail'
           return

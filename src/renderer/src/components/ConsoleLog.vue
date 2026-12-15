@@ -223,6 +223,9 @@ const exitTone = computed(() => {
           <LoaderCircle :size="15" class="text-amber shrink-0 drop-spin" />
           <span class="text-label text-faint">{{ t('等你在手机上点确认…（盾牌图标 → 确认登录）') }}</span>
         </template>
+        <template v-else-if="state.prompt.kind === 'guard-notice'">
+          <!-- 只是通知：构建过程中补不了码，真正的补码入口在失败后的「带验证码重试」 -->
+        </template>
         <template v-else>
           <input
             ref="promptEl"

@@ -419,8 +419,28 @@ function assertInsideContentBuilder(file) {
   return target
 }
 
-async function currentPassword(override) {
-  if (typeof override === 'string' && override.length) return override
+/* 「带 Steam Guard 验证码重试」时界面不会重复传密码：把用户在本次运行里手输过的密码
+ * （没勾“加密保存”的那种）在内存里按账号留一小段时间，只用于重试，不落盘。
+ * 保存/清除密码或忘记账号时立刻作废。 */
+const PASSWORD_CACHE_MS = 5 * 60 * 1000
+let passwordCache = null
+
+async function currentPassword(override, account, { allowCache = false } = {}) {
+  const acct = String(account || '')
+  if (typeof override === 'string' && override.length) {
+    if (acct) passwordCache = { account: acct, password: override, at: Date.now() }
+    return override
+  }
+  // 只在「带验证码重试」（调用方明确说允许）时复用内存里手输过的密码；
+  // 普通构建不用它，否则用户输错一次密码后 5 分钟内每次点构建都拿同一个错密码去撞。
+  if (
+    allowCache &&
+    passwordCache &&
+    passwordCache.account === acct &&
+    Date.now() - passwordCache.at < PASSWORD_CACHE_MS
+  ) {
+    return passwordCache.password
+  }
   return await readPassword()
 }
 
@@ -718,8 +738,14 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('cred:set', async (_e, password) => savePassword(String(password ?? '')))
-  ipcMain.handle('cred:clear', () => clearPassword())
+  ipcMain.handle('cred:set', async (_e, password) => {
+    passwordCache = null
+    return savePassword(String(password ?? ''))
+  })
+  ipcMain.handle('cred:clear', () => {
+    passwordCache = null
+    return clearPassword()
+  })
 
   ipcMain.handle('sdk:pickFolder', async (_e, current) => {
     const res = await dialog.showOpenDialog(mainWindow, {
@@ -808,6 +834,7 @@ function registerIpc() {
   /** 「忘记账号」：先看有什么，再决定清不清 */
   ipcMain.handle('login:describe', () => describeLogin(loadSettings()))
   ipcMain.handle('login:forget', () => {
+    passwordCache = null
     const r = forgetLogin(loadSettings())
     // 清完把界面上的标记同步过去，标题栏那颗「凭据已存」要立刻消失
     return { ...r, hasPassword: hasPassword() }
@@ -1347,7 +1374,7 @@ function registerIpc() {
       return { ok: false, error: t('还没填 Steam 账号名（设置 → 登录凭据）—— 上传要用它登录 steamcmd。') }
     }
 
-    const pw = await currentPassword(password)
+    const pw = await currentPassword(password, s.account, { allowCache: !!String(guardCode || '').trim() })
 
     // 这台机器上 steamcmd 没有缓存凭据（日志里明确写 Cached credentials not found），
     // 所以没有密码就没法构建 —— 直接说清楚，不要让用户对着卡住的进程发呆。

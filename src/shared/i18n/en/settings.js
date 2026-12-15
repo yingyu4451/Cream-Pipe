@@ -57,7 +57,6 @@ export default {
   '正在用 steamcmd 登录，第一次要十几秒…':
     'Signing in with steamcmd — the first attempt takes about ten seconds...',
   '登录验证通过，账号和密码已保存': 'Sign-in verified — account and password saved',
-  'steamcmd 用缓存令牌登录成功，账号已保存': 'Signed in with a cached steamcmd token — account saved',
   'Steam 说密码不对（Invalid Password）——账号名不是邮箱，检查一下大小写':
     'Steam rejected the password (Invalid Password) — the account name is not an email address; check the casing',
   'Steam 要一个 Steam Guard 验证码，填到上面后再点一次「登录 Steam」':
@@ -193,5 +192,7 @@ export default {
   // —— 更新下载/安装按钮 ——
   '取消下载': 'Cancel download',
   '正在安装…': 'Installing…',
-  '已取消下载': 'Download cancelled'
+  '已取消下载': 'Download cancelled',
+  'steamcmd 登录成功，账号已保存（本次没有校验密码，未保存密码）':
+    'steamcmd signed in — the account is saved, but the password was not verified or saved this time'
 }

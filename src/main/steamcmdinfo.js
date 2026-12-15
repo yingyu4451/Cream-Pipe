@@ -53,7 +53,16 @@ export function extractAppVdf(stdout, appId) {
   for (let i = start; i < lines.length; i++) {
     const line = lines[i]
     out.push(line)
-    for (const ch of line) {
+    // 跳过引号里的字符串和 // 注释：App/Depot 描述里出现 { 或 } 不能算进配对
+    let inQuotes = false
+    for (let j = 0; j < line.length; j++) {
+      const ch = line[j]
+      if (ch === '"') {
+        inQuotes = !inQuotes
+        continue
+      }
+      if (inQuotes) continue
+      if (ch === '/' && line[j + 1] === '/') break
       if (ch === '{') {
         depth++
         begun = true
@@ -79,7 +88,10 @@ export function extractAppVdf(stdout, appId) {
  *   * 平台在 depot 自己的 `config.oslist` 里，不在 manifest 上
  */
 export function parseDepotsFromAppInfo(text) {
-  const root = parseVdf(text)
+  const top = parseVdf(text)
+  // 完整输出是 `"480" { "appinfo" { "depots" ... } }`：parseVdf 只剥掉最外层
+  // 的 AppID 键，这里还要进一层 appinfo；否则顶层永远找不到 depots。
+  const root = getBlock(top, 'appinfo') || top
   const depotsBlock = getBlock(root, 'depots')
   if (!depotsBlock) return []
 
@@ -257,7 +269,8 @@ export async function fetchAppDepotsViaSteamcmd({ appId, steamcmd, username = ''
     }
   }
 
-  const root = parseVdf(vdf)
+  const top = parseVdf(vdf)
+  const root = getBlock(top, 'appinfo') || top
 
   // AppID 不存在、或者当前账号没权限时，steamcmd 会打一个**空块**：
   //   AppID : 999999999, change number : ..., last change : Thu Jan  1 08:00:00 1970
@@ -278,6 +291,14 @@ export async function fetchAppDepotsViaSteamcmd({ appId, steamcmd, username = ''
             'steamcmd 读不到 AppID {id} 的信息（返回了空块）。两种可能：\n  ① 这个 AppID 不存在或写错了；\n  ② 当前 steamcmd 账号没有这个 App 的权限 —— 用上传构建的那个账号登录才行（现在用的是 anonymous，只能看已公开的 App）。',
             { id }
           )
+    }
+  }
+
+  // 有 appid 却连 depots 块都没有 —— 输出残缺或结构不符，不能静默返回 0 个 Depot
+  if (!getBlock(root, 'depots')) {
+    return {
+      ok: false,
+      error: t('steamcmd 读到了 AppID {id} 的信息，但输出里没有 depots 数据（可能输出不完整）。', { id })
     }
   }
 
