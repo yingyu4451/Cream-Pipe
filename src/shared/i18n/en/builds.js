@@ -16,12 +16,12 @@ export default {
   'Build {id} 已设为 {branch} 的 live': 'Build {id} is now live on {branch}',
 
   // —— BuildsDialog.vue ——
-  '后台构建': 'Backend builds',
+  '生成版本上线': 'Publish builds',
   '从后台刷新构建和分支': 'Refresh builds and branches from the backend',
   '需要 Steamworks Web API 密钥': 'Steamworks Web API key required',
-  '查看后台构建、设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。':
-    'Viewing backend builds and setting a build live needs a publisher-level Web API key. Add one in Settings first.',
-  '正在读取后台构建…': 'Reading backend builds...',
+  '查看生成版本并设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。':
+    'Viewing builds and setting a build live needs a publisher-level Web API key. Add one in Settings first.',
+  '正在读取生成版本…': 'Reading builds...',
   '当前密钥读不到构建历史': 'This key can’t read build history',
   '检查密钥权限，或在后台网页查看构建。':
     'Check the key permissions, or view builds on the Steamworks website.',
@@ -43,5 +43,5 @@ export default {
     'Confirmation sent — approve it in the Steam mobile app',
 
   // —— 入口（BranchPanel） ——
-  '查看后台最近构建，设 live 或回滚': 'View recent backend builds; set live or roll back',
+  '查看生成版本并设 live / 回滚': 'View builds; set live or roll back',
 }

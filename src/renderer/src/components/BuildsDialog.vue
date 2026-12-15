@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { History, RefreshCw, LoaderCircle, X, Lock, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, LoaderCircle, X, Lock, Rocket, TriangleAlert } from '@lucide/vue'
 import {
   state,
   selectedApp,
@@ -309,9 +309,9 @@ onBeforeUnmount(stopPoll)
           class="relative card s-modal w-full max-w-[780px] h-[600px] max-h-[86vh] overflow-hidden flex flex-col"
         >
           <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3 shrink-0">
-            <History :size="18" class="text-accent shrink-0 mt-0.5" />
+            <Rocket :size="18" class="text-accent shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1">
-              <h2 id="builds-dialog-title" class="text-title font-semibold m-0">{{ t('后台构建') }}</h2>
+              <h2 id="builds-dialog-title" class="text-title font-semibold m-0">{{ t('生成版本上线') }}</h2>
             </div>
             <button
               class="btn btn-sm shrink-0"
@@ -336,7 +336,7 @@ onBeforeUnmount(stopPoll)
             <EmptyState
               :icon="Lock"
               :title="t('需要 Steamworks Web API 密钥')"
-              :hint="t('查看后台构建、设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。')"
+              :hint="t('查看生成版本并设置 live 需要 Publisher 级别的 Web API 密钥；先到设置里填上。')"
             >
               <button class="btn btn-primary" @click="openSettings">{{ t('去设置') }}</button>
               <button class="btn" @click="openBuildsPage">{{ t('打开构建页') }}</button>
@@ -355,7 +355,7 @@ onBeforeUnmount(stopPoll)
           <div v-else-if="!data && loading" class="flex-1 min-h-0 grid place-items-center">
             <div class="flex items-center gap-2.5 text-label text-muted">
               <LoaderCircle :size="16" class="text-accent animate-spin" />
-              {{ t('正在读取后台构建…') }}
+              {{ t('正在读取生成版本…') }}
             </div>
           </div>
 
@@ -376,7 +376,7 @@ onBeforeUnmount(stopPoll)
               class="flex-1 min-h-0 grid place-items-center p-6"
             >
               <EmptyState
-                :icon="History"
+                :icon="Rocket"
                 :title="buildsUnavailable ? t('当前密钥读不到构建历史') : t('后台还没有构建记录')"
                 :hint="buildsUnavailable ? t('检查密钥权限，或在后台网页查看构建。') : ''"
               >

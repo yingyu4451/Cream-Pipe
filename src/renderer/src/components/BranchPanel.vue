@@ -143,7 +143,7 @@ watch(appId, () => {
         class="btn btn-sm no-drag"
         :class="!current ? 'btn-branch-selected' : ''"
         :disabled="busy"
-        :title="t('清空分支：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）')"
+        :title="t('清空分支：构建只生成，不自动设到任何分支（上传后用「生成版本上线」面板设 live）')"
         @click="apply('')"
       >
         {{ t('不设分支') }}

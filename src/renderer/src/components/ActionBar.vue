@@ -15,7 +15,7 @@ import {
   openBuildsDialog
 } from '../store.js'
 import { t } from '../i18n/index.js'
-import { CheckCircle2, Eye, FileCog, History, Lock, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
+import { CheckCircle2, Eye, FileCog, Lock, Rocket, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
 
 const confirming = ref(false)
 const pwDraft = ref('')
@@ -150,7 +150,7 @@ watch(
       {{ state.preflight.busy ? t('检查中…') : t('检查文件') }}
     </button>
 
-    <div class="w-0.5 h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
+    <div class="w-[3px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button class="btn no-drag" :disabled="disabled" @click="doPreview">
       <Eye :size="16" :stroke-width="1.8" />
@@ -175,16 +175,16 @@ watch(
       </button>
     </Transition>
 
-    <div class="w-0.5 h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
+    <div class="w-[3px] h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button
       class="btn no-drag"
       :disabled="!appId"
-      :title="t('查看后台最近构建，设 live 或回滚')"
+      :title="t('查看生成版本并设 live / 回滚')"
       @click="openBuildsDialog()"
     >
-      <History :size="15" :stroke-width="1.9" />
-      {{ t('后台构建') }}
+      <Rocket :size="15" :stroke-width="1.9" />
+      {{ t('生成版本上线') }}
     </button>
 
     <button

@@ -13,8 +13,8 @@ export default {
   '后台 BuildID {id}{desc}': 'Backend BuildID {id}{desc}',
   '后台分支（Web API）': 'Backend branch (Web API)',
   '本机记下的分支': 'Branch saved locally',
-  '清空分支：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）':
-    'Clear branch: builds are generated only and will not be assigned to any branch automatically (use the “Backend builds” panel to set one live after uploading)',
+  '清空分支：构建只生成，不自动设到任何分支（上传后用「生成版本上线」面板设 live）':
+    'Clear branch: builds are generated only and will not be assigned to any branch automatically (use the “Publish builds” panel to set one live after uploading)',
   '不设分支': 'No branch',
   '管理本机记录的分支；后台分支只读': 'Manage locally saved branches; backend branches are read-only',
   '管理分支': 'Manage branches',

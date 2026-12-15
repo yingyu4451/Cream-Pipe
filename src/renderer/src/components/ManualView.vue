@@ -146,7 +146,7 @@ const SECTIONS = computed(() => [
       },
       {
         t: 'note',
-        v: t('分支留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 default 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 default 需在 Steam 手机 App 确认）。')
+        v: t('分支留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「生成版本上线」面板里把某个构建设为 default 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 default 需在 Steam 手机 App 确认）。')
       }
     ]
   }
