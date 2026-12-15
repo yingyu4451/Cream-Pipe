@@ -75,7 +75,7 @@ Cream Pipe 是一个面向 Steam 开发者的 Windows 桌面应用：一份 Stea
 - 本地内容服务器：用 SDK 自带的 `ContentServer` 做不上传的本地测试；
 - 清空成就：让本机 Steam 客户端重置当前账号在该 App 下的成就与统计；
 - 中文 / English 界面，可跟随系统并即时切换；
-- 更新检查、增量更新、更新日志；
+- 更新检查与增量更新；
 - 所有打开外部浏览器的按钮都带图标。
 
 ## 快速开始
@@ -164,9 +164,8 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-bu
 ### 发布版本
 
 1. 修改 `package.json` 的 `version`；
-2. 在 `src/renderer/src/changelog.js` 和 `src/shared/i18n/en/changelog.js` 增加对应版本的更新日志；
-3. 在 `docs/release-notes/release-notes-<version>.md` 写上完整 Release Notes（工作流会优先使用它，没有才自动生成）；
-4. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会构建安装版和便携版并自动创建/更新 Release。
+2. 在 `docs/release-notes/release-notes-<version>.md` 写上完整 Release Notes（工作流会优先使用它，没有才自动生成）；
+3. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会构建安装版和便携版并自动创建/更新 Release。
 
 ## 反馈与链接
 

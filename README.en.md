@@ -75,7 +75,7 @@ Drag a **game folder or `.zip` archive** into the window:
 - Local content server using the SDK's bundled `ContentServer`, for testing without uploading;
 - Clear achievements for the current local Steam account and App;
 - Chinese / English UI, follows the system language and switches instantly;
-- Update checks, incremental updates and an in-app changelog;
+- Update checks and incremental updates;
 - Every button that opens the browser has an icon.
 
 ## Quick start
@@ -164,9 +164,8 @@ Main-process code lives in `src/main/`:
 ### Publishing a release
 
 1. Update `version` in `package.json`;
-2. Add the entry to `src/renderer/src/changelog.js` and `src/shared/i18n/en/changelog.js`;
-3. Write a complete `docs/release-notes/release-notes-<version>.md` (the workflow uses it when present, otherwise falls back to generated notes);
-4. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds the installer and portable package and creates or updates the GitHub Release.
+2. Write a complete `docs/release-notes/release-notes-<version>.md` (the workflow uses it when present, otherwise falls back to generated notes);
+3. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds the installer and portable package and creates or updates the GitHub Release.
 
 ## Links
 

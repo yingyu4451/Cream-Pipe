@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { Download, ShieldOff, Wrench, Minus, Plus, LoaderCircle, Check, TriangleAlert, FolderOpen, ExternalLink, BookOpen, SquareArrowOutUpRight } from '@lucide/vue'
-import ChangelogDialog from './ChangelogDialog.vue'
 import {
   state,
   rescan,
@@ -67,9 +66,6 @@ const accountDraft = ref('')
 const passwordDraft = ref('')
 const saving = ref(false)
 const message = ref(null)
-/** 更新日志弹窗 */
-const changelogOpen = ref(false)
-
 /* ---- 登录凭据：跟教程第三步一样，真的登一次，成功了才存 ----
  * 只把账号密码写进磁盘、不验证是没意义的 —— 密码打错了照样「已保存」，
  * 等到构建时才在 steamcmd 那边炸。 */
@@ -773,12 +769,10 @@ async function openContentBuilder() {
               <ExternalLink :size="13" :stroke-width="1.9" />
               {{ t('GitHub 仓库') }}
             </button>
-            <button class="btn no-drag" @click="changelogOpen = true">{{ t('更新日志') }}</button>
           </div>
         </section>
       </div>
     </div>
   </div>
 
-  <ChangelogDialog :open="changelogOpen" @close="changelogOpen = false" />
 </template>

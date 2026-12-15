@@ -30,6 +30,8 @@ import { t } from './i18n.js'
 
 /** 构造 PowerShell 脚本：只有 AppID 是变量，其余全是常量。 */
 const PS_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$OutputEncoding = [Text.Encoding]::UTF8
 Add-Type @"
 using System;
 using System.Text;

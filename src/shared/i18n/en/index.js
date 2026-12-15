@@ -14,7 +14,6 @@ import dialogsSimple from './dialogs-simple.js'
 import settings from './settings.js'
 import onboard from './onboard.js'
 import store from './store.js'
-import changelog from './changelog.js'
 import misc from './misc.js'
 import mainCore from './main-core.js'
 import mainSdk from './main-sdk.js'
@@ -34,7 +33,6 @@ const MODULES = {
   settings,
   onboard,
   store,
-  changelog,
   misc,
   'main-core': mainCore,
   'main-sdk': mainSdk,

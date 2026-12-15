@@ -1,5 +1,5 @@
 /**
- * 设置与日志：SettingsView.vue / HistoryView.vue / LoginConsole.vue / ChangelogDialog.vue
+ * 设置与日志：SettingsView.vue / HistoryView.vue / LoginConsole.vue
  * 用法见 src/shared/i18n/core.js 顶部。键一律加引号。
  */
 export default {
@@ -135,7 +135,6 @@ export default {
   'SteamPipe 文档': 'SteamPipe docs',
   'Steamworks 构建页': 'Steamworks builds page',
   'GitHub 仓库': 'GitHub repository',
-  '更新日志': 'Changelog',
 
   // —— 构建历史 ——
   '构建历史': 'Build history',
@@ -182,12 +181,6 @@ export default {
     'You can go back to Settings and click “Open steamcmd” to sign in.',
   '[steamcmd 已退出，退出码 {code}]': '[steamcmd exited with code {code}]',
   '控制台已经结束了': 'The console has already exited',
-
-  // —— 更新日志弹窗 ——
-  '从 v0.1.18 到现在的改动。点版本行展开 / 收起。':
-    'Changes from v0.1.18 to now. Click a version row to expand / collapse.',
-  '最新': 'Latest',
-  '完整提交记录见 GitHub 仓库': 'Full commit history is in the GitHub repository',
 
   // —— 更新下载/安装按钮 ——
   '取消下载': 'Cancel download',

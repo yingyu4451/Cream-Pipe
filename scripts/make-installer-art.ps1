@@ -1,4 +1,4 @@
-# 生成安装向导左侧的竖图（164x314，NSIS 要求 24 位 BMP）。
+﻿# 生成安装向导左侧的竖图（164x314，NSIS 要求 24 位 BMP）。
 # 用 System.Drawing 直接画：渐变底 + Cream Pipe 图标 + 字标。
 # 跑：pwsh -File scripts\make-installer-art.ps1
 # 产物：build\installerSidebar.bmp / build\uninstallerSidebar.bmp
