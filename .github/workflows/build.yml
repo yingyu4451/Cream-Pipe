@@ -82,12 +82,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
+          $version = $tag -replace '^v', ''
+          $notesFile = "docs/release-notes/release-notes-$version.md"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -ne 0) {
             Write-Host "Release $tag 还不存在，建一个"
-            gh release create $tag --title $tag --generate-notes
+            if (Test-Path $notesFile) {
+              gh release create $tag --title $tag --notes-file $notesFile
+            } else {
+              gh release create $tag --title $tag --generate-notes
+            }
           } else {
-            Write-Host "Release $tag 已存在，只补文件"
+            Write-Host "Release $tag 已存在，补文件"
+            if (Test-Path $notesFile) {
+              gh release edit $tag --notes-file $notesFile
+            }
           }
           # latest.yml 和 .blockmap 是增量更新的凭据，少一个就退回整包下载
           $files = Get-ChildItem release -File |

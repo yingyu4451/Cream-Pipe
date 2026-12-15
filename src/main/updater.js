@@ -23,7 +23,7 @@ import zlib from 'node:zlib'
 import { t } from './i18n.js'
 
 const FALLBACK_OWNER = 'yingyu4451'
-const FALLBACK_REPO = 'SteamSDK-Tool'
+const FALLBACK_REPO = 'Cream-Pipe'
 const UA = 'Cream-Pipe-Updater'
 const TIMEOUT = 20000
 

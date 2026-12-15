@@ -6,7 +6,7 @@
   "author": "YingYu",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yingyu4451/SteamSDK-Tool.git"
+    "url": "https://github.com/yingyu4451/Cream-Pipe.git"
   },
   "main": "./out/main/index.js",
   "scripts": {

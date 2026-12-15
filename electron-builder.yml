@@ -65,7 +65,7 @@ portable:
 # 关掉后它改成一个区间一个请求，差分才真能走通。
 publish:
   provider: generic
-  url: https://github.com/yingyu4451/SteamSDK-Tool/releases/latest/download/
+  url: https://github.com/yingyu4451/Cream-Pipe/releases/latest/download/
   useMultipleRangeRequest: false
 
 nsis:
