@@ -695,7 +695,7 @@ function onCardClick(app) {
         <input
           ref="folderInput"
           v-model="folderName"
-          class="flex-1 min-w-0 bg-transparent border-0 outline-none text-body text-ink"
+          class="flex-1 min-w-0 h-7 bg-transparent border-0 outline-none text-body text-ink"
           :placeholder="t('文件夹名称')"
           @keydown.enter.prevent="confirmCreateFolder"
           @keydown.esc.prevent="cancelCreateFolder"
@@ -703,7 +703,7 @@ function onCardClick(app) {
         />
         <button
           type="button"
-          class="shrink-0 w-6 h-6 grid place-items-center rounded-btn border-0 bg-accent/25 text-ink cursor-pointer hover:bg-accent/40 transition-colors"
+          class="shrink-0 w-7 h-7 grid place-items-center rounded-btn border-0 bg-accent/25 text-ink cursor-pointer hover:bg-accent/40 transition-colors"
           :title="t('创建')"
           :aria-label="t('创建')"
           @mousedown.prevent

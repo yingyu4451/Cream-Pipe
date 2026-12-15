@@ -309,21 +309,18 @@ function goExisting() {
                   @keydown="onAppIdKey"
                   @keyup.enter="doLookup"
                 />
-                <!-- 游戏名直接显示在输入框里（只显示不可编辑），不再单占一行 -->
-                <span
-                  v-if="resolvedName"
-                  class="max-w-[48%] shrink-0 truncate text-label text-faint pointer-events-none select-none"
-                  :title="resolvedName"
-                >
-                  {{ resolvedName }}
-                </span>
                 <button
-                  class="w-7 h-7 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer shrink-0"
+                  type="button"
+                  class="h-7 min-w-7 max-w-[48%] px-1.5 shrink-0 flex items-center justify-end gap-0.5 rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer"
                   :title="t('展开已知 App 列表')"
                   @mousedown.prevent
                   @click="onAppIdFocus()"
                 >
-                  <ChevronDown :size="14" :stroke-width="2" />
+                  <!-- 游戏名和下拉箭头是同一个点击区域，输入框始终占满剩余宽度 -->
+                  <span v-if="resolvedName" class="min-w-0 truncate text-label" :title="resolvedName">
+                    {{ resolvedName }}
+                  </span>
+                  <ChevronDown :size="14" :stroke-width="2" class="shrink-0" />
                 </button>
               </div>
 
