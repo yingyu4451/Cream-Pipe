@@ -418,7 +418,7 @@ function renderLetterC(size) {
    竖管从底部升起、在顶部弯向右侧，带法兰环，右端是深色开口，口上升起三颗蒸汽。
    不是字母 C，而是一根「管子」。 */
 
-function render(size) {
+function renderPipeElbow(size) {
   const SS = size <= 32 ? 8 : 4
   const px = Buffer.alloc(size * size * 4)
   const scale = BASE / size
@@ -557,6 +557,163 @@ function render(size) {
           for (const s of steam) {
             if (Math.hypot(qx - s.x, qy - s.y) <= s.r) blend(CP_STEAM, s.a)
           }
+          rr += c[0]
+          gg += c[1]
+          bb += c[2]
+        }
+      }
+      const i = (y * size + x) * 4
+      if (inside > 0) {
+        px[i] = byte(rr / inside)
+        px[i + 1] = byte(gg / inside)
+        px[i + 2] = byte(bb / inside)
+        px[i + 3] = byte((inside / (SS * SS)) * 255)
+      }
+    }
+  }
+  return px
+}
+
+/* ---------------- Cream Pipe 图标：奶油为主、管道为辅 ----------------
+   主体是挤出来的奶油漩涡（三层奶油 + 向上卷起的尖），
+   下方是一截深蓝金属管口 / 法兰，作为承托奶油的「管道」次级元素。 */
+
+const SWIRL_LIGHT = [0xff, 0xfb, 0xf1]
+const SWIRL_MID = [0xf5, 0xe4, 0xc5]
+const SWIRL_SHADE = [0xd2, 0xaa, 0x6e]
+const PIPE_LIGHT = [0x9c, 0xc1, 0xd8]
+const PIPE_MID = [0x5a, 0x86, 0xa5]
+const PIPE_DARK = [0x2f, 0x4f, 0x67]
+
+function render(size) {
+  const SS = size <= 32 ? 8 : 4
+  const px = Buffer.alloc(size * size * 4)
+  const scale = BASE / size
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+  const segDist = (x, y, ax, ay, bx, by) => {
+    const dx = bx - ax
+    const dy = by - ay
+    const l2 = dx * dx + dy * dy
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2)
+    return Math.hypot(x - (ax + dx * t), y - (ay + dy * t))
+  }
+  const bezierDist = (x, y, p0, p1, p2) => {
+    let best = Infinity
+    let prev = p0
+    for (let i = 1; i <= 20; i++) {
+      const t = i / 20
+      const u = 1 - t
+      const p = [
+        u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+        u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]
+      ]
+      best = Math.min(best, segDist(x, y, prev[0], prev[1], p[0], p[1]))
+      prev = p
+    }
+    return best
+  }
+  const inEllipse = (x, y, cx, cy, rx, ry) =>
+    ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+  const inRR = (x, y, cx, cy, hw, hh, r) => {
+    const dx = Math.max(Math.abs(x - cx) - (hw - r), 0)
+    const dy = Math.max(Math.abs(y - cy) - (hh - r), 0)
+    return dx * dx + dy * dy <= r * r
+  }
+  const inCream = (x, y) =>
+    inEllipse(x, y, 128, 166, 64, 34) ||
+    inEllipse(x, y, 126, 128, 51, 30) ||
+    inEllipse(x, y, 130, 92, 38, 25) ||
+    Math.hypot(x - 138, y - 68) <= 19 ||
+    Math.hypot(x - 149, y - 50) <= 13 ||
+    Math.hypot(x - 158, y - 34) <= 8
+  const inPipe = (x, y) => inRR(x, y, 128, 202, 36, 22, 10)
+  const inFlange = (x, y) => inRR(x, y, 128, 216, 46, 8, 5)
+  const grooves = [
+    { p0: [76, 154], p1: [128, 202], p2: [182, 152], hw: 3.6 },
+    { p0: [88, 117], p1: [128, 158], p2: [170, 118], hw: 3.4 },
+    { p0: [102, 86], p1: [132, 116], p2: [160, 86], hw: 3.0 }
+  ]
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let rr = 0
+      let gg = 0
+      let bb = 0
+      let inside = 0
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const qx = (x + (sx + 0.5) / SS) * scale
+          const qy = (y + (sy + 0.5) / SS) * scale
+          const bgCover = roundRectCoverage(qx, qy, BASE, 54)
+          if (bgCover < 0.5) continue
+          inside++
+
+          let t = clamp(qy / (BASE - 1))
+          let c = [
+            mix(CP_BG_TOP[0], CP_BG_BOT[0], t),
+            mix(CP_BG_TOP[1], CP_BG_BOT[1], t),
+            mix(CP_BG_TOP[2], CP_BG_BOT[2], t)
+          ]
+          const gl = clamp(1 - Math.hypot(qx - 186, qy - 30) / 190) ** 2
+          c = [
+            mix(c[0], CP_RIM[0], gl * 0.16),
+            mix(c[1], CP_RIM[1], gl * 0.16),
+            mix(c[2], CP_RIM[2], gl * 0.16)
+          ]
+          if (bgCover < 0.985) {
+            c = [
+              mix(c[0], CP_RIM[0], 0.26),
+              mix(c[1], CP_RIM[1], 0.26),
+              mix(c[2], CP_RIM[2], 0.26)
+            ]
+          }
+          const blend = (col, a) => {
+            c = [mix(c[0], col[0], a), mix(c[1], col[1], a), mix(c[2], col[2], a)]
+          }
+
+          // 投影：奶油和管道都往右下投一层柔和暗影
+          if (inCream(qx, qy - 5) || inPipe(qx, qy - 4) || inFlange(qx, qy - 4)) {
+            blend([0, 0, 0], 0.28)
+          }
+
+          // 次级元素：承托奶油的金属管口 + 法兰
+          if (inPipe(qx, qy)) {
+            const u = clamp((qx - 92) / 72)
+            c = [
+              mix(PIPE_LIGHT[0], PIPE_DARK[0], u),
+              mix(PIPE_LIGHT[1], PIPE_DARK[1], u),
+              mix(PIPE_LIGHT[2], PIPE_DARK[2], u)
+            ]
+          }
+          if (inFlange(qx, qy)) {
+            const u = clamp((qx - 82) / 92)
+            c = [
+              mix(PIPE_LIGHT[0], PIPE_MID[0], u * 0.85),
+              mix(PIPE_LIGHT[1], PIPE_MID[1], u * 0.85),
+              mix(PIPE_LIGHT[2], PIPE_MID[2], u * 0.85)
+            ]
+            blend([255, 255, 255], clamp((216 - qy) / 16) * 0.22)
+          }
+
+          // 主元素：奶油漩涡
+          if (inCream(qx, qy)) {
+            const g = clamp(((qx - 60) + (qy - 40)) / 300)
+            c = [
+              mix(SWIRL_LIGHT[0], SWIRL_MID[0], g),
+              mix(SWIRL_LIGHT[1], SWIRL_MID[1], g),
+              mix(SWIRL_LIGHT[2], SWIRL_MID[2], g)
+            ]
+            // 左上柔光，让奶油更蓬松
+            const soft = clamp(1 - Math.hypot(qx - 96, qy - 108) / 105) ** 2
+            blend([255, 255, 255], soft * 0.22)
+            // 挤出的漩涡纹理（只落在奶油范围内）
+            for (const gr of grooves) {
+              if (bezierDist(qx, qy, gr.p0, gr.p1, gr.p2) <= gr.hw) {
+                blend(SWIRL_SHADE, 0.62)
+              }
+            }
+          }
+
           rr += c[0]
           gg += c[1]
           bb += c[2]

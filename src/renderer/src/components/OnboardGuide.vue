@@ -346,30 +346,29 @@ function skip() {
                   <stop offset="1" stop-color="#0d1722" />
                 </linearGradient>
                 <linearGradient id="ob-cream" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#fff5df" />
-                  <stop offset="0.55" stop-color="#e8c992" />
-                  <stop offset="1" stop-color="#cfa56c" />
+                  <stop offset="0" stop-color="#fffbf1" />
+                  <stop offset="0.6" stop-color="#f5e4c5" />
+                  <stop offset="1" stop-color="#e1c291" />
+                </linearGradient>
+                <linearGradient id="ob-pipe" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#9cc1d8" />
+                  <stop offset="0.55" stop-color="#5a86a5" />
+                  <stop offset="1" stop-color="#2f4f67" />
                 </linearGradient>
               </defs>
               <rect width="256" height="256" rx="54" fill="url(#ob-bg)" />
               <rect x="3" y="3" width="250" height="250" rx="51" fill="none" stroke="#f4e4c6" stroke-opacity=".3" />
-              <path
-                d="M 96 200 L 96 150 A 44 44 0 0 1 140 106 L 184 106"
-                fill="none"
-                stroke="url(#ob-cream)"
-                stroke-width="60"
-                stroke-linecap="round"
-              />
-              <path d="M 79 160 L 79 194" stroke="#fff9ec" stroke-width="8" stroke-linecap="round" opacity="0.42" />
-              <path d="M 144 89 L 164 89" stroke="#fff9ec" stroke-width="8" stroke-linecap="round" opacity="0.42" />
-              <path d="M 84 150 A 56 56 0 0 1 140 94" fill="none" stroke="#fff9ec" stroke-width="7" stroke-linecap="round" opacity="0.38" />
-              <rect x="54" y="191" width="84" height="18" rx="6" fill="#e5c58f" />
-              <rect x="168" y="68" width="16" height="76" rx="6" fill="#dfbd87" />
-              <ellipse cx="196" cy="106" rx="18" ry="31" fill="#d8b680" />
-              <ellipse cx="197" cy="106" rx="10" ry="22" fill="#0f1c28" />
-              <circle cx="203" cy="64" r="12" fill="#fbefd9" />
-              <circle cx="217" cy="43" r="8" fill="#fbefd9" opacity="0.84" />
-              <circle cx="227" cy="25" r="5" fill="#fbefd9" opacity="0.62" />
+              <rect x="92" y="180" width="72" height="44" rx="10" fill="url(#ob-pipe)" />
+              <rect x="82" y="208" width="92" height="16" rx="5" fill="#6b9bb7" />
+              <ellipse cx="128" cy="166" rx="64" ry="34" fill="url(#ob-cream)" />
+              <path d="M 76 154 Q 128 202 182 152" fill="none" stroke="#d2aa6e" stroke-width="7.2" stroke-linecap="round" opacity="0.62" />
+              <ellipse cx="126" cy="128" rx="51" ry="30" fill="url(#ob-cream)" />
+              <path d="M 88 117 Q 128 158 170 118" fill="none" stroke="#d2aa6e" stroke-width="6.8" stroke-linecap="round" opacity="0.62" />
+              <ellipse cx="130" cy="92" rx="38" ry="25" fill="url(#ob-cream)" />
+              <path d="M 102 86 Q 132 116 160 86" fill="none" stroke="#d2aa6e" stroke-width="6" stroke-linecap="round" opacity="0.62" />
+              <circle cx="138" cy="68" r="19" fill="#f8ead3" />
+              <circle cx="149" cy="50" r="13" fill="#f8ead3" />
+              <circle cx="158" cy="34" r="8" fill="#f8ead3" />
             </svg>
             <div>
               <h2 class="text-title font-semibold m-0">Cream Pipe</h2>
