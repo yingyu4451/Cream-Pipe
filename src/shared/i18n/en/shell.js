@@ -33,7 +33,7 @@ export default {
   '重新扫描 scripts 目录': 'Rescan the scripts directory',
   '新建 App（Demo / 正式版 / 新平台）': 'New app (demo / release / new platform)',
   '新建 App': 'New app',
-  '文件夹名称，回车创建': 'Folder name, press Enter to create',
+  '文件夹名称，回车创建': 'Folder name, Enter',
   '还没有 App': 'No apps yet',
   '点右上角 + 新建一个，或把游戏文件夹拖进窗口。':
     'Click + in the top right to create one, or drag a game folder into the window.',

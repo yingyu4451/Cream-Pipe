@@ -9,9 +9,6 @@ export default {
   '跟随系统 → {name}': 'Following system → {name}',
 
   // —— 设置页：页面骨架 ——
-  '设置': 'Settings',
-  'SDK 路径、登录凭据、Web API 密钥、界面语言和缩放。':
-    'SDK path, sign-in credentials, Web API key, interface language and zoom.',
   'SDK 路径': 'SDK path',
   '选择…': 'Choose...',
   '保存': 'Save',

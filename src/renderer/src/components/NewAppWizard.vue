@@ -446,7 +446,7 @@ function goExisting() {
 
           <div class="rounded-card border border-line overflow-hidden">
             <div
-              class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-7 bg-white/22 text-micro text-ink tracking-wider uppercase"
+              class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-7 text-micro text-muted tracking-wider uppercase"
             >
               <span />
               <span />

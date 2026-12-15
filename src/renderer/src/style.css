@@ -611,39 +611,30 @@ select:focus {
 }
 
 /* ---------- 徽标 / 标签 ----------
-   新版商店的标签：2px 圆角、11px、浅蓝底浅蓝字；状态色只做语义区分。 */
+   Steam app_tag：固定 19px 高、统一上下内边距、平底无边框。 */
 .pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  height: 19px;
   padding: 2px 7px;
+  border: 0;
   border-radius: var(--radius-tag);
+  background: #384959;
+  color: #c8c6c2;
   font-family: var(--font-sans);
   font-size: var(--text-micro);
   font-weight: 400;
-  letter-spacing: 0.02em;
-  border: 1px solid transparent;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: 1px 1px 0 0 #000;
 }
-.pill-ok {
-  background: rgba(164, 208, 7, 0.12);
-  color: #c4ea4c;
-  border-color: rgba(164, 208, 7, 0.3);
-}
-.pill-warn {
-  background: rgba(240, 169, 46, 0.12);
-  color: var(--color-amber);
-  border-color: rgba(240, 169, 46, 0.3);
-}
-.pill-bad {
-  background: rgba(226, 75, 75, 0.14);
-  color: var(--color-danger);
-  border-color: rgba(226, 75, 75, 0.32);
-}
-.pill-idle {
-  background: rgba(103, 193, 245, 0.1);
-  color: var(--color-cta-cyan);
-  border-color: rgba(103, 193, 245, 0.22);
-}
+.pill-ok { background: var(--tint-ok); color: #c4ea4c; }
+.pill-warn { background: var(--tint-warn); color: var(--color-amber); }
+.pill-bad { background: #9a3130; color: #fff; }
+.pill-idle { background: #384959; color: var(--color-accent); }
 
 /* ---------- 筛选标签（构建历史 / 平台切换） ----------
    新版商店的筛选：未选是暗底细边，选中换成亮蓝底 + 白字（#1a9fff）。 */
@@ -1208,26 +1199,6 @@ body {
 .path-link { background: rgba(0, 0, 0, 0.2); border: 0; border-radius: 2px; color: #67c1f5; }
 .path-link:hover { background: rgba(0, 0, 0, 0.35); border: 0; color: #fff; }
 .path-link .path-text { color: inherit; }
-
-/* 标签：Steam app_tag（#384959 底 + #b0aeac 字 + 3px 圆角 + 1px 1px 0 #000 硬投影） */
-.pill {
-  height: 19px;
-  line-height: 19px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--radius-tag);
-  background: #384959;
-  color: #c8c6c2;
-  font-size: var(--text-micro);
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  box-shadow: 1px 1px 0 0 #000;
-}
-.pill-ok { background: var(--tint-ok); color: #c4ea4c; }
-.pill-warn { background: var(--tint-warn); color: var(--color-amber); }
-.pill-bad { background: #9a3130; color: #fff; }
-.pill-idle { background: #384959; color: var(--color-accent); }
 
 /* 筛选 chip：商店导航 tab 行为 */
 .chip {

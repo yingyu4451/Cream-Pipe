@@ -364,10 +364,6 @@ async function openContentBuilder() {
 
 <template>
   <div class="p-5 max-w-300">
-    <header class="mb-4 flex items-end gap-3 flex-wrap">
-      <h1 class="text-display font-semibold m-0 text-ink">{{ t('设置') }}</h1>
-      <p class="m-0 text-body text-muted">{{ t('SDK 路径、登录凭据、Web API 密钥、界面语言和缩放。') }}</p>
-    </header>
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
 
       <!-- 左栏：路径 + 凭据 -->
