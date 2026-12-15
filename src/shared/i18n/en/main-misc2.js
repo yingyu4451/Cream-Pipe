@@ -63,5 +63,6 @@ export default {
   'Steam 要 Steam Guard 验证码 —— 构建过程中没法中途补码，本次会失败；结束后在下面输入验证码重试':
     'Steam is asking for a Steam Guard code — a code cannot be supplied mid-build, so this run will fail; enter the code below to retry once it ends',
   'steamcmd 读到了 AppID {id} 的信息，但输出里没有 depots 数据（可能输出不完整）。':
-    'steamcmd returned info for AppID {id}, but the output contains no depots data (the output may be incomplete).'
+    'steamcmd returned info for AppID {id}, but the output contains no depots data (the output may be incomplete).',
+  'steamcmd 没读到平台信息': 'steamcmd did not return platform information'
 }

@@ -331,15 +331,19 @@ watch(
             </span>
             <span
               class="px-2 py-0.5 rounded-full text-micro border"
-              :class="
-                vd.appIdKnown
-                  ? 'text-accent border-accent/30 bg-accent/7'
-                  : 'text-amber border-amber/30 bg-amber/7'
-              "
+                :class="
+                  vd.appIdKnown === false
+                    ? 'text-amber border-amber/30 bg-amber/7'
+                    : 'text-accent border-accent/30 bg-accent/7'
+                "
             >
               {{ vd.appName ? `AppID ${vd.appId} · ${vd.appName}` : `AppID ${vd.appId}` }}
             </span>
             <span class="text-micro text-faint">{{ t('后台 {n} 个 Depot', { n: steamDepots.length }) }}</span>
+            <span v-if="vd.platformsPending" class="text-micro text-faint">{{ t('部分 Depot 的平台还在识别…') }}</span>
+            <span v-else-if="vd.platformsError" class="text-micro text-amber" :title="vd.platformsError">
+              {{ t('有 Depot 的平台没认出来') }}
+            </span>
             <button class="ml-auto btn btn-sm px-2  no-drag" @click="clearVerify">{{ t('收起') }}</button>
           </div>
 

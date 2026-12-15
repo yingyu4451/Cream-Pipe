@@ -392,8 +392,14 @@ async function doApply() {
               {{ t('没读到后台：{error}', { error: bk.error }) }}
               <button class="link-btn" @click="dropLookupBackend(true)">{{ t('重试') }}</button>
             </div>
-            <div v-else-if="bk.done && !bk.depots.length" class="text-micro text-faint">
+            <div v-else-if="bk.done && bk.platformsPending && !bk.depots.length" class="text-micro text-faint">
+              {{ t('后台列表读到了，正在补平台信息…') }}
+            </div>
+            <div v-else-if="bk.done && !bk.platformsPending && !bk.platformsError && !bk.depots.length" class="text-micro text-faint">
               {{ t('后台的 Depot 本地都配齐了{app}。', { app: bk.appName ? t('（{name}）', { name: bk.appName }) : '' }) }}
+            </div>
+            <div v-if="bk.platformsError" class="text-micro text-amber">
+              {{ t('有 Depot 的平台没认出来') }}: {{ bk.platformsError }}
             </div>
 
             <!-- 新建的字段 -->

@@ -86,6 +86,8 @@ const willCreate = computed(() => {
 
         <div class="flex-1 overflow-y-auto scroll-thin px-5 py-4 flex flex-col gap-4">
           <div v-if="s.lookupError" class="text-micro text-amber">{{ s.lookupError }}</div>
+          <div v-if="s.platformsPending" class="text-micro text-faint">{{ t('部分 Depot 的平台还在识别…') }}</div>
+          <div v-else-if="s.platformsError" class="text-micro text-amber">{{ t('有 Depot 的平台没认出来') }}</div>
 
           <div class="flex items-center gap-2">
             <span class="text-micro text-faint">{{ t('只在本地记录，不会写进 vdf') }}</span>

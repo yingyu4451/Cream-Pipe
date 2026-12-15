@@ -103,9 +103,11 @@ const api = {
     clearKey: () => ipcRenderer.invoke('api:clearKey'),
     keyState: () => ipcRenderer.invoke('api:keyState'),
     testKey: () => ipcRenderer.invoke('api:testKey'),
-    verifyApp: (dirName, via) => ipcRenderer.invoke('api:verifyApp', { dirName, via }),
-    appDepots: (appId, via) => ipcRenderer.invoke('api:appDepots', { appId, via }),
+    verifyApp: (dirName, via, token) => ipcRenderer.invoke('api:verifyApp', { dirName, via, token }),
+    appDepots: (appId, via, token) => ipcRenderer.invoke('api:appDepots', { appId, via, token }),
     builds: (appId, via) => ipcRenderer.invoke('api:builds', { appId, via }),
+    onDepotPlatforms: (h) => subscribe('steam:depotPlatforms', h),
+    onAppMeta: (h) => subscribe('steam:appMeta', h),
     /** 清空当前账号在这个 App 下的全部成就（本机 Steam 控制台，不走网络） */
     clearAchievements: (dirName) => ipcRenderer.invoke('achievements:clear', { dirName })
   },

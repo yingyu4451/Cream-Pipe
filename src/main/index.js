@@ -93,6 +93,7 @@ import {
   PLATFORM_LABEL
 } from './steamapi.js'
 import { fetchAppDepotsViaSteamcmd } from './steamcmdinfo.js'
+import { createDepotPlatformService } from './depot-platforms.js'
 import { runScript, killRun, sendInput, listRuns, killAllRuns } from './runner.js'
 import {
   resolveBundledScriptsDir,
@@ -115,20 +116,67 @@ function windowTitle() {
  * 向导 / 同步 Depot / 密钥校验都要它 —— 每次点都现拉会让「新建 App」感觉卡住。
  */
 let partnerAppsCache = { key: '', at: 0, apps: [] }
+let partnerAppsInflight = null
 const PARTNER_APPS_TTL_MS = 10 * 60 * 1000
 
 function invalidatePartnerAppsCache() {
   partnerAppsCache = { key: '', at: 0, apps: [] }
+  partnerAppsInflight = null
+}
+
+/** 命中且没过期就同步返回；否则返回 null（调用方可以决定要不要等） */
+function peekPartnerApps(key) {
+  if (!key) return null
+  if (partnerAppsCache.key === key && Date.now() - partnerAppsCache.at < PARTNER_APPS_TTL_MS) {
+    return partnerAppsCache.apps
+  }
+  return null
 }
 
 async function cachedPartnerApps(key) {
   if (!key) return []
-  if (partnerAppsCache.key === key && Date.now() - partnerAppsCache.at < PARTNER_APPS_TTL_MS) {
-    return partnerAppsCache.apps
+  const hit = peekPartnerApps(key)
+  if (hit) return hit
+  if (partnerAppsInflight?.key === key) return partnerAppsInflight.promise
+  const promise = getPartnerApps(key).then((apps) => {
+    partnerAppsCache = { key, at: Date.now(), apps }
+    return apps
+  })
+  partnerAppsInflight = { key, promise }
+  const clear = () => {
+    if (partnerAppsInflight?.promise === promise) partnerAppsInflight = null
   }
-  const apps = await getPartnerApps(key)
-  partnerAppsCache = { key, at: Date.now(), apps }
-  return apps
+  promise.then(clear, clear)
+  return promise
+}
+
+function partnerMetaFrom(apps, appId) {
+  const known = (apps || []).find((a) => String(a.appid) === String(appId))
+  return {
+    appId: String(appId),
+    appIdKnown: !!known,
+    appName: known?.name || '',
+    partnerAppCount: (apps || []).length
+  }
+}
+
+/**
+ * App 名字 / 是否在密钥权限内只用于界面提示，不能让它挡住 Depot 结果：
+ * 缓存命中就同步给；没命中就后台拉，拉完发事件更新界面。
+ */
+function appMetaOrBackground(key, appId, sender, token) {
+  const apps = peekPartnerApps(key)
+  if (apps) return partnerMetaFrom(apps, appId)
+  cachedPartnerApps(key)
+    .then((list) => {
+      if (sender && !sender.isDestroyed()) {
+        sender.send('steam:appMeta', { ...partnerMetaFrom(list, appId), ...(token ? { token } : {}) })
+      }
+    })
+    .catch(() => {
+      /* 拉不到就保持无名字，不影响 Depot 列表 */
+    })
+  return { appId: String(appId), appIdKnown: null, appName: '', partnerAppCount: null }
 }
 
 /**
@@ -191,46 +239,28 @@ async function viaSteamcmd(appId, settings) {
 
 /**
  * Web API 的 GetAppDepotVersions 只回 DepotID，不带平台（publisher 密钥看不到 oslist）。
- * 平台是「这个 Depot 该落到哪个本地平台槽位」的关键，而 steamcmd 的 app_info_print
- * 恰好有 config.oslist —— 所以缺平台时补一次 steamcmd，并按 AppID 缓存 10 分钟，
- * 避免每次点同步都等十几秒。
+ * 平台只能靠 steamcmd 的 app_info_print 补：
+ *   - 平台表持久化到 userData（7 天内直接复用；重启后也在）；
+ *   - resolveDepotPlatforms 先同步返回当前已知结果，缺平台的由 depotPlatforms 在后台补齐并发事件；
+ *   - 补不到的 depot 10 分钟内不重复跑 steamcmd。
  */
-const depotPlatformCache = new Map()
-const DEPOT_PLATFORM_TTL_MS = 10 * 60 * 1000
+const depotPlatforms = createDepotPlatformService({
+  cacheFile: () => path.join(app.getPath('userData'), 'depot-platforms.json'),
+  fetchPlatforms: (appId, settings) => viaSteamcmd(appId, settings),
+  onResult: (sender, payload) => {
+    if (sender && !sender.isDestroyed()) sender.send('steam:depotPlatforms', payload)
+  },
+  t
+})
 
-async function fillDepotPlatforms(appId, settings, steamDepots) {
-  const list = Array.isArray(steamDepots) ? steamDepots : []
-  if (!list.length || list.every((d) => d.platform)) return list
-  const id = String(appId)
-  const cached = depotPlatformCache.get(id)
-  let byId = null
-  if (cached && Date.now() - cached.at < DEPOT_PLATFORM_TTL_MS) byId = cached.byId
-  else {
-    try {
-      const r = await viaSteamcmd(id, settings)
-      if (r?.ok) {
-        byId = {}
-        for (const d of r.depots || []) if (d.platform) byId[String(d.depotId)] = d
-      }
-    } catch {
-      byId = null
-    }
-    if (byId) depotPlatformCache.set(id, { at: Date.now(), byId })
+/** 立即用缓存补平台；缺的交给后台 steamcmd，不在这里等 */
+function resolveDepotPlatforms(appId, settings, steamDepots, sender, token) {
+  const { list, pendingCount } = depotPlatforms.resolve(appId, settings, steamDepots, sender, token ? { token } : null)
+  return {
+    depots: list,
+    platformsPending: pendingCount > 0,
+    platformsPendingCount: pendingCount
   }
-  if (!byId) return list
-  return list.map((d) => {
-    if (d.platform) return d
-    const hit = byId[String(d.depotId)]
-    if (!hit) return d
-    return {
-      ...d,
-      platform: hit.platform,
-      platformLabel: hit.platformLabel || hit.platform,
-      os: d.os || hit.os || '',
-      osarch: d.osarch || hit.osarch || '',
-      size: d.size || hit.size || 0
-    }
-  })
 }
 
 /** 从 app_info_print 的 depot manifests 里推出这个 App 有哪些分支（public / beta…）。 */
@@ -558,7 +588,7 @@ function registerIpc() {
    *   2. steamcmd 的 app_info_print —— 用上传构建的那个账号，合作方普通成员也能用
    * 两条路的结果都过 `summarizeAppDepots()`，所以向导那边看到的形状是一样的。
    */
-  ipcMain.handle('api:appDepots', async (_e, { appId, via } = {}) => {
+  ipcMain.handle('api:appDepots', async (_e, { appId, via, token } = {}) => {
     const id = String(appId ?? '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
 
@@ -569,22 +599,28 @@ function registerIpc() {
 
     if (useWeb) {
       try {
-        const [depotRes, buildsRes, betasRes, partnerApps] = await Promise.all([
+        // 注意：getPartnerApps（权限内全部 App 的列表）只用于显示名字/权限提示，
+        // 不放在这里阻塞 Depot 结果 —— 它首次要 1～2 秒。
+        const [depotRes, buildsRes, betasRes] = await Promise.all([
           getAppDepotVersions(key, id),
           getAppBuilds(key, id, 5),
-          getAppBetas(key, id),
-          cachedPartnerApps(key)
+          getAppBetas(key, id)
         ])
         // GetAppDepotVersions 对 publisher 密钥常只回 DepotID，Manifest 得从构建记录补
         const depots = enrichDepotsWithBuilds(depotRes, buildsRes, betasRes)
-        const known = partnerApps.find((a) => a.appid === id)
+        const meta = appMetaOrBackground(key, id, _e.sender, token)
+        // 平台：先套持久化缓存；没平台的交给后台 steamcmd，结果经事件再补
+        const platformed = resolveDepotPlatforms(id, s, summarizeAppDepots(depots.depots), _e.sender, token)
         return {
           ok: true,
           via: 'webapi',
           appId: id,
-          appIdKnown: !!known,
-          appName: known ? known.name : '',
-          depots: await fillDepotPlatforms(id, s, summarizeAppDepots(depots.depots)),
+          appIdKnown: meta.appIdKnown,
+          appName: meta.appName,
+          depots: platformed.depots,
+          platformsPending: platformed.platformsPending,
+          platformsPendingCount: platformed.platformsPendingCount,
+          appMetaPending: meta.appIdKnown === null,
           builds: buildsRes.builds,
           betas: betasRes.betas
         }
@@ -620,7 +656,7 @@ function registerIpc() {
    * 跟向导里的「读取后台 Depot」一样是两条路：有 Web API 密钥就用密钥，
    * 没有（或密钥被拒）就走 steamcmd + 已保存的 Steam 账号 —— 所以**不需要管理员**。
    */
-  ipcMain.handle('api:verifyApp', async (_e, { dirName, via } = {}) => {
+  ipcMain.handle('api:verifyApp', async (_e, { dirName, via, token } = {}) => {
     const s = loadSettings()
     const app = readApp(dirName, s)
     if (app.error) return { ok: false, error: app.error }
@@ -631,36 +667,40 @@ function registerIpc() {
 
     if (useWeb) {
       try {
-        const [depotRes, betasRes, buildsRes, partnerApps] = await Promise.all([
+        const [depotRes, betasRes, buildsRes] = await Promise.all([
           getAppDepotVersions(key, app.appId),
           getAppBetas(key, app.appId),
-          getAppBuilds(key, app.appId, 5),
-          cachedPartnerApps(key)
+          getAppBuilds(key, app.appId, 5)
         ])
         // 同上：publisher 密钥拿到的 depot 只有 ID，Manifest 从构建记录回填
         const depots = enrichDepotsWithBuilds(depotRes, buildsRes, betasRes)
-        const known = partnerApps.find((a) => a.appid === String(app.appId))
+        const meta = appMetaOrBackground(key, app.appId, _e.sender, token)
         // 平台：GetAppDepotVersions 不告诉平台，用本地 vdf 里已配的 depot 平台补上
         const localPlatform = {}
         for (const d of app.depots || []) localPlatform[String(d.id)] = d.platform || ''
-        const steamDepots = await fillDepotPlatforms(
+        const platformed = resolveDepotPlatforms(
           app.appId,
           s,
           summarizeAppDepots(depots.depots).map((d) => {
             if (d.platform) return d
             const plat = localPlatform[String(d.depotId)] || ''
             return { ...d, platform: plat, platformLabel: plat ? PLATFORM_LABEL[plat] || plat : '' }
-          })
+          }),
+          _e.sender,
+          token
         )
 
         return {
           ok: true,
           via: 'webapi',
           appId: String(app.appId),
-          appName: known ? known.name : '',
-          appIdKnown: !!known,
-          partnerAppCount: partnerApps.length,
-          steamDepots,
+          appName: meta.appName,
+          appIdKnown: meta.appIdKnown,
+          partnerAppCount: meta.partnerAppCount,
+          appMetaPending: meta.appIdKnown === null,
+          steamDepots: platformed.depots,
+          platformsPending: platformed.platformsPending,
+          platformsPendingCount: platformed.platformsPendingCount,
           betas: betasRes.betas,
           builds: buildsRes.builds,
           depotDiff: diffDepots(app, depots),

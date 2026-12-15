@@ -158,5 +158,13 @@ export default {
   '已保存': 'Saved',
   '读取失败': 'Load failed',
   '启动失败': 'Startup failed',
-  '还在处理上一个导入，稍等一下': 'Still processing the previous import — one moment'
+  '还在处理上一个导入，稍等一下': 'Still processing the previous import — one moment',
+
+  // —— 后台 Depot：Web API 先返回，平台信息由 steamcmd 后台补 ——
+  '部分 Depot 的平台还在识别…': 'Still identifying the platform for some depots…',
+  '有 Depot 的平台没认出来': 'Some depot platforms could not be identified',
+  '后台列表读到了，正在补平台信息…': 'Backend list received — fetching platform info…',
+  '已读到 {n} 个 Depot，正在补平台信息…': 'Found {n} depots — fetching platform info…',
+  '后台读到了 {n} 个 Depot，但补平台信息失败：{error}':
+    'Read {n} depots from the backend, but fetching platform info failed: {error}'
 }

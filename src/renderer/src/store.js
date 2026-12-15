@@ -186,7 +186,19 @@ export const state = reactive({
     startedAt: 0,
     progress: null,
     // 拖放窗口里的「读后台」：后台有、本地还没配的 Depot
-    backend: { busy: false, done: false, error: '', needsCreds: false, appName: '', appId: '', via: '', depots: [] }
+    backend: {
+      busy: false,
+      done: false,
+      error: '',
+      needsCreds: false,
+      appName: '',
+      appId: '',
+      via: '',
+      depots: [],
+      allDepots: [],
+      platformsPending: false,
+      platformsError: null
+    }
   },
   // 清空成就弹窗：{ open, busy, error, done, appName, appId, message }
   clearAchievements: null,
@@ -1214,8 +1226,28 @@ const emptyLookup = () => ({
   via: '',
   appIdKnown: false,
   appName: '',
+  awaitingPlatforms: false,
+  pendingCount: 0,
+  appId: '',
   depots: []
 })
+
+/** 把主进程/缓存补到的平台合并进 depot 列表（只补 platform 为空的项） */
+function applyPlatformsToDepotList(list, byId) {
+  return (list || []).map((d) => {
+    if (d.platform) return d
+    const hit = byId?.[String(d.depotId)]
+    if (!hit?.platform) return d
+    return {
+      ...d,
+      platform: hit.platform,
+      platformLabel: hit.platformLabel || hit.platform,
+      os: d.os || hit.os || '',
+      osarch: d.osarch || hit.osarch || '',
+      size: d.size || hit.size || 0
+    }
+  })
+}
 
 /** 把后台某个 depot 填进对应平台的 pick */
 function applySteamDepot(w, d, platform) {
@@ -1245,9 +1277,10 @@ export async function wizardLookup(via) {
   }
 
   w.lookup = { ...emptyLookup(), busy: true }
+  const token = nextSteamRequestToken()
   let res
   try {
-    res = await api.steam.appDepots(id, via)
+    res = await api.steam.appDepots(id, via, token)
   } catch (e) {
     res = { ok: false, error: e.message }
   }
@@ -1266,6 +1299,31 @@ export async function wizardLookup(via) {
     return
   }
 
+  // Web API 结果先到了，但平台还要 steamcmd 补：不要先按未知平台乱填行，
+  // 等后台补完（steam:depotPlatforms 事件）再一次性填进去。
+  if (res.platformsPending) {
+    cur.lookup = {
+      ...emptyLookup(),
+      busy: true,
+      awaitingPlatforms: true,
+      pendingCount: res.platformsPendingCount || (res.depots || []).filter((d) => !d.platform).length,
+      appId: id,
+      via: res.via || '',
+      appIdKnown: res.appIdKnown !== false,
+      appName: res.appName || '',
+      depots: res.depots || []
+    }
+    // 后台补平台的事件有可能比这个返回值先到
+    replaySteamExtra(token)
+    return
+  }
+
+  finishWizardLookup(cur, res)
+  replaySteamExtra(token)
+}
+
+/** 用完整的后台 depot 列表（平台已经补齐）填向导的平台行 */
+function finishWizardLookup(cur, res) {
   // 重新读之前先撤掉上一次后台填的行，不然再点一次会把 Depot 挤到 win32 / Linux 上
   for (const p of cur.platforms) {
     const k = cur.picks[p.id]
@@ -1547,9 +1605,10 @@ export async function verifyAgainstSteam(dirName, via) {
   const forDir = dirName || state.selectedDir
   const stale = () => state.selectedDir !== forDir
 
-  state.verify = { busy: true, error: null, data: null, via: via || '' }
+  state.verify = { busy: true, error: null, data: null, via: via || '', picksTouched: false }
+  const token = nextSteamRequestToken()
   try {
-    const res = await api.steam.verifyApp(forDir, via)
+    const res = await api.steam.verifyApp(forDir, via, token)
     if (stale()) return { ok: false, stale: true }
     if (!res.ok) {
       state.verify = {
@@ -1563,7 +1622,8 @@ export async function verifyAgainstSteam(dirName, via) {
       state.syncPicks = {}
       return res
     }
-    state.verify = { busy: false, error: null, via: res.via || '', data: res }
+    // picksTouched：用户有没有手动动过同步勾选。平台晚到时只在没动过时自动勾上新认出来的
+    state.verify = { busy: false, error: null, via: res.via || '', data: res, picksTouched: false }
     // 默认勾上「后台有、本地还没配」并且能认出平台的那些 —— 这些才是要同步的。
     // 其余一律不勾，加不加由用户自己决定。
     const local = new Set(
@@ -1575,15 +1635,18 @@ export async function verifyAgainstSteam(dirName, via) {
       if (id && !local.has(id) && d.platform) picks[id] = true
     }
     state.syncPicks = picks
+    // 后台平台/App 信息事件可能比返回值先到，状态建好后补放一次
+    replaySteamExtra(token)
     return res
   } catch (e) {
     if (stale()) return { ok: false, stale: true }
-    state.verify = { busy: false, error: e.message, data: null, via: via || '' }
+    state.verify = { busy: false, error: e.message, data: null, via: via || '', picksTouched: false }
     return { ok: false, error: e.message }
   }
 }
 
 export function toggleSyncPick(depotId) {
+  if (state.verify) state.verify.picksTouched = true
   const id = String(depotId)
   const next = { ...state.syncPicks }
   if (next[id]) delete next[id]
@@ -1592,6 +1655,7 @@ export function toggleSyncPick(depotId) {
 }
 
 export function syncPickAll(on) {
+  if (state.verify) state.verify.picksTouched = true
   if (!on) {
     state.syncPicks = {}
     return
@@ -1691,7 +1755,9 @@ export async function openDepotSlide(platform) {
     // 后台这个 App 下的 depot（点「读后台」才有；已有对账结果就直接用）
     backend: null,
     lookupBusy: false,
-    lookupError: ''
+    lookupError: '',
+    platformsPending: false,
+    platformsError: null
   }
   slideLoadApp()
   // 平台选项从主进程拿一次
@@ -1720,6 +1786,8 @@ export async function slideLoadApp() {
   // 已经有对账结果就直接拿来用，不再打一次接口
   if (state.depotSlide === s && !s.backend && state.verify?.data?.steamDepots?.length) {
     s.backend = state.verify.data.steamDepots
+    s.platformsPending = !!state.verify.data.platformsPending
+    s.platformsError = state.verify.data.platformsError || null
   }
 }
 
@@ -1734,12 +1802,16 @@ export async function slideLookupBackend() {
   }
   s.lookupBusy = true
   s.lookupError = ''
+  const token = nextSteamRequestToken()
   try {
-    const r = await api.steam.appDepots(id)
+    const r = await api.steam.appDepots(id, undefined, token)
     if (state.depotSlide !== s) return
     if (r?.ok) {
       s.backend = r.depots || []
+      s.platformsPending = !!r.platformsPending
+      s.platformsError = null
       if (r.appName) s.appName = r.appName
+      replaySteamExtra(token)
     } else {
       s.lookupError = r?.error || (r?.needsPassword ? t('需要先在设置里保存 Steam 账号密码') : t('读不到后台'))
     }
@@ -2333,7 +2405,183 @@ export function zoomReset() {
  *  主进程事件
  * ------------------------------------------------------------------ */
 
+/** 后台平台信息补到了（或补失败）：把结果合并进还在显示的相关界面 */
+function applyDepotPlatformEvent(ev) {
+  const appId = String(ev?.appId || '')
+  if (!appId) return
+  const byId = ev?.ok ? ev.byId || {} : {}
+  const merged = (list) => applyPlatformsToDepotList(list, byId)
+
+  // 1) 同步 Depot / 与后台对账面板
+  const v = state.verify
+  if (v?.data && String(v.data.appId) === appId) {
+    if (ev.ok) {
+      const old = v.data.steamDepots || []
+      const oldPending = new Set(old.filter((d) => !d.platform).map((d) => String(d.depotId)))
+      const next = merged(old)
+      state.verify = {
+        ...v,
+        data: { ...v.data, steamDepots: next, platformsPending: false, platformsPendingCount: 0, platformsError: null }
+      }
+      // 用户还没动过勾选时，刚认出平台的 Depot 默认勾上（保持旧版“一次读完就默认勾选”的体验）
+      if (!v.picksTouched) {
+        const local = new Set((state.detail?.depots || []).map((d) => String(d.id)))
+        const picks = { ...state.syncPicks }
+        let added = false
+        for (const d of next) {
+          const id = String(d.depotId)
+          if (oldPending.has(id) && d.platform && !local.has(id) && !picks[id]) {
+            picks[id] = true
+            added = true
+          }
+        }
+        if (added) state.syncPicks = picks
+      }
+    } else {
+      state.verify = {
+        ...v,
+        data: {
+          ...v.data,
+          platformsPending: false,
+          platformsPendingCount: 0,
+          platformsError: ev.error || t('读不到后台')
+        }
+      }
+    }
+  }
+
+  // 2) 新建 App 向导：补平台期间先不填行，等结果一次性填
+  const w = state.wizard
+  const lk = w?.lookup
+  if (w && lk?.awaitingPlatforms && String(lk.appId || '') === appId && String(w.appId || '').trim() === appId) {
+    if (ev.ok) {
+      finishWizardLookup(w, {
+        depots: applyPlatformsToDepotList(lk.depots || [], byId),
+        via: lk.via,
+        appIdKnown: lk.appIdKnown,
+        appName: lk.appName
+      })
+    } else {
+      w.lookup = {
+        ...emptyLookup(),
+        via: lk.via,
+        appIdKnown: lk.appIdKnown,
+        appName: lk.appName,
+        needsKey: !!ev.needsKey,
+        needsPassword: !!ev.needsPassword,
+        error: t('后台读到了 {n} 个 Depot，但补平台信息失败：{error}', {
+          n: (lk.depots || []).length,
+          error: ev.error || t('读不到后台')
+        })
+      }
+    }
+  }
+
+  // 3) 新建 Depot 侧栏
+  const s = state.depotSlide
+  if (s && String(s.appId || '') === appId) {
+    if (ev.ok) {
+      if (Array.isArray(s.backend)) s.backend = merged(s.backend)
+      s.platformsPending = false
+      s.platformsError = null
+    } else {
+      s.platformsPending = false
+      s.platformsError = ev.error || t('读不到后台')
+    }
+  }
+
+  // 4) 拖放导入窗口的后台列表
+  const box = state.drop?.backend
+  if (box && String(box.appId || '') === appId) {
+    if (ev.ok) {
+      box.allDepots = merged(box.allDepots || [])
+      const localIds = new Set((state.detail?.depots || []).map((x) => String(x.id)))
+      box.depots = (box.allDepots || []).filter((x) => x.platform && !localIds.has(String(x.depotId)))
+      box.platformsPending = false
+      box.platformsError = null
+    } else {
+      box.platformsPending = false
+      box.platformsError = ev.error || t('读不到后台')
+    }
+  }
+}
+
+/** App 名字 / 是否在密钥权限内（getPartnerApps 的结果）晚一点到了 */
+function applyAppMetaEvent(ev) {
+  const appId = String(ev?.appId || '')
+  if (!appId) return
+  const name = ev?.appName || ''
+  const known = !!ev?.appIdKnown
+
+  const v = state.verify
+  if (v?.data && String(v.data.appId) === appId) {
+    state.verify = {
+      ...v,
+      data: {
+        ...v.data,
+        appIdKnown: known,
+        appName: name || v.data.appName || '',
+        partnerAppCount: ev?.partnerAppCount ?? v.data.partnerAppCount
+      }
+    }
+  }
+
+  const w = state.wizard
+  if (w?.lookup && String(w.appId || '').trim() === appId && w.lookup.via === 'webapi') {
+    w.lookup.appIdKnown = known
+    if (name && !w.lookup.appName) w.lookup.appName = name
+  }
+
+  const s = state.depotSlide
+  if (s && String(s.appId || '') === appId && !s.appName && name) s.appName = name
+
+  const box = state.drop?.backend
+  if (box && String(box.appId || '') === appId && !box.appName && name) box.appName = name
+}
+
+/* 主进程的后台事件可能比 IPC 返回值先到；按请求 token 暂存，等调用方建好状态再重放一次 */
+const earlyPlatformEvents = new Map()
+const earlyMetaEvents = new Map()
+let steamRequestSeq = 0
+const nextSteamRequestToken = () => `steam-${Date.now()}-${++steamRequestSeq}`
+
+function keepEarlyEvent(map, ev) {
+  const token = ev?.token
+  if (!token) return
+  map.set(token, ev)
+  if (map.size > 50) map.delete(map.keys().next().value)
+}
+
+function handleDepotPlatforms(ev) {
+  keepEarlyEvent(earlyPlatformEvents, ev)
+  applyDepotPlatformEvent(ev)
+}
+
+function handleAppMeta(ev) {
+  keepEarlyEvent(earlyMetaEvents, ev)
+  applyAppMetaEvent(ev)
+}
+
+/** 调用方刚把等待状态建好：如果事件已经先到了，立刻补一次 */
+function replaySteamExtra(token) {
+  if (!token) return
+  const platformEvent = earlyPlatformEvents.get(token)
+  if (platformEvent) {
+    earlyPlatformEvents.delete(token)
+    applyDepotPlatformEvent(platformEvent)
+  }
+  const metaEvent = earlyMetaEvents.get(token)
+  if (metaEvent) {
+    earlyMetaEvents.delete(token)
+    applyAppMetaEvent(metaEvent)
+  }
+}
+
 export function wireEvents() {
+  // Web API 先返回、steamcmd 后补的平台/App 名称，不再阻塞主请求
+  api.steam.onDepotPlatforms((ev) => handleDepotPlatforms(ev))
+  api.steam.onAppMeta((ev) => handleAppMeta(ev))
+
   api.update.onProgress(({ got, total, incremental, estimate, full, differential, note }) => {
     // 增量下载时 total 是「这次要下的字节数」，可能只有几 MB —— 界面按它算百分比
     if (typeof got === 'number') state.update.got = got
@@ -2507,7 +2755,19 @@ export function closeDrop(force = false) {
   state.drop.data = null
   state.drop.error = null
   state.drop.over = false
-  state.drop.backend = { busy: false, done: false, error: '', needsCreds: false, appName: '', via: '', depots: [] }
+  state.drop.backend = {
+    busy: false,
+    done: false,
+    error: '',
+    needsCreds: false,
+    appName: '',
+    appId: '',
+    via: '',
+    depots: [],
+    allDepots: [],
+    platformsPending: false,
+    platformsError: null
+  }
   // 解压缓存不长期占盘：导入窗口一关就把 .drop-probe 清掉
   // （applyDrop 成功时已清过一次，这里兜住取消/关闭/分析失败的情况）
   try {
@@ -2539,8 +2799,12 @@ export async function dropLookupBackend(force = false) {
   box.error = ''
   box.done = false
   box.depots = []
+  box.allDepots = []
+  box.platformsPending = false
+  box.platformsError = null
+  const token = nextSteamRequestToken()
   try {
-    const res = await api.steam.appDepots(appId)
+    const res = await api.steam.appDepots(appId, undefined, token)
     // 切走了就别把 A 的后台结果写进 B 的窗口
     if (state.selectedDir !== dir) return
     if (!res || res.ok === false) {
@@ -2551,8 +2815,12 @@ export async function dropLookupBackend(force = false) {
     const localIds = new Set((state.detail?.depots || []).map((x) => String(x.id)))
     box.appName = res.appName || ''
     box.via = res.via || ''
-    box.depots = (res.depots || []).filter((x) => x.platform && !localIds.has(String(x.depotId)))
+    box.allDepots = res.depots || []
+    box.platformsPending = !!res.platformsPending
+    box.platformsError = null
+    box.depots = box.allDepots.filter((x) => x.platform && !localIds.has(String(x.depotId)))
     box.done = true
+    replaySteamExtra(token)
   } catch (e) {
     if (state.selectedDir === dir) box.error = e.message
   } finally {
@@ -2581,6 +2849,9 @@ export async function dropSyncDepot(depotId, platform) {
     if (state.selectedDir === dir) await reloadDetail()
     // 后台清单里已经有的那条现在落到本地了，从待选里摘掉
     state.drop.backend.depots = state.drop.backend.depots.filter((x) => String(x.depotId) !== String(depotId))
+    state.drop.backend.allDepots = (state.drop.backend.allDepots || []).filter(
+      (x) => String(x.depotId) !== String(depotId)
+    )
     const made = (state.detail?.depots || []).find((x) => String(x.id) === String(depotId))
     toast(t('已把 Depot {id} 补进本地', { id: depotId }))
     return { ok: true, file: made?.file || '' }

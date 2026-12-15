@@ -444,6 +444,11 @@ const descTab = ref('desc')
             </div>
           </div>
 
+          <div v-if="lk?.awaitingPlatforms" class="flex items-center gap-1.5 text-micro text-faint">
+            <LoaderCircle :size="12" :stroke-width="2" class="animate-spin" />
+            {{ t('已读到 {n} 个 Depot，正在补平台信息…', { n: lk.pendingCount || 0 }) }}
+          </div>
+
           <div class="rounded-card border border-line overflow-hidden">
             <div
               class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-7 bg-white/22 text-micro text-faint tracking-wider uppercase"
