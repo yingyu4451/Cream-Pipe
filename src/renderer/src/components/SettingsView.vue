@@ -61,6 +61,8 @@ async function commitZoomText() {
 const SDK_DOWNLOAD = 'https://partner.steamgames.com/downloads/list'
 
 const sdkDraft = ref('')
+const buildsDraft = ref('')
+const savingBuilds = ref(false)
 const accountDraft = ref('')
 const passwordDraft = ref('')
 const saving = ref(false)
@@ -166,6 +168,7 @@ const testingKey = ref(false)
 
 onMounted(async () => {
   sdkDraft.value = state.settings?.sdkRoot || ''
+  buildsDraft.value = state.settings?.buildsRoot || ''
   accountDraft.value = state.settings?.account || ''
   keyState.value = await window.api.steam.keyState()
 })
@@ -297,6 +300,7 @@ function flash(text, tone = 'ok') {
 async function reloadSettings() {
   const s = await window.api.settings.get()
   state.settings = s.settings
+  buildsDraft.value = s.settings?.buildsRoot || ''
   state.hasPassword = s.hasPassword
   state.encryptionAvailable = s.encryptionAvailable
   state.sdk = await window.api.sdk.status()
@@ -317,6 +321,24 @@ async function savePaths() {
     flash(t('路径已保存，检查已刷新'))
   } finally {
     saving.value = false
+  }
+}
+
+async function pickBuilds() {
+  const res = await window.api.settings.pickFolder(buildsDraft.value || '')
+  if (res.ok) buildsDraft.value = res.path
+}
+
+async function saveBuilds() {
+  const dir = buildsDraft.value.trim()
+  if (!dir) return flash(t('默认项目文件夹不能为空'), 'bad')
+  savingBuilds.value = true
+  try {
+    await window.api.settings.save({ buildsRoot: dir })
+    await reloadSettings()
+    flash(t('默认项目文件夹已保存'))
+  } finally {
+    savingBuilds.value = false
   }
 }
 
@@ -436,6 +458,26 @@ async function openContentBuilder() {
               {{ scriptMsg.text }}
             </span>
             <span v-else class="text-micro" :class="scriptState.hintClass">{{ scriptState.hint }}</span>
+          </div>
+        </section>
+
+        <!-- 项目文件夹默认创建位置（新建 App 时的默认父目录） -->
+        <section class="card p-5" v-reveal="{ delay: 0.02 }">
+          <h2 class="font-semibold m-0">{{ t('项目文件夹默认创建位置') }}</h2>
+          <div class="mt-3.5 flex gap-2">
+            <input
+              v-model="buildsDraft"
+              class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"
+              placeholder="D:\SteamBuilds"
+            />
+            <button class="btn no-drag" @click="pickBuilds">{{ t('选择…') }}</button>
+            <button
+              class="btn btn-primary no-drag"
+              :disabled="savingBuilds || !buildsDraft.trim()"
+              @click="saveBuilds"
+            >
+              {{ t('保存') }}
+            </button>
           </div>
         </section>
 

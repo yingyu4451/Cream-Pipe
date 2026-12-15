@@ -1142,7 +1142,7 @@ export function closeWizard() {
 
 /** 名字 / AppID 变了就重算所有「自动」字段：DepotID 依次 AppID+1、+2…，目录按名字+平台 */
 function autoAssign(w) {
-  const name = (w.name || '').trim() || '<App名>' // i18n-ignore 只是拼内容目录路径用的占位名
+  const name = (w.name || '').trim() || t('<App名>')
   const idOk = /^\d+$/.test(String(w.appId).trim())
   let n = 0
   for (const p of w.platforms) {

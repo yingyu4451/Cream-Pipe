@@ -15,10 +15,8 @@ const list = computed(() => CHANGELOG)
 const openSet = ref(new Set([0]))
 
 function toggle(i) {
-  const next = new Set(openSet.value)
-  if (next.has(i)) next.delete(i)
-  else next.add(i)
-  openSet.value = next
+  // 手风琴：打开一个版本时收起其他版本；再点当前版本则收起
+  openSet.value = openSet.value.has(i) ? new Set() : new Set([i])
 }
 
 function close() {

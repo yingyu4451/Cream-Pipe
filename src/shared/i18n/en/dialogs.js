@@ -128,7 +128,7 @@ export default {
   '新建并导入': 'Create and import',
 
   // —— NewAppWizard：顶部字段与已知 App ——
-  '<App名>': '<app name>',
+  '<App名>': '<App name>',
   '（未填）': '(not set)',
   '正在从密钥拉取权限内的 App…': 'Fetching apps allowed by the API key...',
   '已拉取 {n} 个 App（Web API 密钥）': '{n} app fetched (Web API key)|{n} apps fetched (Web API key)',

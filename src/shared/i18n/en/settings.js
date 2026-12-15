@@ -10,6 +10,9 @@ export default {
 
   // —— 设置页：页面骨架 ——
   'SDK 路径': 'SDK path',
+  '项目文件夹默认创建位置': 'Default project folder location',
+  '默认项目文件夹不能为空': 'Default project folder cannot be empty',
+  '默认项目文件夹已保存': 'Default project folder saved',
   '选择…': 'Choose...',
   '保存': 'Save',
 
