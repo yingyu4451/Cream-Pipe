@@ -7,17 +7,18 @@ import { t } from './i18n.js'
 /**
  * 清空成就走的是 Steam 客户端**自带的控制台**，不联网、不需要 Web API 密钥：
  *
- *   steam://nav/console  打开控制台页面（输入框会自动聚焦）
+ *   steam://nav/console  打开控制台页面（只在页面首次挂载时自动聚焦输入框）
  *   reset_all_stats <AppID>  把当前登录账号在这个 App 下的成就和统计一起重置
  *
- * 控制台页面没有对外接口，只能在窗口获得焦点后模拟键盘输入。所以这里用一段
+ * 控制台页面没有对外接口，只能在窗口获得焦点后模拟鼠标 / 键盘输入。所以这里用一段
  * PowerShell：
  *   1. 找到 Steam 主窗口（steamwebhelper 进程里标题为 Steam 的可见窗口）；
  *   2. 打开 steam://nav/console；
  *   3. 把 Steam 切到前台（切不到就中止，避免把命令敲进别的窗口）；
- *   4. 发送命令 + 回车；
+ *   4. 点一下控制台输入框拿焦点，Ctrl+U 清空旧内容，再用 SendInput 的 Unicode
+ *      字符事件输入命令 + 回车（新版 Steam 控制台会吞掉 SendKeys 敲出来的空格）；
  *   5. 盯 Steam 的 console_log.txt，等 `reset_all_stats success/failed for appid N`；
- *   6. 把原来的前台窗口切回去。
+ *   6. 把原来的前台窗口和鼠标位置切回去。
  *
  * 结果以一行 JSON 打印到 stdout，Node 这边解析。
  */
@@ -29,7 +30,6 @@ import { t } from './i18n.js'
 
 /** 构造 PowerShell 脚本：只有 AppID 是变量，其余全是常量。 */
 const PS_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
 using System;
 using System.Text;
@@ -49,12 +49,39 @@ public class SteamAchWin {
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT pt);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern int GetDpiForWindow(IntPtr hWnd);
+  [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct HARDWAREINPUT { public uint uMsg; public ushort wParamL; public ushort wParamH; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; [FieldOffset(0)] public HARDWAREINPUT hi; }
+  [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
   public static int[] RectOf(IntPtr h) { RECT r; GetWindowRect(h, out r); return new int[] { r.Left, r.Top, r.Right, r.Bottom }; }
   public static int[] CursorPos() { POINT p; GetCursorPos(out p); return new int[] { p.X, p.Y }; }
   public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
+  static INPUT KeyInput(ushort vk, uint flags) { INPUT i = new INPUT(); i.type = 1; i.u.ki.wVk = vk; i.u.ki.dwFlags = flags; return i; }
+  // 新版 Steam 控制台会把 SendKeys 的空格键当界面操作吞掉（命令变成 reset_all_stats5235870）。 // i18n-ignore PowerShell 注释
+  // SendInput 的 Unicode 字符事件（KEYEVENTF_UNICODE）不经过按键映射，空格也能原样进输入框。 // i18n-ignore PowerShell 注释
+  public static int SendUnicode(string s) {
+    INPUT[] arr = new INPUT[s.Length * 2];
+    for (int i = 0; i < s.Length; i++) {
+      INPUT down = new INPUT(); down.type = 1; down.u.ki.wScan = (ushort)s[i]; down.u.ki.dwFlags = 0x0004;
+      INPUT up = new INPUT(); up.type = 1; up.u.ki.wScan = (ushort)s[i]; up.u.ki.dwFlags = 0x0006;
+      arr[i * 2] = down; arr[i * 2 + 1] = up;
+    }
+    return (int)SendInput((uint)arr.Length, arr, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static int SendEnter() {
+    INPUT[] arr = new INPUT[] { KeyInput(0x0D, 0), KeyInput(0x0D, 2) };
+    return (int)SendInput(2, arr, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static int SendCtrlU() {
+    INPUT[] arr = new INPUT[] { KeyInput(0x11, 0), KeyInput(0x55, 0), KeyInput(0x55, 2), KeyInput(0x11, 2) };
+    return (int)SendInput(4, arr, Marshal.SizeOf(typeof(INPUT)));
+  }
 }
 "@
 
@@ -183,8 +210,10 @@ if (-not $stillFg) {
   exit 0
 }
 
-# 控制台页的输入框在页面打开时会自动聚焦（sp.js 里 useEffect 里 Focus()）， // i18n-ignore PowerShell 注释（不是界面文案）
-# 所以先直接敲；只有敲不进去时才去点一下页面底部的输入框再敲。 // i18n-ignore PowerShell 注释（不是界面文案）
+# 控制台页的输入框只在页面第一次挂载时自动聚焦（sp.js 里 useEffect 里 Focus()）， // i18n-ignore PowerShell 注释（不是界面文案）
+# 之后再 nav/console 不会重新聚焦；而且新版 Steam 客户端底部多了一条工具栏， // i18n-ignore PowerShell 注释（不是界面文案）
+# 原来「窗口底边往上 28px」的点击位置已经点到「管理下载」上了。 // i18n-ignore PowerShell 注释（不是界面文案）
+# 所以每次都先点一下控制台输入框拿焦点，再清空旧内容、输入命令。 // i18n-ignore PowerShell 注释（不是界面文案）
 # 记得用户鼠标位置，结束时还原，别把光标留在 Steam 窗口上。 // i18n-ignore PowerShell 注释（不是界面文案）
 $cursor = [SteamAchWin]::CursorPos()
 
@@ -217,17 +246,78 @@ function Wait-Result([int]$seconds) {
   return ''
 }
 
+$cmd = 'reset_all_stats ' + $AppId
+# 用 SendInput 的 Unicode 字符事件输入命令；不再用 SendKeys（新版 Steam 会吞掉空格键）。 // i18n-ignore PowerShell 注释（不是界面文案）
+function Send-Command {
+  $typed = [SteamAchWin]::SendUnicode($cmd)
+  Start-Sleep -Milliseconds 120
+  $entered = [SteamAchWin]::SendEnter()
+  return (($typed -eq ($cmd.Length * 2)) -and ($entered -eq 2))
+}
+
+# 点一下控制台底部的输入框（在 Steam 底部工具栏上方约 80 DIP 处）。 // i18n-ignore PowerShell 注释（不是界面文案）
+# 成功返回空串，失败返回错误 code。 // i18n-ignore PowerShell 注释（不是界面文案）
+function Focus-ConsoleInput {
+  $r = $null
+  try { $r = [SteamAchWin]::RectOf($script:target) } catch { $r = $null }
+  if ($null -eq $r -or $r.Count -lt 4) { return 'rect_failed' }
+  $scale = [SteamAchWin]::GetDpiForWindow($script:target) / 96.0
+  if ($scale -le 0) { $scale = 1.0 }
+  $clickX = [int](($r[0] + $r[2]) / 2)
+  $clickY = [int]($r[3] - 80 * $scale)
+  [void][SteamAchWin]::SetForegroundWindow($script:target)
+  Start-Sleep -Milliseconds 120
+  $placed = $false
+  for ($i = 0; $i -lt 3; $i++) {
+    [void][SteamAchWin]::SetCursorPos($clickX, $clickY)
+    Start-Sleep -Milliseconds 90
+    # 光标没到位说明坐标被系统裁掉了（多屏不同 DPI / 窗口在屏幕外），点了也白点。 // i18n-ignore PowerShell 注释（不是界面文案）
+    $now = [SteamAchWin]::CursorPos()
+    if ([Math]::Abs($now[0] - $clickX) -le 3 -and [Math]::Abs($now[1] - $clickY) -le 3) { $placed = $true; break }
+  }
+  if (-not $placed) {
+    [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
+    return 'click_failed'
+  }
+  [SteamAchWin]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+  [SteamAchWin]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 180
+  [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
+  return ''
+}
+
 # 敲之前再确认一次前台，避免把命令敲进别的窗口 // i18n-ignore PowerShell 注释（不是界面文案）
 if ([SteamAchWin]::GetForegroundWindow() -ne $script:target) {
-  [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
   [void][SteamAchWin]::SetForegroundWindow($prev)
   Write-Output '{"ok":false,"code":"focus_failed"}'
   exit 0
 }
 
-try {
-  [System.Windows.Forms.SendKeys]::SendWait(('reset_all_stats ' + $AppId + '{ENTER}'))
-} catch {
+$focusErr = Focus-ConsoleInput
+if ($focusErr -ne '') {
+  [void][SteamAchWin]::SetForegroundWindow($prev)
+  Write-Output ('{"ok":false,"code":"' + $focusErr + '"}')
+  exit 0
+}
+
+# 点完再确认前台还是 Steam，被抢走就停手，别把命令敲进别人的窗口。 // i18n-ignore PowerShell 注释（不是界面文案）
+$fgClick = [SteamAchWin]::GetForegroundWindow()
+if ($fgClick -ne $script:target) {
+  $sbLost = New-Object System.Text.StringBuilder 256
+  [void][SteamAchWin]::GetWindowText($fgClick, $sbLost, 256)
+  [uint32]$lostPid2 = 0
+  [void][SteamAchWin]::GetWindowThreadProcessId($fgClick, [ref]$lostPid2)
+  $escLost = $sbLost.ToString().Replace('\', '\\').Replace('"', '\"')
+  [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
+  [void][SteamAchWin]::SetForegroundWindow($prev)
+  Write-Output ('{"ok":false,"code":"focus_lost","fg":"' + $escLost + '","fgPid":' + $lostPid2 + '}')
+  exit 0
+}
+
+# 清掉输入框里可能残留的旧内容（Steam 控制台里 Ctrl+U 清空输入框），再输入命令。 // i18n-ignore PowerShell 注释（不是界面文案）
+[void][SteamAchWin]::SendCtrlU()
+Start-Sleep -Milliseconds 100
+if (-not (Send-Command)) {
   [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
   [void][SteamAchWin]::SetForegroundWindow($prev)
   Write-Output '{"ok":false,"code":"send_keys_failed"}'
@@ -236,48 +326,16 @@ try {
 
 $line = Wait-Result 5
 if ($line -eq '') {
-  # 第一次没等到：可能是页面还没加载完、输入框没聚焦。点一下页面底部的输入框再敲一次。 // i18n-ignore PowerShell 注释（不是界面文案）
-  $r = $null
-  try { $r = [SteamAchWin]::RectOf($script:target) } catch { $r = $null }
-  if ($null -eq $r -or $r.Count -lt 4) {
-    [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
+  # 第一次没等到：可能页面还没加载完、焦点又被抢走。再点一次输入框、清空后重敲。 // i18n-ignore PowerShell 注释（不是界面文案）
+  $focusErr = Focus-ConsoleInput
+  if ($focusErr -ne '') {
     [void][SteamAchWin]::SetForegroundWindow($prev)
-    Write-Output '{"ok":false,"code":"rect_failed"}'
+    Write-Output ('{"ok":false,"code":"' + $focusErr + '"}')
     exit 0
   }
-  $clickX = [int](($r[0] + $r[2]) / 2)
-  $clickY = [int]($r[3] - 28)
-  [void][SteamAchWin]::SetForegroundWindow($script:target)
-  Start-Sleep -Milliseconds 150
-  [void][SteamAchWin]::SetCursorPos($clickX, $clickY)
-  Start-Sleep -Milliseconds 120
-  # 光标没到位说明坐标被系统裁掉了（多屏不同 DPI / 窗口在屏幕外），点了也白点。 // i18n-ignore PowerShell 注释（不是界面文案）
-  $now = [SteamAchWin]::CursorPos()
-  if ([Math]::Abs($now[0] - $clickX) -gt 3 -or [Math]::Abs($now[1] - $clickY) -gt 3) {
-    [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
-    [void][SteamAchWin]::SetForegroundWindow($prev)
-    Write-Output '{"ok":false,"code":"click_failed"}'
-    exit 0
-  }
-  [SteamAchWin]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-  [SteamAchWin]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 250
-  # 点完再确认前台还是 Steam，被抢走就停手，别把命令敲进别人的窗口。 // i18n-ignore PowerShell 注释（不是界面文案）
-  $fgClick = [SteamAchWin]::GetForegroundWindow()
-  if ($fgClick -ne $script:target) {
-    $sbLost = New-Object System.Text.StringBuilder 256
-    [void][SteamAchWin]::GetWindowText($fgClick, $sbLost, 256)
-    [uint32]$lostPid2 = 0
-    [void][SteamAchWin]::GetWindowThreadProcessId($fgClick, [ref]$lostPid2)
-    $escLost = $sbLost.ToString().Replace('\', '\\').Replace('"', '\"')
-    [void][SteamAchWin]::SetCursorPos($cursor[0], $cursor[1])
-    [void][SteamAchWin]::SetForegroundWindow($prev)
-    Write-Output ('{"ok":false,"code":"focus_lost","fg":"' + $escLost + '","fgPid":' + $lostPid2 + '}')
-    exit 0
-  }
-  try {
-    [System.Windows.Forms.SendKeys]::SendWait(('reset_all_stats ' + $AppId + '{ENTER}'))
-  } catch { }
+  [void][SteamAchWin]::SendCtrlU()
+  Start-Sleep -Milliseconds 100
+  [void](Send-Command)
   $line = Wait-Result 10
 }
 
