@@ -40,34 +40,9 @@ const backendBetas = computed(() => {
   return usable(Array.isArray(cache) ? cache : [])
 })
 
-const backendBusy = computed(() => panelMatches.value && state.buildPanel.busy)
-
 const backendLoaded = computed(
   () => panelMatches.value && !state.buildPanel.busy && !!state.buildPanel.data
 )
-
-const backendError = computed(() =>
-  panelMatches.value && !state.buildPanel.busy && !state.buildPanel.data
-    ? state.buildPanel.error || ''
-    : ''
-)
-
-/** 顶部一行后台状态：读取中 / 读到几个 / 失败 / 没密钥，别让本机记录看起来像「后台不存在」 */
-const backendStatus = computed(() => {
-  if (!appId.value) return { bad: false, text: t('还没选 App') }
-  if (backendBusy.value) return { bad: false, text: t('后台分支读取中…') }
-  if (backendLoaded.value) {
-    return {
-      bad: false,
-      text: backendBetas.value.length
-        ? t('后台 {n} 个分支', { n: backendBetas.value.length })
-        : t('后台没有 beta 分支')
-    }
-  }
-  if (backendError.value) return { bad: true, text: t('后台读取失败：{error}', { error: backendError.value }) }
-  if (!state.hasApiKey) return { bad: false, text: t('没有 Web API 密钥，读不到后台分支') }
-  return { bad: false, text: t('后台分支未读取') }
-})
 
 /** 合并：当前 SetLive 在最前，其余按后台顺序、最后补本机独有的；同名忽略大小写去重 */
 const rows = computed(() => {
@@ -105,7 +80,7 @@ const rows = computed(() => {
 })
 
 function rowStatus(row) {
-  if (row.isCurrent) return { cls: 'pill-warn', text: t('当前 SetLive') }
+  if (row.isCurrent) return { cls: 'pill-warn', text: t('当前分支') }
   if (row.beta) return { cls: 'pill-idle', text: t('后台') }
   if (backendLoaded.value) return { cls: '', text: t('仅本机') }
   return { cls: '', text: t('本机记录') }
@@ -188,7 +163,7 @@ async function addBranch() {
   const name = draft.value.trim()
   if (!name) return
   if (branchKey(name) === 'public') {
-    error.value = t('default 分支不能作为 SetLive')
+    error.value = t('default 不能作为分支')
     return
   }
   if (rows.value.some((r) => r.id === name.toLowerCase())) {
@@ -231,13 +206,6 @@ watch(appId, () => {
             <GitBranch :size="18" class="text-accent shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1">
               <h2 id="branch-manage-title" class="text-title font-semibold m-0">{{ t('管理分支') }}</h2>
-              <p
-                class="mt-1 mb-0 text-label truncate"
-                :class="backendStatus.bad ? 'text-danger' : 'text-faint'"
-                :title="backendStatus.text"
-              >
-                {{ backendStatus.text }}
-              </p>
             </div>
           </header>
 
@@ -292,7 +260,7 @@ watch(appId, () => {
                   :disabled="busy || row.isCurrent"
                   :title="
                     row.isCurrent
-                      ? t('先切走当前 SetLive，再删这条本机记录')
+                      ? t('先切走当前分支，再删这条本机记录')
                       : t('只删本机记录，不影响后台')
                   "
                   @click="removeBranch(row)"

@@ -283,7 +283,7 @@ const exitTone = computed(() => {
       >
         <Check :size="16" :stroke-width="2.4" class="text-success shrink-0" />
         <span class="text-body text-success">
-          {{ t('上传成功。还差一步：把这次构建设为 live（分支由 SetLive 决定）。') }}
+          {{ t('上传成功。还差一步：把这次构建设为 live（目标分支由 vdf 决定）。') }}
         </span>
         <div class="flex-1" />
         <button class="btn no-drag" @click="openBuildsDialog(uploaded.buildId || '')">

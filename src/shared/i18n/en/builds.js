@@ -42,8 +42,6 @@ export default {
   '已发送手机确认，请在 Steam 手机 App 里确认':
     'Confirmation sent — approve it in the Steam mobile app',
 
-  // —— 入口（BranchPanel / ConsoleLog） ——
+  // —— 入口（BranchPanel） ——
   '查看后台最近构建，设 live 或回滚': 'View recent backend builds; set live or roll back',
-  '上传成功。还差一步：把这次构建设为 live（分支由 SetLive 决定）。':
-    'Uploaded. One step left: set this build live (the branch is determined by SetLive).'
 }

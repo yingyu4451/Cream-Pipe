@@ -96,10 +96,9 @@ export default {
   '玩家存档（Progress、Settings 这类运行时会改的文件）走另一条路：Depot 编辑里加进「存档保护」，Steam 更新时就不会覆盖玩家改过的文件。':
     'Player saves (files the game modifies at runtime, such as Progress or Settings) take a different route: add them to “save protection” in the depot editor and Steam updates won’t overwrite them.',
 
-  // —— 分支和 SetLive ——
-  '分支和 SetLive': 'Branches and SetLive',
-  '分支列表现在直接从 Steamworks 后台读（需要 Web API 密钥）；没密钥时只显示本机写过的分支。vdf 里的 SetLive 写哪个分支名，那次构建就进哪个分支。':
-    'The branch list is now read straight from the Steamworks backend (needs a Web API key); without a key only branches written locally are shown. Whatever branch name is in SetLive in the vdf is the branch that build goes to.',
-  'SetLive 留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 public 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 public 需在 Steam 手机 App 确认）。':
-    'An empty SetLive means no branch: the build is generated but nothing goes live. After uploading, use the “Backend builds” panel to set a build live on public or a beta branch, or roll back to an older build (needs a Web API key; the public branch of a released app must be confirmed in the Steam mobile app).'
+  // —— 分支 ——
+  '分支列表从 Steamworks 后台读（需要 Web API 密钥）；没密钥时只显示本机写过的分支。vdf 里写的分支名，就是那次构建成功后自动发布到的分支。':
+    'The branch list is read from the Steamworks backend (needs a Web API key); without a key only branches saved locally are shown. The branch name in the vdf is the branch the build is published to automatically after a successful upload.',
+  '分支留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 default 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 default 需在 Steam 手机 App 确认）。':
+    'Leaving the branch empty means no branch: the build is generated but nothing goes live. After uploading, use the “Backend builds” panel to set a build live on default or a beta branch, or roll back to an older build (needs a Web API key; the default branch of a released app must be confirmed in the Steam mobile app).'
 }

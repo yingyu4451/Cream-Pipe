@@ -61,7 +61,7 @@ const dup = computed(() => {
           <span class="num">
             AppID <span class="text-ink font-normal">{{ app.appId || '—' }}</span>
           </span>
-          <span class="w-0.5 h-4 rounded-full bg-muted/40 shrink-0" aria-hidden="true"></span>
+          <span class="text-faint">|</span>
           <span class="num">{{ t('{n} 个 Depot', { n: num(app.depots.length) }) }}</span>
         </div>
 

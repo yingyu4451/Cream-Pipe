@@ -22,7 +22,7 @@ export default {
   // —— 1.1.0 ——
   '文件导入只剩一种做法：游戏包统一复制进「项目文件夹 / 平台」目录，目标 Depot 的内容目录会自动指到那里；不用再在「直接指过去」和「复制进现有内容目录」之间选': 'Reduced file import to a single path: game builds are always copied into the “project folder / platform” directory, and the target depot’s content folder points there automatically. No more choosing between “point to it directly” and “copy into the existing content folder”.',
   '导入时后台 Depot 还没读完，窗口里会明说「同时在读取后台 Depot…」；文件先读完时也会提示「文件已经读完，后台 Depot 还在读取…列表稍后会自动补全」': 'Added clear messages while the backend depots are still loading during an import: “Also loading backend depots...”, and when the files finish loading first, “Files are loaded, backend depots are still loading... the list will fill in automatically.”',
-  '「管理分支」改成工具内弹窗：能看到当前 SetLive、后台分支和本机记录过的分支，本机记录可以自己加、自己删；不再跳 Steamworks 网页': 'Moved “Manage branches” into a dialog inside the tool: it shows the current SetLive, the branches from the backend and the branches saved locally, which you can add or remove yourself. It no longer opens the Steamworks website.',
+  '「管理分支」改成工具内弹窗：能看到当前分支、后台分支和本机记录过的分支，本机记录可以自己加、自己删；不再跳 Steamworks 网页': 'Moved “Manage branches” into a dialog inside the tool: it shows the current branch, the branches from the backend and the branches saved locally, which you can add or remove yourself. It no longer opens the Steamworks website.',
   '上传完成提示按实际上传的 App 报：构建期间切去别的 App 看东西，完成弹窗也不会再报成当前正在看的那个 App': 'Made upload completion report the app that was actually uploaded: if you switch to another app during a build, the completion dialog no longer names the app you happen to be viewing.',
   '工作台右上角的「构建目录」「Steamworks」按钮删掉了，「构建目录」入口移到「设置 → SDK 路径」': 'Removed the “Build folder” and “Steamworks” buttons from the top right of the workbench, and moved the “Build folder” entry to “Settings → SDK path”.',
   '修复分支记录保存失败（弹窗里报 An object could not be cloned）': 'Fixed branch records failing to save (the dialog reported “An object could not be cloned”).',
@@ -52,7 +52,7 @@ export default {
   'Apps 列表上边距统一为 6px：Apps 标题下方、文件夹之间、文件夹内第一张卡的上沿都一致': 'Unified the top spacing in the Apps list at 6px: below the Apps heading, between folders, and above the first card inside a folder.',
 
   // —— 0.1.25 ——
-  '左侧 App 卡片只显示 SetLive 分支名，不再显示 AppID（AppID 在右侧详情里看）': 'Limited the left app cards to the SetLive branch name, no longer showing the AppID (the AppID is in the details on the right).',
+  '左侧 App 卡片只显示分支名，不再显示 AppID（AppID 在右侧详情里看）': 'Limited the left app cards to the branch name, no longer showing the AppID (the AppID is in the details on the right).',
   '文件夹去掉了折叠箭头：图标本身就是开关，收起是闭合文件夹、展开是打开文件夹': 'Removed the collapse arrow from folders: the icon itself is the toggle — a closed folder when collapsed, an open folder when expanded.',
   '切分支 / 改 vdf 后，左侧 App 卡片上的分支名会立刻同步，不用重新扫描': 'Made the branch name on the left app card update immediately after switching branches or editing a vdf, with no rescan needed.',
   'Depot 选项卡状态改成两枚：「配置通过」来自「检查配置」，「文件通过 / 文件 N 个警告 / 文件未检查」来自「检查文件」，悬停能看到判定依据；去掉了和选项卡重复的平台信息': 'Split depot tab statuses into two badges: “Config passed” comes from “Check config”, and “Files passed / N file warnings / Files unchecked” comes from “Check files”; hover to see what the verdict was based on. Removed the platform info that duplicated the tab.',
@@ -101,7 +101,7 @@ export default {
   '按 refactoring-ui 全量收口：对比度全部达标，统一字重 / 圆角 / 阴影 / 间距 token，浮层与历史行整理': 'Completed the full refactoring-ui pass: all contrast now meets the guidelines, font weights, radii, shadows and spacing tokens are unified, and popovers and history rows were tidied up.',
   '照 Steam 商店重做组件层（标题栏 / 导航 / 卡片 / 按钮 / 标签 / 输入框 / 弹层）': 'Rebuilt the component layer in the style of the Steam store (title bar, navigation, cards, buttons, tags, inputs, popovers).',
   '分支面板改为切换按钮，分支列表从 Web API 自动读取': 'Changed the branch panel to a toggle button and made the branch list load automatically from the Web API.',
-  'SetLive 空值不再叫「默认分支」，改为「未设置 / 不设分支」': 'Stopped calling an empty SetLive “default branch”; it is now “not set / no branch”.',
+  '分支空值不再叫「默认分支」，改为「未设置 / 不设分支」': 'Stopped calling an empty branch “default branch”; it is now “not set / no branch”.',
   '新建 App：AppID 对应游戏名直接显示在输入框内；「读后台 Depot」改为手动点击 + 加载动画': 'In the new app flow, showed the game name matching the AppID inside the input field, and changed “Read backend depots” to a manual click with a loading animation.',
   '若干 UI 修复：遮罩统一 25% 黑、AppID 支持中文搜索、后台 Depot 改复选框、平台拖动不再触发系统拖拽': 'Fixed misc UI issues: overlays now use a uniform 25% black, AppID search supports Chinese, backend depots use checkboxes, and dragging platforms no longer triggers the system drag.',
 }

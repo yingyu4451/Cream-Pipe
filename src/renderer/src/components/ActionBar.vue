@@ -150,7 +150,7 @@ watch(
       {{ state.preflight.busy ? t('检查中…') : t('检查文件') }}
     </button>
 
-    <div class="w-px h-6 bg-line mx-1" />
+    <div class="w-0.5 h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button class="btn no-drag" :disabled="disabled" @click="doPreview">
       <Eye :size="16" :stroke-width="1.8" />
@@ -175,7 +175,7 @@ watch(
       </button>
     </Transition>
 
-    <div class="w-px h-6 bg-line mx-1" />
+    <div class="w-0.5 h-6 rounded-full bg-muted/35 mx-1.5 shrink-0" aria-hidden="true" />
 
     <button
       class="btn no-drag"

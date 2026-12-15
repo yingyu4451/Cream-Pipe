@@ -5,22 +5,22 @@ export default {
   // —— BranchPanel：标题 / 分支 pill ——
   '从后台刷新分支（Web API GetAppBetas）': 'Refresh branches from the backend (Web API GetAppBetas)',
   'default 无效，Steam 会改为空': 'default is invalid — Steam turns it into empty',
-  'SetLive 设为 default 无效：Steam 会把它当作空，不自动发布到任何分支':
-    'Setting SetLive to default is invalid: Steam treats it as empty and publishes to no branch automatically',
+  '分支设为 default 无效：Steam 会把它当作空，不自动发布到任何分支':
+    'Setting the branch to default is invalid: Steam treats it as empty and publishes to no branch automatically',
 
   // —— BranchPanel：分支按钮 / 新建 / 管理 ——
   '分支': 'Branches',
   '后台 BuildID {id}{desc}': 'Backend BuildID {id}{desc}',
   '后台分支（Web API）': 'Backend branch (Web API)',
   '本机记下的分支': 'Branch saved locally',
-  '清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）':
-    'Clear SetLive: builds are generated only and will not be assigned to any branch automatically (use the “Backend builds” panel to set one live after uploading)',
+  '清空分支：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）':
+    'Clear branch: builds are generated only and will not be assigned to any branch automatically (use the “Backend builds” panel to set one live after uploading)',
   '不设分支': 'No branch',
   '管理本机记录的分支；后台分支只读': 'Manage locally saved branches; backend branches are read-only',
   '管理分支': 'Manage branches',
-  'SetLive 已切成 "{branch}"': 'SetLive switched to "{branch}"',
-  '已清空 SetLive：构建只生成，不自动设到任何分支':
-    "SetLive cleared: builds are generated only and won't be assigned to any branch",
+  '分支已切换到 "{branch}"': 'Branch switched to "{branch}"',
+  '已清空分支：构建只生成，不自动设到任何分支':
+    "Branch cleared: builds are generated only and won't be assigned to any branch",
 
   // —— ConsoleLog：标题栏 ——
   '构建输出': 'Build output',
@@ -43,8 +43,8 @@ export default {
     'Steam needs a Steam Guard code — the one on the “Steam Guard” page of the mobile Steam app or in your email',
   '验证码': 'Code',
   '带验证码重试': 'Retry with code',
-  '上传成功。还差一步：把这次构建设为 live（分支由 SetLive 决定）。':
-    'Uploaded. One step left: set this build live (the branch is determined by SetLive).',
+  '上传成功。还差一步：把这次构建设为 live（目标分支由 vdf 决定）。':
+    'Uploaded. One step left: set this build live (the target branch comes from the vdf).',
   '打开构建页': 'Open builds page',
   '知道了': 'Got it',
 

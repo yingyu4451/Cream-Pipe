@@ -113,9 +113,7 @@ useDialogA11y(el, close, { isOpen: () => open.value })
 
             <template v-else-if="vd">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full text-micro border text-muted border-line">
-                  {{ viaLabel }}
-                </span>
+                <span class="pill pill-idle">{{ viaLabel }}</span>
                 <span class="text-micro text-faint">{{ t('后台 {n} 个 Depot', { n: steamDepots.length }) }}</span>
                 <span v-if="vd.platformsPending" class="text-micro text-faint">{{ t('部分 Depot 的平台还在识别…') }}</span>
                 <span v-else-if="vd.platformsError" class="text-micro text-amber" :title="vd.platformsError">

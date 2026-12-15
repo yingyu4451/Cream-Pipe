@@ -7,14 +7,7 @@
 export default {
   // —— BranchManageDialog：后台 / 本机分支状态 ——
   '管理分支': 'Manage branches',
-  '还没选 App': 'No app selected',
-  '后台分支读取中…': 'Loading backend branches...',
-  '后台 {n} 个分支': '{n} backend branch|{n} backend branches',
-  '后台没有 beta 分支': 'No beta branches in the backend',
-  '后台读取失败：{error}': 'Failed to read the backend: {error}',
-  '没有 Web API 密钥，读不到后台分支': 'No Web API key, so backend branches cannot be read',
-  '后台分支未读取': 'Backend branches not loaded',
-  '当前 SetLive': 'Current SetLive',
+  '当前分支': 'Current branch',
   '后台': 'Backend',
   '仅本机': 'Local only',
   '本机记录': 'Local record',
@@ -22,11 +15,11 @@ export default {
 
   // —— BranchManageDialog：增删与报错 ——
   '新分支名': 'New branch name',
-  'default 分支不能作为 SetLive': 'The default branch cannot be used as SetLive',
+  'default 不能作为分支': 'The default branch cannot be used as a branch target',
   '分支名，例如 qa / internal': 'Branch name, e.g. qa / internal',
   '添加': 'Add',
   '删除': 'Delete',
-  '先切走当前 SetLive，再删这条本机记录': 'Switch away from the current SetLive before deleting this local record',
+  '先切走当前分支，再删这条本机记录': 'Switch away from the current branch before deleting this local record',
   '只删本机记录，不影响后台': 'Deletes the local record only — the backend is not affected',
   '这个分支已经在列表里了': 'That branch is already in the list',
   '还没有记录过分支': 'No branches recorded yet',

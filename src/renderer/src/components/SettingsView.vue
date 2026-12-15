@@ -535,14 +535,7 @@ async function openContentBuilder() {
         <section class="card p-5" v-reveal="{ delay: 0.06 }">
           <div class="flex items-center gap-2">
             <h2 class="font-semibold m-0">{{ t('Steamworks Web API 密钥') }}</h2>
-            <span
-              class="px-2 py-0.5 rounded-full text-micro border"
-              :class="
-                keyState.has
-                  ? 'text-accent border-accent/30 bg-accent/7'
-                  : 'text-faint border-line'
-              "
-            >
+            <span class="pill" :class="keyState.has ? 'pill-idle' : ''">
               {{ keyState.has ? t('已保存 ····{tail}', { tail: keyState.tail }) : t('未保存') }}
             </span>
           </div>

@@ -131,7 +131,7 @@ const appRows = computed(() => {
     { key: 'buildOutput', label: 'BuildOutput', value: d.buildOutput || '', empty: t('默认'), btn: t('修改'), mono: true },
     {
       key: 'setLive',
-      label: 'SetLive',
+      label: t('分支'),
       value: d.setLive || '',
       empty: t('未设置'),
       btn: t('修改'),

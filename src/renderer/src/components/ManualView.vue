@@ -138,15 +138,15 @@ const SECTIONS = computed(() => [
   },
   {
     id: 'branch',
-    title: t('分支和 SetLive'),
+    title: t('分支'),
     blocks: [
       {
         t: 'p',
-        v: t('分支列表现在直接从 Steamworks 后台读（需要 Web API 密钥）；没密钥时只显示本机写过的分支。vdf 里的 SetLive 写哪个分支名，那次构建就进哪个分支。')
+        v: t('分支列表从 Steamworks 后台读（需要 Web API 密钥）；没密钥时只显示本机写过的分支。vdf 里写的分支名，就是那次构建成功后自动发布到的分支。')
       },
       {
         t: 'note',
-        v: t('SetLive 留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 public 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 public 需在 Steam 手机 App 确认）。')
+        v: t('分支留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 default 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 default 需在 Steam 手机 App 确认）。')
       }
     ]
   }

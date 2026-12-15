@@ -92,8 +92,8 @@ async function apply(branch) {
     } else {
       toast(
         branch
-          ? t('SetLive 已切成 "{branch}"', { branch: branchLabel(branch) })
-          : t('已清空 SetLive：构建只生成，不自动设到任何分支')
+          ? t('分支已切换到 "{branch}"', { branch: branchLabel(branch) })
+          : t('已清空分支：构建只生成，不自动设到任何分支')
       )
     }
   } finally {
@@ -113,7 +113,7 @@ watch(appId, () => {
       <span
         v-if="branchKey(current) === 'public'"
         class="pill pill-warn"
-        :title="t('SetLive 设为 default 无效：Steam 会把它当作空，不自动发布到任何分支')"
+        :title="t('分支设为 default 无效：Steam 会把它当作空，不自动发布到任何分支')"
       >
         {{ t('default 无效，Steam 会改为空') }}
       </span>
@@ -143,7 +143,7 @@ watch(appId, () => {
         class="btn btn-sm no-drag"
         :class="!current ? 'btn-branch-selected' : ''"
         :disabled="busy"
-        :title="t('清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）')"
+        :title="t('清空分支：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）')"
         @click="apply('')"
       >
         {{ t('不设分支') }}
