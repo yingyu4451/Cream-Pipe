@@ -3,8 +3,6 @@
  */
 export default {
   // —— BranchPanel：标题 / 分支 pill ——
-  'SetLive 为空：构建只生成，不会自动切到任何分支':
-    'SetLive is empty: builds are generated only and never switch to a branch automatically',
   '从后台刷新分支（Web API GetAppBetas）': 'Refresh branches from the backend (Web API GetAppBetas)',
 
   // —— BranchPanel：分支按钮 / 新建 / 管理 ——

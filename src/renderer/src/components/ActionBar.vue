@@ -17,11 +17,12 @@ import {
   openDepotSlide,
   runPreflight,
   clearPreflight,
-  openClearAchievements
+  openClearAchievements,
+  openBuildsDialog
 } from '../store.js'
 import { fmtSize } from '../format.js'
 import { t } from '../i18n/index.js'
-import { CheckCircle2, Eye, FileCog, LoaderCircle, Lock, PackageSearch, RefreshCw, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
+import { CheckCircle2, Eye, FileCog, History, LoaderCircle, Lock, PackageSearch, RefreshCw, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
 import EmptyState from './EmptyState.vue'
 
 const confirming = ref(false)
@@ -219,6 +220,16 @@ watch(
     >
       <RefreshCw :size="15" :stroke-width="1.9" :class="state.verify.busy ? 'animate-spin' : ''" />
       {{ state.verify.busy ? t('读取中…') : t('同步 Depot') }}
+    </button>
+
+    <button
+      class="btn no-drag"
+      :disabled="!appId"
+      :title="t('查看后台最近构建，设 live 或回滚')"
+      @click="openBuildsDialog()"
+    >
+      <History :size="15" :stroke-width="1.9" />
+      {{ t('后台构建') }}
     </button>
 
     <button

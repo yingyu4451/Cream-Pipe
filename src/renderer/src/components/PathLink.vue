@@ -8,7 +8,9 @@ const props = defineProps({
   /** folder = 目录，file = 文件（只影响图标） */
   kind: { type: String, default: 'folder' },
   /** 不存在时变暗并给出提示，而不是让用户点了才发现 */
-  exists: { type: Boolean, default: true }
+  exists: { type: Boolean, default: true },
+  /** 单行省略（完整路径仍在 title 里） */
+  singleLine: { type: Boolean, default: false }
 })
 
 async function open() {
@@ -23,7 +25,7 @@ async function open() {
   <button
     v-if="path"
     class="path-link no-drag"
-    :class="exists ? '' : 'opacity-55'"
+    :class="[exists ? '' : 'opacity-55', singleLine ? 'path-link-single' : '']"
     :title="
       exists
         ? t('在资源管理器里打开：{path}', { path })

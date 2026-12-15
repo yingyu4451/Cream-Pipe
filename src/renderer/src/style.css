@@ -715,6 +715,14 @@ select:focus {
   overflow-wrap: anywhere;
   word-break: break-all;
 }
+.path-link.path-link-single { align-items: center; }
+.path-link.path-link-single .path-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+}
 
 /* ---------- 日志 ---------- */
 .log-line {
@@ -1156,6 +1164,15 @@ body {
   text-shadow: none;
 }
 .btn-selected:hover:not(:disabled) { background: rgba(26, 159, 255, 0.28); color: #eaf6ff; }
+
+/* 当前 SetLive 分支：琥珀色，和普通蓝色按钮 / 选中态区分开 */
+.btn-branch-selected {
+  background: rgba(240, 169, 46, 0.16);
+  color: #f6c463;
+  box-shadow: inset 0 0 0 1px rgba(240, 169, 46, 0.6);
+  text-shadow: none;
+}
+.btn-branch-selected:hover:not(:disabled) { background: rgba(240, 169, 46, 0.24); color: #ffd98a; }
 .btn-lg { height: 40px; padding: 0 18px; font-size: var(--text-copy); }
 
 /* 界面缩放：按钮保持默认大小，只把加号/减号图标放大；输入框单层样式，% 叠在框内 */

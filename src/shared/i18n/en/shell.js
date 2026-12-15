@@ -62,11 +62,6 @@ export default {
   '恢复默认': 'Reset to defaults',
 
   // —— Sidebar：健康状态 title ——
-  '有 Depot 的脚本文件不在了': 'A depot script file is missing',
-  '没有 AppID': 'No AppID',
-  'AppID 和别的本地 App 撞车': 'AppID conflicts with another local app',
-  '有待处理 {n} 项': '{n} item needs attention|{n} items need attention',
-  '项目文件夹不存在': 'Project folder not found',
   '一切正常': 'All good',
 
   // —— App：启动失败 / 读取中 / 拖放浮层 ——

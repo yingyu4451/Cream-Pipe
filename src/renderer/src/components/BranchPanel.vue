@@ -5,7 +5,6 @@ import {
   setBranch,
   selectedApp,
   loadBuildPanel,
-  openBuildsDialog,
   toast
 } from '../store.js'
 import { RefreshCw, Plus } from '@lucide/vue'
@@ -134,22 +133,7 @@ watch(appId, () => {
   <section class="card p-5 flex flex-col min-w-0" v-reveal="{ delay: 0.05 }">
     <header class="flex items-center gap-2 flex-wrap">
       <h2 class="font-semibold tracking-tight m-0">{{ t('分支') }}</h2>
-      <span
-        class="pill"
-        :class="current ? 'pill-warn' : 'pill-idle'"
-        :title="current ? `SetLive = ${current}` : t('SetLive 为空：构建只生成，不会自动切到任何分支')"
-      >
-        {{ current || t('未设置') }}
-      </span>
       <span class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
-        <button
-          class="btn btn-sm"
-          :disabled="!appId"
-          :title="t('查看后台最近构建，设 live 或回滚')"
-          @click="openBuildsDialog()"
-        >
-          {{ t('后台构建') }}
-        </button>
         <button
           class="btn btn-sm"
           :class="creating ? 'border-accent text-accent' : ''"
@@ -184,7 +168,7 @@ watch(appId, () => {
         v-for="b in branches"
         :key="b.key"
         class="btn btn-sm no-drag"
-        :class="b.key === branchKey(current) ? 'btn-selected' : ''"
+        :class="b.key === branchKey(current) ? 'btn-branch-selected' : ''"
         :disabled="busy"
         :title="branchTitle(b)"
         @click="apply(b.key)"
@@ -193,7 +177,7 @@ watch(appId, () => {
       </button>
       <button
         class="btn btn-sm no-drag"
-        :class="!current ? 'btn-selected' : ''"
+        :class="!current ? 'btn-branch-selected' : ''"
         :disabled="busy"
         :title="t('清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）')"
         @click="apply('')"

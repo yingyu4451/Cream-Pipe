@@ -32,7 +32,7 @@ import {
   folderAlphaOf,
   FOLDER_COLORS
 } from '../store.js'
-import { problemId, t } from '../i18n/index.js'
+import { t } from '../i18n/index.js'
 import { useListStagger } from '../motion.js'
 import EmptyState from './EmptyState.vue'
 import AppCard from './AppCard.vue'
@@ -630,49 +630,6 @@ function onCardClick(app) {
   selectApp(app.dirName)
 }
 
-/**
- * 三态：红 = 结构性坏了（脚本缺了 / 没有 AppID / AppID 撞车），
- * 黄 = 有待处理但不致命，绿 = 干净。
- *
- * 三个状态用**同一个形状**（圆点），只换颜色 —— 之前黄的是地球、红的是三角、
- * 绿的是圆点，同一个语义轴三种形状，看着像三回事。
- */
-/**
- * 还被当回事的待处理条数 —— 永久忽略和「本次忽略」的都不算。
- * 待处理清单本身现在是常驻的（忽略项也留在列表里），所以这里得自己减。
- */
-function activeProblems(app) {
-  const perm = new Set(app.problemsIgnored || [])
-  const sess = new Set(state.sessionIgnored?.[app.dirName] || [])
-  // 身份用固定中文渲染（problemId），界面语言不影响忽略状态
-  return (app.problems || []).filter((p) => !perm.has(problemId(p)) && !sess.has(problemId(p)))
-    .length
-}
-
-function healthOf(app) {
-  if ((app.depots || []).some((d) => d.missing)) return 'bad'
-  if (!app.appId) return 'bad'
-  if (app.appId && state.duplicates?.some((d) => String(d.appId) === String(app.appId))) return 'bad'
-  // 只数「还当回事」的问题。内容目录不存在这类事 collectProblems 已经算进去了，
-  // 再单独看一眼 analysis.exists 会让「全部忽略完」之后灯还是黄的。
-  if (activeProblems(app)) return 'warn'
-  return 'ok'
-}
-
-/** 颜色之外再给一句大白话，别只靠颜色传达状态 */
-function healthTitle(app) {
-  const h = healthOf(app)
-  if (h === 'bad') {
-    if ((app.depots || []).some((d) => d.missing)) return t('有 Depot 的脚本文件不在了')
-    if (!app.appId) return t('没有 AppID')
-    return t('AppID 和别的本地 App 撞车')
-  }
-  if (h === 'warn') {
-    const n = activeProblems(app)
-    return n ? t('有待处理 {n} 项', { n }) : t('项目文件夹不存在')
-  }
-  return t('一切正常')
-}
 </script>
 
 <template>
@@ -745,7 +702,7 @@ function healthTitle(app) {
         />
       </div>
 
-      <TransitionGroup name="app-reorder" tag="div" class="flex flex-col gap-1.5">
+      <TransitionGroup name="app-reorder" tag="div" class="flex flex-col gap-2">
         <!-- 文件夹：容器包住子卡片，展开/折叠用 grid-rows 过渡 -->
         <template v-for="row in rows" :key="row.key">
           <div
@@ -917,7 +874,7 @@ function healthTitle(app) {
 
             <div class="folder-body" :class="folderLooksCollapsed(row.folder) ? 'is-collapsed' : ''">
               <div class="folder-inner">
-                <div class="flex flex-col gap-1.5 p-2 pt-1.5">
+                <div class="flex flex-col gap-2 p-2 pt-1.5">
                   <AppCard
                     v-for="app in row.items"
                     :key="app.dirName"
@@ -969,16 +926,6 @@ function healthTitle(app) {
       :style="{ left: drag.ghostX + 'px', top: drag.ghostY + 'px', width: drag.w + 'px' }"
     >
       <div class="flex items-center gap-2 min-w-0">
-        <span
-          class="w-2 h-2 rounded-full shrink-0"
-          :class="
-            healthOf(dragApp) === 'bad'
-              ? 'bg-danger'
-              : healthOf(dragApp) === 'warn'
-                ? 'bg-amber'
-                : 'bg-success'
-          "
-        />
         <span class="text-body font-normal truncate text-ink">{{ dragApp.dirName }}</span>
         <GripVertical class="ml-auto shrink-0 text-faint/70" :size="12" :stroke-width="2" />
       </div>
