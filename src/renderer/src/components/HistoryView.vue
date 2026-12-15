@@ -146,7 +146,7 @@ function openLogDir() {
             compact
             :icon="FileClock"
             :title="t('还没有构建日志')"
-            :hint="t('跑一次「检查配置」或「Preview 空跑」，日志会落在 output 目录并出现在这里。')"
+            :hint="t('跑一次「检查配置」或「预览上传」，日志会落在 output 目录并出现在这里。')"
           />
         </div>
       </div>

@@ -115,6 +115,8 @@ export const state = reactive({
   deleteDialog: null,
   // 同步 Depot 的结果（有 Web API 密钥走密钥，没有就走 steamcmd + 已保存账号）
   verify: { busy: false, error: null, needsKey: false, data: null },
+  // 「同步 Depot」弹窗是否打开；后台返回晚于关闭时，不会把弹窗重新顶出来
+  verifyOpen: false,
   // 「后台构建 / 分支」面板：最近构建 + 各分支当前 BuildID
   buildPanel: { busy: false, error: null, data: null, appId: '' },
   // 「后台构建」弹窗：open = 是否打开；focus = 要直接进入「设为 live」步骤的 BuildID
@@ -1655,6 +1657,7 @@ export async function verifyAgainstSteam(dirName, via) {
   const forDir = dirName || state.selectedDir
   const stale = () => state.selectedDir !== forDir
 
+  state.verifyOpen = true
   state.verify = { busy: true, error: null, data: null, via: via || '', picksTouched: false }
   const token = nextSteamRequestToken()
   try {
@@ -1768,6 +1771,7 @@ export async function syncAddSelected() {
 }
 
 export function clearVerify() {
+  state.verifyOpen = false
   state.verify = { busy: false, error: null, needsKey: false, needsPassword: false, via: '', data: null }
   state.syncPicks = {}
 }
@@ -2294,7 +2298,7 @@ export async function runBuild({ preview, password, local, guardCode }) {
     const files = [...(state.scriptUpdate.missing || []), ...(state.scriptUpdate.stale || [])].join(listSeparator())
     toast(
       preview
-        ? t('构建脚本不是最新（{files}），已中止 Preview 空跑：点右上角「构建脚本需更新」同步后再试', { files })
+        ? t('构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试', { files })
         : t('构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试', { files }),
       'bad'
     )
@@ -2747,7 +2751,7 @@ export function wireEvents() {
           : wasLocal
             ? t('内容已送进本地服务器')
             : wasPreview
-              ? t('Preview 完成')
+              ? t('预览完成')
               : t('上传完成')
     const who = appName || t('全部 App')
     const body =

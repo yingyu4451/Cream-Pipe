@@ -169,7 +169,7 @@ const exitTone = computed(() => {
 
       <span v-if="state.running" class="pill pill-warn">
         <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse" />
-        {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('Preview 中') : t('上传中') }} · {{ elapsed }}
+        {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('预览中') : t('上传中') }} · {{ elapsed }}
       </span>
       <span v-else-if="state.lastExit" class="pill" :class="exitTone === 'ok' ? 'pill-ok' : 'pill-bad'">
         {{ t('退出码 {code}', { code: state.lastExit.code }) }}
@@ -310,7 +310,7 @@ const exitTone = computed(() => {
         <EmptyState
           :icon="Terminal"
           :title="t('还没有运行过')"
-          :hint="t('点「检查配置」或「Preview 空跑」开始，steamcmd 和脚本的输出会实时出现在这里。')"
+          :hint="t('点「检查配置」或「预览上传」开始，steamcmd 和脚本的输出会实时出现在这里。')"
         />
       </div>
     </div>

@@ -8,22 +8,14 @@ import {
   selectedApp,
   submitPassword,
   cancelPasswordPrompt,
-  verifyAgainstSteam,
   clearVerify,
-  toggleSyncPick,
-  syncPickAll,
-  syncAddSelected,
-  goSettings,
-  openDepotSlide,
   runPreflight,
   clearPreflight,
   openClearAchievements,
   openBuildsDialog
 } from '../store.js'
-import { fmtSize } from '../format.js'
 import { t } from '../i18n/index.js'
-import { CheckCircle2, Eye, FileCog, History, LoaderCircle, Lock, PackageSearch, RefreshCw, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
-import EmptyState from './EmptyState.vue'
+import { CheckCircle2, Eye, FileCog, History, Lock, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
 
 const confirming = ref(false)
 const pwDraft = ref('')
@@ -40,26 +32,6 @@ function submitPw() {
 
 const appId = computed(() => state.detail?.appId || selectedApp.value?.appId)
 const disabled = computed(() => state.running || !state.detail || !!state.detail.error)
-
-const vd = computed(() => state.verify.data || null)
-const viaLabel = computed(() =>
-  state.verify.via === 'steamcmd' ? t('steamcmd + 已保存的 Steam 账号') : 'Steamworks Web API'
-)
-
-/** 后台那个 App 下的 Depot（已归一化：depotId / platformLabel / branch / size） */
-const steamDepots = computed(() =>
-  [...(vd.value?.steamDepots || [])].sort((a, b) => Number(a.depotId || 0) - Number(b.depotId || 0))
-)
-
-const localIds = computed(() => new Set((state.detail?.depots || []).map((d) => String(d.id))))
-const pickCount = computed(() => Object.keys(state.syncPicks).length)
-
-const branchList = computed(() =>
-  (vd.value?.betas || []).map((b) => ({
-    key: b.betakey || b.name || 'default',
-    description: b.description || ''
-  }))
-)
 
 function reset() {
   confirming.value = false
@@ -114,10 +86,10 @@ const pfTone = computed(() => {
  * 想让面板正对着点它的那个按钮，就得自己算一下按钮相对工具条的横向位置。
  */
 const barEl = ref(null)
-const anchors = reactive({ pf: {}, verify: {}, pwd: {} })
+const anchors = reactive({ pf: {}, pwd: {} })
 /** 各浮层的实际宽度：宽面板是 880，密码框是 620 —— 之前统一用 620 算，
  * 结果宽面板会从右边溢出窗口（连「收起」都看不见）。 */
-const POP_W = { pwd: 620, verify: 880, pf: 880 }
+const POP_W = { pwd: 620, pf: 880 }
 
 function anchorTo(key, el) {
   const bar = barEl.value
@@ -133,7 +105,6 @@ function anchorTo(key, el) {
 
 function reanchor() {
   if (state.askPassword) anchorTo('pwd')
-  if (state.verify.busy || state.verify.error || state.verify.data) anchorTo('verify')
   if (state.preflight.busy || state.preflight.error || state.preflight.data) anchorTo('pf')
 }
 onMounted(() => window.addEventListener('resize', reanchor))
@@ -147,13 +118,9 @@ watch(
   }
 )
 
-/* 切 App 时把「同步 Depot」「检查文件」两个面板一起收掉 ——
- * 它们的内容是上一个 App 的，留在屏幕上就是张冠李戴。
- * 面板的开合是由 state.verify / state.preflight 是否有数据决定的，
- * selectApp() 里已经调 clearVerify() / clearPreflight()，这里只需要在
- * 它们被清空后重算锚点。 */
+/* 切 App 时把「检查文件」面板收掉 —— 内容是上一个 App 的，留在屏幕上就是张冠李戴。 */
 watch(
-  () => [state.verify.data, state.preflight.data, state.verify.busy, state.preflight.busy],
+  () => [state.preflight.data, state.preflight.busy],
   () => nextTick(reanchor)
 )
 </script>
@@ -187,7 +154,7 @@ watch(
 
     <button class="btn no-drag" :disabled="disabled" @click="doPreview">
       <Eye :size="16" :stroke-width="1.8" />
-      {{ t('Preview 空跑') }}
+      {{ t('预览上传') }}
     </button>
 
     <button
@@ -209,18 +176,6 @@ watch(
     </Transition>
 
     <div class="w-px h-6 bg-line mx-1" />
-
-    <button
-      class="btn no-drag"
-      :disabled="!appId || state.verify.busy"
-      data-pop="verify"
-      :aria-expanded="state.verify.busy || !!state.verify.error || !!vd"
-      aria-controls="pop-verify"
-      @click="(e) => { clearPreflight(); anchorTo('verify', e.currentTarget); verifyAgainstSteam() }"
-    >
-      <RefreshCw :size="15" :stroke-width="1.9" :class="state.verify.busy ? 'animate-spin' : ''" />
-      {{ state.verify.busy ? t('读取中…') : t('同步 Depot') }}
-    </button>
 
     <button
       class="btn no-drag"
@@ -288,144 +243,6 @@ watch(
           </button>
           <button class="btn no-drag" @click="cancelPasswordPrompt">{{ t('取消') }}</button>
         </div>
-      </div>
-    </Transition>
-
-    <!-- 同步 Depot -->
-    <Transition
-      enter-active-class="transition duration-200"
-      enter-from-class="opacity-0 -translate-y-1"
-      leave-active-class="transition duration-150"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="state.verify.busy || state.verify.error || state.verify.data"
-        id="pop-verify"
-        role="region"
-        :aria-label="t('同步 Depot')"
-        class="bar-pop bar-pop-wide rounded-card border px-3 py-2.5"
-        :style="anchors.verify"
-        :class="
-          state.verify.error
-            ? 'border-amber/30'
-            : 'border-line'
-        "
-      >
-        <template v-if="state.verify.error">
-          <div class="flex items-center gap-2 text-label text-amber flex-wrap">
-            <span class="font-semibold">{{ t('同步失败') }}</span>
-            <span class="text-muted min-w-0 flex-1">{{ state.verify.error }}</span>
-            <button class="ml-auto btn btn-sm px-2  no-drag shrink-0" @click="clearVerify">{{ t('关闭') }}</button>
-          </div>
-          <div v-if="state.verify.needsKey" class="mt-2 flex items-center gap-2 flex-wrap">
-            <button class="btn btn-primary no-drag" @click="verifyAgainstSteam(null, 'steamcmd')">
-              {{ t('改用 steamcmd') }}
-            </button>
-          </div>
-          <div v-else-if="state.verify.needsPassword" class="mt-2 flex items-center gap-2 flex-wrap">
-            <button class="btn btn-primary no-drag" @click="goSettings">{{ t('去设置里填账号密码') }}</button>
-          </div>
-        </template>
-
-        <template v-else-if="state.verify.busy">
-          <div class="flex items-center gap-2.5 text-label text-muted">
-            <LoaderCircle :size="16" class="text-accent drop-spin shrink-0" />
-            <span>{{ t('正在读取后台 Depot…（走 steamcmd 时要 10–30 秒）') }}</span>
-          </div>
-        </template>
-
-        <template v-else-if="vd">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-semibold text-label">{{ t('同步 Depot') }}</span>
-            <span class="px-2 py-0.5 rounded-full text-micro border text-muted border-line">
-              {{ viaLabel }}
-            </span>
-            <span
-              class="px-2 py-0.5 rounded-full text-micro border"
-                :class="
-                  vd.appIdKnown === false
-                    ? 'text-amber border-amber/30 bg-amber/7'
-                    : 'text-accent border-accent/30 bg-accent/7'
-                "
-            >
-              {{ vd.appName ? `AppID ${vd.appId} · ${vd.appName}` : `AppID ${vd.appId}` }}
-            </span>
-            <span class="text-micro text-faint">{{ t('后台 {n} 个 Depot', { n: steamDepots.length }) }}</span>
-            <span v-if="vd.platformsPending" class="text-micro text-faint">{{ t('部分 Depot 的平台还在识别…') }}</span>
-            <span v-else-if="vd.platformsError" class="text-micro text-amber" :title="vd.platformsError">
-              {{ t('有 Depot 的平台没认出来') }}
-            </span>
-            <button class="ml-auto btn btn-sm px-2  no-drag" @click="clearVerify">{{ t('收起') }}</button>
-          </div>
-
-          <!-- 后台 Depot，勾选要加进来的 -->
-          <div v-if="steamDepots.length" class="mt-2.5 pt-2.5 border-t border-line-soft">
-            <div class="flex items-center gap-2 mb-1.5">
-              <span class="text-micro text-faint">{{ t('勾选要加进本地的') }}</span>
-              <button class="btn btn-sm px-2  no-drag" @click="syncPickAll(true)">{{ t('全选') }}</button>
-              <button class="btn btn-sm px-2  no-drag" @click="syncPickAll(false)">{{ t('全不选') }}</button>
-            </div>
-
-            <div
-              v-for="d in steamDepots"
-              :key="d.depotId"
-              class="flex items-center gap-2.5 py-1 min-w-0"
-            >
-              <input
-                type="checkbox"
-                class="accent-accent w-3.5 h-3.5 shrink-0"
-                :checked="!!state.syncPicks[String(d.depotId)]"
-                :disabled="localIds.has(String(d.depotId)) || !d.platform"
-                @change="toggleSyncPick(d.depotId)"
-              />
-              <span class="font-mono num text-label shrink-0">{{ d.depotId }}</span>
-              <span class="text-label text-muted shrink-0">{{ d.platformLabel || t('平台未知') }}</span>
-              <span v-if="d.branch" class="text-micro text-faint shrink-0">{{ d.branch }}</span>
-              <span class="text-micro text-faint num shrink-0">{{ fmtSize(d.size) }}</span>
-              <span v-if="localIds.has(String(d.depotId))" class="text-micro text-accent shrink-0">{{ t('本地已有') }}</span>
-              <button
-                v-else-if="!d.platform"
-                class="ml-auto btn btn-sm px-2  no-drag"
-                @click="openDepotSlide()"
-              >
-                {{ t('手动加') }}
-              </button>
-            </div>
-
-            <div class="mt-2 flex items-center gap-2 flex-wrap">
-              <button
-                class="btn btn-primary btn-sm px-3  no-drag"
-                :disabled="!pickCount || state.syncAdding"
-                @click="syncAddSelected"
-              >
-                {{ state.syncAdding ? t('添加中…') : t('添加选中的 {n} 个', { n: pickCount }) }}
-              </button>
-            </div>
-          </div>
-          <div v-else class="mt-2.5 pt-2.5 border-t border-line-soft">
-            <EmptyState
-              compact
-              :icon="PackageSearch"
-              :title="t('后台还没有 Depot')"
-              :hint="t('这个 App 在 Steamworks 后台一个 Depot 都没有，先在后台建一个再回来同步。')"
-            />
-          </div>
-
-          <!-- 分支 -->
-          <div v-if="branchList.length" class="mt-2.5 pt-2.5 border-t border-line-soft">
-            <div class="text-micro text-faint mb-1">{{ t('后台分支') }}</div>
-            <div class="flex gap-1.5 flex-wrap">
-              <span
-                v-for="b in branchList"
-                :key="b.key"
-                class="px-2 py-0.5 rounded-full text-micro border text-muted border-line"
-                :title="b.description || ''"
-              >
-                {{ b.key }}
-              </span>
-            </div>
-          </div>
-        </template>
       </div>
     </Transition>
 

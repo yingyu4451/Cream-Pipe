@@ -5,7 +5,7 @@
 export default {
   // —— TitleBar：运行状态 ——
   '检查配置中': 'Checking config',
-  'Preview 中': 'Previewing',
+  '预览中': 'Previewing',
   '上传中': 'Uploading',
 
   // —— TitleBar：构建脚本 / 新版本提示 ——

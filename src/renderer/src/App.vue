@@ -27,6 +27,7 @@ import ForgetDialog from './components/ForgetDialog.vue'
 import DropDialog from './components/DropDialog.vue'
 import ClearAchievementsDialog from './components/ClearAchievementsDialog.vue'
 import BuildsDialog from './components/BuildsDialog.vue'
+import SyncDepotDialog from './components/SyncDepotDialog.vue'
 import OnboardGuide from './components/OnboardGuide.vue'
 import { Upload } from '@lucide/vue'
 
@@ -182,6 +183,7 @@ function onLeave(el, done) {
     <DropDialog />
     <ClearAchievementsDialog />
     <BuildsDialog />
+    <SyncDepotDialog />
     <OnboardGuide />
 
     <!-- 拖着东西悬在窗口上 -->

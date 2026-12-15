@@ -24,12 +24,13 @@ export default {
   '检查文件': 'Check files',
   '检查文件：只检查当前选中的这个 Depot，扫一遍它真正会被上传的文件，找非法字符、超长路径、大小写冲突、符号链接、macOS 的 .app 包。每个 Depot 单独检查、单独记状态。':
     'Check files: checks only the currently selected depot, scanning the files it will actually upload for invalid characters, overlong paths, case collisions, symlinks, and macOS .app bundles. Each depot is checked and tracked separately.',
-  'Preview 空跑': 'Preview',
+  '预览上传': 'Preview upload',
   '正式上传': 'Upload',
   '再点一次确认上传': 'Click again to confirm the upload',
   '在 Steamworks 后台打开这个 App 的生成版本页面':
     'Open this app’s builds page in the Steamworks backend',
   '查看生成版本': 'View builds',
+  '同步后台已经配好的 Depot 列表': 'Sync the depots already configured in the backend',
   '清空本机 Steam 账号在这个 App 下的全部成就（Steam 控制台执行，不联网、不需要密钥）':
     'Clear all achievements of the local Steam account for this app (runs in the Steam console; no network, no key needed)',
   'Steam 账号密码': 'Steam account password',
@@ -42,7 +43,6 @@ export default {
   '正在读取后台 Depot…（走 steamcmd 时要 10–30 秒）':
     'Reading backend depots... (takes 10–30 seconds over steamcmd)',
   '后台 {n} 个 Depot': '{n} depot in the backend|{n} depots in the backend',
-  '后台分支': 'Backend branches',
   '勾选要加进本地的': 'Select the ones to add locally',
   '全选': 'Select all',
   '全不选': 'Select none',

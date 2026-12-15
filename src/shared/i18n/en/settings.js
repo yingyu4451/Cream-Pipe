@@ -147,7 +147,7 @@ export default {
   '刷新': 'Refresh',
   '全部': 'All',
   '还没有构建日志': 'No build logs yet',
-  '跑一次「检查配置」或「Preview 空跑」，日志会落在 output 目录并出现在这里。':
+  '跑一次「检查配置」或「预览上传」，日志会落在 output 目录并出现在这里。':
     'Run “Check config” or a preview; the logs land in the output folder and appear here.',
   '选一个日志': 'Select a log',
   '读取失败：{error}': 'Failed to read: {error}',

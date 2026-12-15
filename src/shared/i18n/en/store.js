@@ -71,8 +71,8 @@ export default {
   '✔ 已上传：BuildID {id}': '✔ Uploaded: BuildID {id}',
   '已上传 {app}（BuildID {id}）': 'Uploaded {app} (BuildID {id})',
   '已上传（BuildID {id}）': 'Uploaded (BuildID {id})',
-  '构建脚本不是最新（{files}），已中止 Preview 空跑：点右上角「构建脚本需更新」同步后再试':
-    'Build scripts are out of date ({files}) — preview dry run aborted: click “Build scripts need updating” at the top right to sync, then try again',
+  '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
+    'Build scripts are out of date ({files}) — preview upload aborted: click “Build scripts need updating” at the top right to sync, then try again',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
     'Build scripts are out of date ({files}) — upload aborted: click “Build scripts need updating” at the top right to sync, then try again',
   '— 进程结束，退出码 {code} —': '— process exited with code {code} —',
@@ -85,7 +85,7 @@ export default {
   '出错了': 'Something went wrong',
   '检查配置通过': 'Config check passed',
   '内容已送进本地服务器': 'Content delivered to the local server',
-  'Preview 完成': 'Preview finished',
+  '预览完成': 'Preview finished',
   '上传完成': 'Upload finished',
   '全部 App': 'All apps',
   '{who} · 退出码 {code}': '{who} · exit code {code}',

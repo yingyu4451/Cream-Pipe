@@ -38,9 +38,8 @@ export default {
   '上传前两道关': 'Two checks before upload',
   '「检查配置」查 vdf，「检查文件」查真实文件 —— 非法字符、超长路径、大小写冲突、符号链接、.app bundle。':
     'Check config validates the vdf; Check files scans the real files — illegal characters, over-long paths, case conflicts, symlinks and .app bundles.',
-  '空跑': 'Preview',
-  'Preview 走一遍完整构建，但一个字节都不传到 Steam，看 manifest 确认到底传了什么。':
-    'Preview runs a full build without sending a single byte to Steam — check the manifest to see exactly what would be uploaded.',
+  '预览上传走一遍完整构建，但一个字节都不传到 Steam，看 manifest 确认到底传了什么。':
+    'Preview upload runs a full build without sending a single byte to Steam — check the manifest to see exactly what would be uploaded.',
   '本机试玩': 'Play locally',
   '本地内容服务器把内容指到本机，Steam 客户端直接读，不用先上传就能试。':
     'The local content server points content at your machine so the Steam client reads it directly — test without uploading first.',
@@ -71,7 +70,6 @@ export default {
   '检查文件': 'Check files',
   '扫真正会被上传的文件，找非法字符、超长路径、大小写冲突、符号链接、macOS 的 .app bundle。':
     'Scans the files that will actually be uploaded for illegal characters, over-long paths, case conflicts, symlinks and macOS .app bundles.',
-  'Preview 空跑': 'Preview',
   '完整走一遍构建，但一个字节都不传到 Steam。':
     'Runs a complete build without sending a single byte to Steam.',
   '正式上传': 'Upload',

@@ -4,6 +4,9 @@
 export default {
   // —— BranchPanel：标题 / 分支 pill ——
   '从后台刷新分支（Web API GetAppBetas）': 'Refresh branches from the backend (Web API GetAppBetas)',
+  'default · SetLive 不生效': 'default · SetLive has no effect',
+  'SetLive 不能设 default 分支：请在「后台构建」里设 live，或改成 beta 分支':
+    'SetLive cannot target the default branch: set it live from Backend builds, or pick a beta branch',
 
   // —— BranchPanel：分支按钮 / 新建 / 管理 ——
   '分支': 'Branches',
@@ -13,13 +16,8 @@ export default {
   '清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）':
     'Clear SetLive: builds are generated only and will not be assigned to any branch automatically (use the “Backend builds” panel to set one live after uploading)',
   '不设分支': 'No branch',
-  '新建一个 beta 分支：只写本地 vdf 的 SetLive，后台还要在 Steamworks 里配':
-    'Create a beta branch: writes SetLive to the local vdf only; you still need to set it up in Steamworks',
-  '新建分支': 'New branch',
   '管理本机记录的分支；后台分支只读': 'Manage locally saved branches; backend branches are read-only',
   '管理分支': 'Manage branches',
-  '新分支名，例如 qa / internal': 'New branch name, for example qa / internal',
-  '写入': 'Save',
   'SetLive 已切成 "{branch}"': 'SetLive switched to "{branch}"',
   '已清空 SetLive：构建只生成，不自动设到任何分支':
     "SetLive cleared: builds are generated only and won't be assigned to any branch",
@@ -50,8 +48,8 @@ export default {
     'Uploaded. One step left: set this build live (the branch is determined by SetLive).',
   '打开构建页': 'Open builds page',
   '知道了': 'Got it',
-  '点「检查配置」或「Preview 空跑」开始，steamcmd 和脚本的输出会实时出现在这里。':
-    'Click “Check config” or “Preview” to start; output from steamcmd and the scripts appears here in real time.',
+  '点「检查配置」或「预览上传」开始，steamcmd 和脚本的输出会实时出现在这里。':
+    'Click “Check config” or “Preview upload” to start; output from steamcmd and the scripts appears here in real time.',
 
   // —— NewDepotSlideover：头部 / 后台读取 ——
   '新建 Depot': 'New depot',

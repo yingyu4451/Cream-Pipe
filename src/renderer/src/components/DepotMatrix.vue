@@ -2,10 +2,21 @@
 import { computed, ref } from 'vue'
 import { fmtSize, fmtTime } from '../format.js'
 import { t, listSeparator, isEnglish } from '../i18n/index.js'
-import { state, openDrawer, reloadDetail, toast, openDepotSlide, setActiveDepot, PLATFORM_LABEL, depotUploadEnabled, toggleDepotUpload } from '../store.js'
+import {
+  state,
+  openDrawer,
+  reloadDetail,
+  toast,
+  openDepotSlide,
+  setActiveDepot,
+  PLATFORM_LABEL,
+  depotUploadEnabled,
+  toggleDepotUpload,
+  verifyAgainstSteam
+} from '../store.js'
 import PathLink from './PathLink.vue'
 import EmptyState from './EmptyState.vue'
-import { ChevronRight, Package, CloudUpload, CloudOff } from '@lucide/vue'
+import { ChevronRight, Package, CloudUpload, CloudOff, RefreshCw } from '@lucide/vue'
 
 const props = defineProps({ depots: { type: Array, default: () => [] } })
 
@@ -148,9 +159,24 @@ async function openPath(p) {
     <header class="px-5 pt-4 pb-3 flex items-center gap-3 flex-wrap">
       <h2 class="font-semibold tracking-tight m-0">Depot</h2>
       <span class="text-label text-faint num">{{ sortedDepots.length }}</span>
-      <button class="ml-auto btn btn-sm px-2.5  no-drag" @click="openDepotSlide()">
-        {{ t('＋ 新建 Depot') }}
-      </button>
+      <span class="ml-auto flex items-center gap-1.5">
+        <button
+          class="btn btn-sm"
+          :disabled="!state.detail?.appId || state.verify.busy"
+          :title="t('同步后台已经配好的 Depot 列表')"
+          @click="verifyAgainstSteam()"
+        >
+          <RefreshCw
+            :size="13"
+            :stroke-width="1.9"
+            :class="state.verify.busy ? 'animate-spin' : ''"
+          />
+          {{ state.verify.busy ? t('读取中…') : t('同步 Depot') }}
+        </button>
+        <button class="btn btn-sm px-2.5  no-drag" @click="openDepotSlide()">
+          {{ t('＋ 新建 Depot') }}
+        </button>
+      </span>
     </header>
 
     <!-- 平台卡片：只列已经建了 Depot 的平台，点一张切换一张 -->

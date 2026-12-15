@@ -87,7 +87,7 @@ const win = window.api.win
         >
           <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
           <span class="text-label text-accent font-normal">
-            {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('Preview 中') : t('上传中') }}
+            {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('预览中') : t('上传中') }}
           </span>
         </div>
       </Transition>
