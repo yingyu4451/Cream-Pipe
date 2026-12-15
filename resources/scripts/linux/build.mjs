@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// steam-sdk-tool:script-version 1
 /**
  * build.mjs — Linux 版 SteamPipe 构建/上传脚本（独立于 Windows 的 build.ps1）
  *

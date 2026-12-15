@@ -54,7 +54,7 @@ const willCreate = computed(() => {
   const suffix =
     v.platform === 'win32' ? 'win32' : v.platform === 'linuxarm64' ? 'linuxarm64' : v.platform
   return {
-    file: `scripts\\${state.detail?.dirName}\\depot_${String(v.depotId || '').trim() || '<DepotID>'}_${suffix}.vdf`,
+    file: `${window.api.platform === 'win32' ? 'scripts\\' + state.detail?.dirName + '\\' : 'scripts/' + state.detail?.dirName + '/'}depot_${String(v.depotId || '').trim() || '<DepotID>'}_${suffix}.vdf`,
     dir: String(v.contentRoot || '').trim()
   }
 })

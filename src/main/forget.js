@@ -65,7 +65,7 @@ export function describeLogin(settings) {
   const s = settings || loadSettings()
   const p = getPaths(s)
   const sc = readSteamLogin(s)
-  const configPath = p.builderDir ? path.join(p.builderDir, 'config', 'config.vdf') : ''
+  const configPath = sc.configPath || (p.builderDir ? path.join(p.builderDir, 'config', 'config.vdf') : '')
   const userdataDir = p.builderDir ? path.join(p.builderDir, 'userdata') : ''
   const logPath = p.builderDir ? path.join(p.builderDir, 'logs', 'console_log.txt') : ''
   const credPath = credentialsPath()

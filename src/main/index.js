@@ -105,6 +105,7 @@ import {
   inspectScripts
 } from './scripts.js'
 import { setLanguage, currentLanguage, systemLocale, t } from './i18n.js'
+import { isWindows, isMac } from './platform.js'
 
 let mainWindow = null
 
@@ -1420,6 +1421,7 @@ function registerIpc() {
 
   /* ---- 清空成就：走本机 Steam 客户端控制台，不联网、不需要 Web API 密钥 ---- */
   ipcMain.handle('achievements:clear', async (_e, { dirName } = {}) => {
+    if (!isWindows) return { ok: false, error: t('清空成就目前只支持 Windows。') }
     const s = loadSettings()
     const app = dirName ? readApp(dirName, s) : null
     if (!app || app.error) return { ok: false, error: app?.error || t('没选中 App。') }
@@ -1542,12 +1544,40 @@ function registerIpc() {
     if (!p.steamcmd) return { ok: false, error: t('还没设置 SDK 路径') }
     if (!fs.existsSync(p.steamcmd)) return { ok: false, error: t('找不到 {path}', { path: p.steamcmd }) }
     try {
-      spawn(`start "SteamSDK 登录" "${p.steamcmd}"`, { // i18n-ignore 控制台窗口标题是 start 命令参数
-        shell: true,
-        detached: true,
-        windowsHide: false,
-        cwd: p.builderDir
-      }).unref()
+      if (isWindows) {
+        spawn(`start "SteamSDK 登录" "${p.steamcmd}"`, { // i18n-ignore 控制台窗口标题是 start 命令参数
+          shell: true,
+          detached: true,
+          windowsHide: false,
+          cwd: p.builderDir
+        }).unref()
+      } else if (isMac) {
+        spawn('open', ['-a', 'Terminal', p.steamcmd], {
+          detached: true,
+          stdio: 'ignore'
+        }).unref()
+      } else {
+        const candidates = ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xfce4-terminal', 'xterm']
+        let term = ''
+        const pathDirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean)
+        outer: for (const name of candidates) {
+          for (const dir of pathDirs) {
+            const full = path.join(dir, name)
+            try {
+              fs.accessSync(full, fs.constants.X_OK)
+              term = full
+              break outer
+            } catch {
+              /* 继续找 */
+            }
+          }
+        }
+        if (!term) return { ok: false, error: t('找不到可用的终端程序，请使用内置登录控制台。') }
+        const termArgs = path.basename(term) === 'gnome-terminal'
+          ? ['--', p.steamcmd]
+          : ['-e', p.steamcmd]
+        spawn(term, termArgs, { detached: true, stdio: 'ignore', cwd: p.builderDir }).unref()
+      }
       return { ok: true }
     } catch (e) {
       return { ok: false, error: e.message }
@@ -1641,9 +1671,11 @@ if (!app.requestSingleInstanceLock()) {
     // electron.exe 的图标（那个原子球）绑在一起缓存下来 —— 用户装好的应用再打开，
     // 任务栏和快捷方式就会显示成 Electron 的图标。以前好几轮「图标又变回 electron」
     // 都是这个原因，不是打包没带图标。
-    app.setAppUserModelId(
-      app.isPackaged ? 'com.yingyu.creampipe' : 'com.yingyu.creampipe.dev'
-    )
+    if (isWindows) {
+      app.setAppUserModelId(
+        app.isPackaged ? 'com.yingyu.creampipe' : 'com.yingyu.creampipe.dev'
+      )
+    }
     // 工具自带的构建脚本在安装包的 resources\scripts 下（开发时在仓库的 resources\scripts）。
     // 先定下位置，再给当前 SDK 补一次 —— 干净机器上 SDK 里本来就没有 build.ps1 / check.ps1。
     try {

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// steam-sdk-tool:script-version 1
 /**
  * check.mjs — Linux 版的 SteamPipe 配置/内容检查脚本（独立于 Windows 的 check.ps1）
  *

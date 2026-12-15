@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { getPaths } from './sdk.js'
+import { killTree } from './platform.js'
 
 /**
  * 拿用户填的账号密码，真的去 steamcmd 登录一次。
@@ -344,11 +345,7 @@ function runPipeLogin({ p, user, password, guardCode, file, from, onWait }) {
     }
 
     const timer = setTimeout(() => {
-      try {
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true })
-      } catch {
-        /* ignore */
-      }
+      killTree(child)
       finish({ timedOut: true, exitCode: null })
     }, TIMEOUT_MS)
 

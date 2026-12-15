@@ -6,8 +6,8 @@ permissions:
 
 # 什么时候跑：
 #   - 在 GitHub 网页上手动点（Actions → 构建 → Run workflow）
-#   - 往 main 推（只为验证「还能不能构建出来」，不碰 Release）
-#   - 推一个 v* 标签（这时除了产物，还会自动挂到对应的 Release 上）
+#   - 往 main 推（只为验证三个平台还能不能构建出来，不碰 Release）
+#   - 推一个 v* 标签（三个平台构建完成后一起挂到对应的 Release）
 on:
   workflow_dispatch:
   push:
@@ -17,16 +17,45 @@ on:
       - 'v*'
 
 # 认领 GitHub 的直连：runner 在国外，走官方源比走国内镜像快。
-# 仓库里的 .npmrc 配了 npmmirror，这里用环境变量盖掉 ——
-# @electron/get 读环境变量的优先级高于 npm 配置。
+# 仓库里的 .npmrc 配了 npmmirror，这里用环境变量盖掉。
 env:
   ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
   ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
 jobs:
-  windows:
-    name: Windows 安装版 + 便携版
-    runs-on: windows-latest
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            name: Windows 安装版 + 便携版
+            artifact: Cream-Pipe-windows
+            paths: |
+              release/*.exe
+              release/*.blockmap
+              release/latest.yml
+          - os: ubuntu-latest
+            platform: linux
+            name: Linux AppImage + deb
+            artifact: Cream-Pipe-linux
+            paths: |
+              release/*.AppImage
+              release/*.deb
+              release/latest-linux.yml
+          - os: macos-latest
+            platform: mac
+            name: macOS dmg + zip（x64 + arm64）
+            artifact: Cream-Pipe-macos
+            paths: |
+              release/*.dmg
+              release/*.zip
+              release/*.blockmap
+              release/latest-mac.yml
 
     steps:
       - name: 取代码
@@ -43,10 +72,16 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Linux 打包依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools rpm
+
       - name: 装依赖
         run: pnpm install --frozen-lockfile
 
-      # electron 44 的 package.json 里没有 scripts 字段，二进制靠 index.js
+      # electron 的 package.json 里没有 scripts 字段，二进制靠 index.js
       # 首次调用时惰性下载；pnpm 的 onlyBuiltDependencies 里也挂了它。
       # 这里显式跑一次，免得后面 electron-builder 找不到 dist。
       - name: 确保 electron 二进制在
@@ -55,53 +90,68 @@ jobs:
       - name: 生成图标
         run: node scripts/make-icon.mjs
 
-      # dist 一次出两个：nsis 安装包 + portable 单文件
-      - name: 打包（安装版 + 便携版）
-        run: pnpm dist
+      - name: 打包
+        run: pnpm dist:${{ matrix.platform }}
 
       - name: 列出产物
+        if: runner.os == 'Windows'
         run: Get-ChildItem release -File | Where-Object { $_.Extension -in '.exe','.yml','.blockmap' } | Select-Object Name, Length
         shell: pwsh
+
+      - name: 列出产物（Unix）
+        if: runner.os != 'Windows'
+        run: ls -lh release | head -40
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: Cream-Pipe-windows
+          name: ${{ matrix.artifact }}
           if-no-files-found: error
           retention-days: 30
-          path: |
-            release/*.exe
-            release/*.blockmap
-            release/latest.yml
+          path: ${{ matrix.paths }}
 
-      # 只有推标签时才动 Release。gh 在 runner 上是预装的。
+  release:
+    name: 发布 Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取代码
+        uses: actions/checkout@v4
+
+      - name: 下载三个平台的产物
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
       - name: 挂到 Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          $version = $tag -replace '^v', ''
-          $notesFile = "docs/release-notes/release-notes-$version.md"
-          gh release view $tag 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "Release $tag 还不存在，建一个"
-            if (Test-Path $notesFile) {
-              gh release create $tag --title $tag --notes-file $notesFile
-            } else {
-              gh release create $tag --title $tag --generate-notes
-            }
-          } else {
-            Write-Host "Release $tag 已存在，补文件"
-            if (Test-Path $notesFile) {
-              gh release edit $tag --notes-file $notesFile
-            }
-          }
-          # latest.yml 和 .blockmap 是增量更新的凭据，少一个就退回整包下载
-          $files = Get-ChildItem release -File |
-            Where-Object { $_.Extension -in '.exe','.blockmap' -or $_.Name -eq 'latest.yml' } |
-            ForEach-Object { $_.FullName }
-          gh release upload $tag $files --clobber
-          Write-Host "完成："
-          gh release view $tag --json assets --jq '.assets[] | "  \(.name)  \(.size) 字节"'
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          notes="docs/release-notes/release-notes-${version}.md"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag 还不存在，建一个"
+            if [ -f "$notes" ]; then
+              gh release create "$tag" --title "$tag" --notes-file "$notes"
+            else
+              gh release create "$tag" --title "$tag" --generate-notes
+            fi
+          else
+            echo "Release $tag 已存在，更新说明并补文件"
+            if [ -f "$notes" ]; then
+              gh release edit "$tag" --notes-file "$notes"
+            fi
+          fi
+          mapfile -t files < <(find dist -type f | sort)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "没有可上传的产物" >&2
+            exit 1
+          fi
+          gh release upload "$tag" "${files[@]}" --clobber
+          echo "完成："
+          gh release view "$tag" --json assets --jq '.assets[] | "  \(.name)  \(.size) 字节"'

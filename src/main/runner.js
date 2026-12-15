@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import { StringDecoder } from 'node:string_decoder'
 import { t } from './i18n.js'
+import { isWindows, killTree } from './platform.js'
 
 /* ------------------------------------------------------------------ *
  *  PowerShell 可执行文件解析：优先 pwsh(7+)，退回 Windows PowerShell
@@ -53,17 +54,8 @@ export function sendInput(id, text) {
 export function killRun(id) {
   const r = runs.get(id)
   if (!r) return { ok: false, error: t('任务不存在或已结束') }
-  // pwsh 会再拉起 steamcmd，必须整棵进程树一起杀
-  const pid = r.child.pid
-  try {
-    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true })
-  } catch {
-    try {
-      r.child.kill('SIGKILL')
-    } catch {
-      /* ignore */
-    }
-  }
+  // PowerShell 或 Node 脚本都会再拉起 steamcmd，必须整棵进程树一起杀
+  killTree(r.child, { detached: r.detached })
   return { ok: true }
 }
 
@@ -111,18 +103,31 @@ export function runScript({
   }
 
   const id = randomUUID()
-  const exe = resolvePowerShell()
+  const nodeScript = /\.m?js$/i.test(script)
+  const exe = nodeScript ? process.execPath : resolvePowerShell()
 
   // 用 -File 而不是 -Command 拼接字符串：
   //   * 参数作为真正的 argv 传进去，不会出现 '-App' 被当成位置参数的引号陷阱
   //   * pwsh 7 管道输出默认就是 UTF-8，不需要再塞 OutputEncoding 前置语句，
   //     否则参数绑定阶段的报错还是会以 OEM 代码页输出、中文变乱码
-  const psArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args]
+  const exeArgs = nodeScript
+    ? [script, ...args]
+    : ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args]
 
-  const child = spawn(exe, psArgs, {
+  // Linux/macOS 没有 PowerShell，构建/检查走随包的 Node 脚本；用 Electron 自己
+  // 作为 Node 运行（ELECTRON_RUN_AS_NODE），不需要系统另外装 node。
+  // Unix 上放进独立进程组，取消任务时能连同它启动的 steamcmd 一起结束。
+  const detached = nodeScript && !isWindows
+  const child = spawn(exe, exeArgs, {
     cwd: cwd || undefined,
     windowsHide: true,
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...env }
+    detached,
+    env: {
+      ...process.env,
+      PYTHONIOENCODING: 'utf-8',
+      ...(nodeScript ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+      ...env
+    }
   })
 
   const record = {
@@ -131,7 +136,8 @@ export function runScript({
     script,
     startedAt: Date.now(),
     lines: [],
-    child
+    child,
+    detached
   }
   runs.set(id, record)
 

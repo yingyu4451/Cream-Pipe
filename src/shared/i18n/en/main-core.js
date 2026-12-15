@@ -30,6 +30,7 @@ export default {
   '没选中 App。': 'No app selected.',
   '这个 App 的构建脚本里没有 AppID，清不了成就。':
     'This app’s build script has no AppID, so achievements cannot be cleared.',
+  '清空成就目前只支持 Windows。': 'Clearing achievements is currently only supported on Windows.',
 
   // —— 运行与登录 ——
   '查询超时': 'Request timed out',
@@ -43,6 +44,8 @@ export default {
     'Steam account password required: steamcmd has no cached credentials. Enter it below, or click “Sign in once” first.',
   '本地服务器': 'Local server',
   '正式上传': 'Upload',
+  '找不到可用的终端程序，请使用内置登录控制台。':
+    'No usable terminal was found — use the built-in sign-in console instead.',
 
   // —— 路径与外链 ——
   '路径为空': 'Path is empty',

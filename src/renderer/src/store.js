@@ -2,6 +2,12 @@ import { reactive, computed } from 'vue'
 import { applyLanguage, t, listSeparator } from './i18n/index.js'
 
 const api = window.api
+const isWin = api.platform === 'win32'
+/** 跨平台拼路径：Windows 用反斜杠，Linux/macOS 用正斜杠 */
+function joinPath(a, b) {
+  const sep = isWin ? '\\' : '/'
+  return `${String(a || '').replace(/[\\/]+$/, '')}${sep}${String(b || '').replace(/^[\\/]+/, '')}`
+}
 
 /* 构建输出控制台按 App 分开：每个 App 一份缓冲区，切走再切回来还在。
    没有选中 App 时（「全部检查配置」）落在 '__all__' 这一份。 */
@@ -1149,7 +1155,7 @@ function autoAssign(w) {
     const k = w.picks[p.id]
     if (!k || !k.on) continue
     if (k.autoDepot && idOk) k.depotId = String(Number(w.appId) + 1 + n)
-    if (k.autoRoot) k.contentRoot = w.buildsRoot ? `${w.buildsRoot}\\${name}\\${p.suffix}` : ''
+    if (k.autoRoot) k.contentRoot = w.buildsRoot ? joinPath(joinPath(w.buildsRoot, name), p.suffix) : ''
     n++
   }
 }
@@ -1497,7 +1503,7 @@ export async function submitWizard() {
       desc: w.desc.trim(),
       // 项目文件夹：各平台构建的父目录。各 Depot 默认取它下面的平台子目录。
       // 用户自己改过某个平台的目录时，那个平台以用户填的为准（下面的 contentRoot）。
-      projectDir: w.buildsRoot ? `${String(w.buildsRoot).replace(/[\\/]+$/, '')}\\${w.name.trim()}` : '',
+      projectDir: w.buildsRoot ? joinPath(w.buildsRoot, w.name.trim()) : '',
       depots: picked.map((p) => ({
         depotId: p.depotId.trim(),
         platform: p.id,
@@ -1744,7 +1750,7 @@ export async function syncAddSelected() {
         continue
       }
       // 内容目录默认落在项目文件夹下的平台子目录
-      const root = projectDir ? `${projectDir}\\${d.platform}` : ''
+      const root = projectDir ? joinPath(projectDir, d.platform) : ''
       const res = await api.app.addDepot(forDir, {
         depotId: id,
         platform: d.platform,
@@ -1782,7 +1788,7 @@ export function clearVerify() {
 function defaultRootFor(platform) {
   const project = state.detail?.contentRoot || ''
   if (!project) return ''
-  return `${project}\\${platform}`
+  return joinPath(project, platform)
 }
 
 export async function openDepotSlide(platform) {
@@ -2891,7 +2897,7 @@ export async function dropSyncDepot(depotId, platform) {
     const res = await api.app.addDepot(dir, {
       depotId: String(depotId),
       platform,
-      contentRoot: base ? `${base}\\${platform}` : '',
+      contentRoot: base ? joinPath(base, platform) : '',
       allowDuplicatePlatform: true
     })
     if (!res || res.ok === false) {

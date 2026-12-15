@@ -33,8 +33,8 @@ export default {
     'Write the bundled build.ps1 / check.ps1 into the SDK’s tools\\ContentBuilder (files with the same content are not rewritten)',
   '写入中…': 'Writing...',
   '安装/修复脚本': 'Install/repair scripts',
-  '这个安装包不完整（缺自带的 build.ps1 / check.ps1）—— 重新装一次工具':
-    'This installer is incomplete (the bundled build.ps1 / check.ps1 are missing) — reinstall the tool',
+  '这个安装包不完整（缺自带的 {files}）—— 重新装一次工具':
+    'This installer is incomplete (the bundled {files} are missing) — reinstall the tool',
   '{files} 没写进去': '{files} not written',
   '脚本和工具自带的版本不一致': 'Scripts differ from the bundled version',
   '写入失败': 'Failed to write',

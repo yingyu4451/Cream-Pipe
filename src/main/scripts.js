@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { t } from './i18n.js'
+import { isWindows, bundledScriptsSubdir } from './platform.js'
 
 /**
  * 随包带的两个 PowerShell 脚本：build.ps1 / check.ps1。
@@ -19,7 +20,9 @@ import { t } from './i18n.js'
  *  - 只写 SDK 的 ContentBuilder 目录，不碰别的地方。
  */
 
-export const BUNDLED_SCRIPTS = ['build.ps1', 'check.ps1']
+export const BUNDLED_SCRIPTS = isWindows
+  ? ['build.ps1', 'check.ps1']
+  : ['build.mjs', 'check.mjs']
 
 /**
  * 脚本自带的版本号（写在各脚本第一行注释里）。
@@ -56,8 +59,9 @@ export function getBundledScriptsDir() {
  * 两处都按「两个脚本都在」判断，避免半套文件被当成可用。
  */
 export function resolveBundledScriptsDir({ isPackaged = false, resourcesPath = '', appPath = '' } = {}) {
-  const packaged = resourcesPath ? path.join(resourcesPath, 'scripts') : ''
-  const dev = appPath ? path.join(appPath, 'resources', 'scripts') : ''
+  const sub = bundledScriptsSubdir()
+  const packaged = resourcesPath ? path.join(resourcesPath, 'scripts', sub) : ''
+  const dev = appPath ? path.join(appPath, 'resources', 'scripts', sub) : ''
   const candidates = (isPackaged ? [packaged, dev] : [dev, packaged]).filter(Boolean)
   const usable = candidates.find((dir) =>
     BUNDLED_SCRIPTS.every((name) => fs.existsSync(path.join(dir, name)))
@@ -175,6 +179,13 @@ export function installScripts(contentBuilderDir, { force = false } = {}) {
     }
     try {
       fs.copyFileSync(source, target)
+      if (!isWindows) {
+        try {
+          fs.chmodSync(target, 0o755)
+        } catch {
+          /* 可执行位设置失败不影响用 node 执行 */
+        }
+      }
       result.written.push(name)
       if (targetSum) result.upgraded.push(name)
     } catch (error) {

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { killTree } from './platform.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseVdf, getBlock, getString, getAllStrings } from './vdf.js'
@@ -174,11 +175,7 @@ function runSteamcmd({ steamcmd, args, password, cwd, timeoutMs = TIMEOUT_MS }) 
     }
 
     const timer = setTimeout(() => {
-      try {
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true })
-      } catch {
-        /* ignore */
-      }
+      killTree(child)
       finish({
         ok: false,
         error: t(

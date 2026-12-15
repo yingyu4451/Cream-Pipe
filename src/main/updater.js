@@ -227,6 +227,7 @@ function htmlToText(html) {
  * 直接按 tag 拉 latest.yml —— 里面写着安装包文件名和字节数，拼出下载地址。
  */
 async function assetFromLatestYml(tag) {
+  if (process.platform !== 'win32') return null
   try {
     const y = await getText(`${repoUrl()}/releases/download/${encodeURIComponent(tag)}/latest.yml`, 'text/yaml')
     if (y.statusCode !== 200) return null
@@ -319,18 +320,32 @@ export async function checkUpdate() {
   //    刚发版那几分钟 expanded_assets 有时返回空片段，所以重试两次再兜底读 latest.yml。
   let asset = null
   let assetError = ''
-  const pickExe = (html) => {
-    const exes = parseAssets(html).filter((a) => /\.exe$/i.test(a.name))
-    // 装的是哪个版本，就给哪个版本的包：
-    // 便携版用户拿安装包去「重启并安装」是说不通的 —— 他没有安装目录
-    const preferred = isPortable() ? /portable/i : /setup/i
-    return exes.find((a) => preferred.test(a.name)) || exes.find((a) => /setup/i.test(a.name)) || exes[0] || null
+  const pickAsset = (html) => {
+    const assets = parseAssets(html)
+    if (process.platform === 'win32') {
+      const exes = assets.filter((a) => /\.exe$/i.test(a.name))
+      // 装的是哪个版本，就给哪个版本的包：
+      // 便携版用户拿安装包去「重启并安装」是说不通的 —— 他没有安装目录
+      const preferred = isPortable() ? /portable/i : /setup/i
+      return exes.find((a) => preferred.test(a.name)) || exes.find((a) => /setup/i.test(a.name)) || exes[0] || null
+    }
+    if (process.platform === 'darwin') {
+      const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+      const dmg = assets.filter((a) => /\.dmg$/i.test(a.name))
+      return dmg.find((a) => a.name.toLowerCase().includes(arch)) || dmg[0] || null
+    }
+    if (process.platform === 'linux') {
+      const arch = process.arch
+      const imgs = assets.filter((a) => /\.AppImage$/i.test(a.name))
+      return imgs.find((a) => a.name.toLowerCase().includes(arch)) || imgs[0] || null
+    }
+    return null
   }
   for (let i = 0; i < 2 && !asset; i++) {
     if (i) await new Promise((r) => setTimeout(r, 400))
     try {
       const frag = await getText(`${repoUrl()}/releases/expanded_assets/${encodeURIComponent(tag)}`)
-      asset = pickExe(frag.text)
+      asset = pickAsset(frag.text)
     } catch (e) {
       assetError = e.message
     }
@@ -519,6 +534,16 @@ export async function downloadUpdate({ url, name, onProgress } = {}) {
 export function installUpdate(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return { ok: false, error: t('安装包已经不在了，重新下载一次') }
 
+  // Linux / macOS 不做自动覆盖安装：打开下载位置，让用户用对应格式手动安装
+  if (process.platform !== 'win32') {
+    try {
+      shell.showItemInFolder(filePath)
+    } catch {
+      /* 打不开也没关系，路径已经返回 */
+    }
+    return { ok: true, manual: true, path: filePath }
+  }
+
   // 便携版没有安装目录，而且自己的 exe 正被占用，覆盖不了 —— 只把文件夹打开
   if (isPortable()) {
     shell.showItemInFolder(filePath)
@@ -613,7 +638,7 @@ export function pruneOldDownloads(maxAgeDays = 3) {
 
 /** 这个版本有没有资格走增量（装出来的、不是便携版、并且确实带 app-update.yml） */
 export function canIncremental() {
-  if (!app.isPackaged || isPortable()) return false
+  if (process.platform !== 'win32' || !app.isPackaged || isPortable()) return false
   try {
     return fs.existsSync(updaterYmlPath())
   } catch {

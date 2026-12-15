@@ -82,7 +82,8 @@ const destPlatform = computed(() => {
 /** 导入只有一种方式：把内容复制进项目文件夹下的 <平台> 子目录（win64 / macos …） */
 const destRoot = computed(() => {
   const base = String(state.detail?.contentRoot || '').replace(/[\\/]+$/, '')
-  return base ? `${base}\\${destPlatform.value}` : ''
+  const sep = window.api.platform === 'win32' ? '\\' : '/'
+  return base ? `${base}${sep}${destPlatform.value}` : ''
 })
 
 const newDepotFile = computed(() => {

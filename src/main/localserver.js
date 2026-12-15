@@ -2,9 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import http from 'node:http'
 import net from 'node:net'
+import os from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { getPaths } from './sdk.js'
 import { t } from './i18n.js'
+import { isWindows, isMac } from './platform.js'
 
 /* ------------------------------------------------------------------ *
  *  本地内容服务器（Steam Local Content Server）
@@ -75,6 +77,7 @@ function portFree(port) {
 
 /** 谁占着这个端口 —— 报错时得说清楚，不然用户只能猜 */
 function whoHolds(port) {
+  if (!isWindows) return ''
   try {
     const out = execFileSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8', windowsHide: true })
     const pids = new Set()
@@ -396,6 +399,19 @@ export async function stopLocal() {
 /* ---------------- 客户端那边的 steam_dev.cfg ---------------- */
 
 function findSteamPath() {
+  if (!isWindows) {
+    const home = process.env.HOME || os.homedir()
+    const tries = [
+      path.join(home, '.steam', 'steam'),
+      path.join(home, '.local', 'share', 'Steam'),
+      path.join(home, 'Library', 'Application Support', 'Steam')
+    ]
+    if (isMac) tries.unshift(path.join(home, 'Library', 'Application Support', 'Steam'))
+    for (const p of tries) {
+      if (fs.existsSync(p)) return p
+    }
+    return ''
+  }
   const tries = [
     () =>
       execFileSync('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'], {

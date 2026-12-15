@@ -1,6 +1,6 @@
 /**
- * 生成应用图标（build/icon.png 256x256 + build/icon.ico）。
- * 不依赖任何图形库：手写 PNG（zlib + CRC32）和 BMP(DIB)，再拼成 ICO 容器。
+ * 生成应用图标（Windows: build/icon.ico；macOS: build/icon.icns；Linux/窗口: build/icon.png 1024x1024）。
+ * 不依赖任何图形库：手写 PNG（zlib + CRC32）和 BMP(DIB)，再拼成 ICO / ICNS 容器。
  *
  *   node scripts/make-icon.mjs
  *
@@ -18,6 +18,15 @@ import zlib from 'node:zlib'
 
 const BASE = 256
 const SIZES = [16, 24, 32, 48, 64, 128, 256]
+const ICNS_SIZES = [
+  [16, 'icp4'],
+  [32, 'icp5'],
+  [64, 'icp6'],
+  [128, 'ic07'],
+  [256, 'ic08'],
+  [512, 'ic09'],
+  [1024, 'ic10']
+]
 const OUT_DIR = path.resolve('build')
 
 /* ---------------- PNG 编码 ---------------- */
@@ -171,7 +180,8 @@ const byte = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(255, Math.round(v
 /** 按目标尺寸画一张 RGBA 图。几何坐标按 size/256 缩放，小尺寸多超采样一点。 */
 function render(size) {
   const k = size / BASE
-  const SS = size <= 32 ? 8 : 4
+  // 512/1024 的大图只用于图标容器（macOS/linux），不做高倍超采样以免构建变慢
+  const SS = size <= 32 ? 8 : size <= 256 ? 4 : 1
   const px = Buffer.alloc(size * size * 4)
 
   /** 4x4（或 8x8）超采样，边缘平滑很多（图标缩到 16px 也不毛） */
@@ -308,6 +318,21 @@ function buildIco(entries) {
   return Buffer.concat([dir, ...table, ...blobs])
 }
 
+/* ---------------- 拼 ICNS ---------------- */
+
+function buildIcns(entries) {
+  const blobs = entries.map((e) => {
+    const head = Buffer.alloc(8)
+    head.write(e.type, 0, 4, 'ascii')
+    head.writeUInt32BE(e.data.length + 8, 4)
+    return Buffer.concat([head, e.data])
+  })
+  const header = Buffer.alloc(8)
+  header.write('icns', 0, 4, 'ascii')
+  header.writeUInt32BE(8 + blobs.reduce((n, b) => n + b.length, 0), 4)
+  return Buffer.concat([header, ...blobs])
+}
+
 /* ---------------- 写文件 ---------------- */
 
 fs.mkdirSync(OUT_DIR, { recursive: true })
@@ -315,8 +340,12 @@ fs.mkdirSync(OUT_DIR, { recursive: true })
 const rendered = new Map()
 for (const size of SIZES) rendered.set(size, render(size))
 
+const rgba1024 = render(1024)
+rendered.set(1024, rgba1024)
+const png1024 = encodePng(1024, 1024, rgba1024)
+fs.writeFileSync(path.join(OUT_DIR, 'icon.png'), png1024)
+
 const png256 = encodePng(256, 256, rendered.get(256))
-fs.writeFileSync(path.join(OUT_DIR, 'icon.png'), png256)
 
 const entries = SIZES.map((size) => ({
   size,
@@ -327,8 +356,16 @@ const entries = SIZES.map((size) => ({
 const ico = buildIco(entries)
 fs.writeFileSync(path.join(OUT_DIR, 'icon.ico'), ico)
 
-console.log('build/icon.png', png256.length, 'bytes')
+const icnsEntries = ICNS_SIZES.map(([size, type]) => {
+  const rgba = rendered.get(size) || render(size)
+  return { type, data: encodePng(size, size, rgba) }
+})
+const icns = buildIcns(icnsEntries)
+fs.writeFileSync(path.join(OUT_DIR, 'icon.icns'), icns)
+
+console.log('build/icon.png', png1024.length, 'bytes — 1024x1024')
 console.log('build/icon.ico', ico.length, 'bytes ——', entries.length, '个尺寸')
+console.log('build/icon.icns', icns.length, 'bytes ——', icnsEntries.length, '个尺寸')
 for (const e of entries) {
   console.log(`   ${String(e.size).padStart(3)}x${String(e.size).padEnd(3)}  ${String(e.data.length).padStart(6)} bytes  ${e.size >= 256 ? 'PNG' : 'BMP'}`)
 }

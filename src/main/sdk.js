@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { parseVdf, getString, getBlock, getAllStrings, pairs } from './vdf.js'
 import {
   setField,
@@ -24,6 +25,13 @@ import {
 import { readDepotMeta, setDepotMeta, readIgnoredProblems } from './store.js'
 import { inspectScripts } from './scripts.js'
 import { t } from './i18n.js'
+import {
+  isWindows,
+  isMac,
+  steamcmdBuilderDirName,
+  steamcmdFileName,
+  scriptFileNames
+} from './platform.js'
 
 /* ------------------------------------------------------------------ *
  *  路径
@@ -44,16 +52,50 @@ export function getPaths(settings) {
     }
   }
   const cb = path.join(sdkRoot, 'tools', 'ContentBuilder')
+  const builderDir = path.join(cb, steamcmdBuilderDirName())
+  const names = scriptFileNames()
   return {
     sdkRoot,
     contentBuilder: cb,
     scriptsDir: path.join(cb, 'scripts'),
-    builderDir: path.join(cb, 'builder'),
+    builderDir,
     outputDir: path.join(cb, 'output'),
-    steamcmd: path.join(cb, 'builder', 'steamcmd.exe'),
-    checkScript: path.join(cb, 'check.ps1'),
-    buildScript: path.join(cb, 'build.ps1')
+    steamcmd: path.join(builderDir, steamcmdFileName()),
+    checkScript: path.join(cb, names.check),
+    buildScript: path.join(cb, names.build)
   }
+}
+
+/**
+ * steamcmd 的 config.vdf 在 Windows 和 Linux/macOS 下位置不同：
+ * Windows 跟着 builder\config；Linux 通常落在 ~/.steam/config（或 ~/Steam/config）。
+ */
+function steamConfigCandidates(settings) {
+  const p = getPaths(settings || {})
+  const out = []
+  if (p.builderDir) out.push(path.join(p.builderDir, 'config', 'config.vdf'))
+  if (!isWindows) {
+    const home = process.env.HOME || os.homedir()
+    if (home) {
+      out.push(path.join(home, '.steam', 'config', 'config.vdf'))
+      out.push(path.join(home, '.steam', 'steam', 'config', 'config.vdf'))
+      out.push(path.join(home, 'Steam', 'config', 'config.vdf'))
+      if (isMac) {
+        out.push(path.join(home, 'Library', 'Application Support', 'Steam', 'config', 'config.vdf'))
+      }
+    }
+  }
+  return [...new Set(out)]
+}
+
+function firstExistingFile(list) {
+  return list.find((f) => {
+    try {
+      return fs.existsSync(f)
+    } catch {
+      return false
+    }
+  }) || list[0] || ''
 }
 
 /**
@@ -63,8 +105,7 @@ export function getPaths(settings) {
  * 注意：这个文件 steamcmd 会在运行时整个重写，所以每次都得重新读，不能缓存。
  */
 export function readSteamLogin(settings) {
-  const p = getPaths(settings || {})
-  const configPath = p.builderDir ? path.join(p.builderDir, 'config', 'config.vdf') : ''
+  const configPath = firstExistingFile(steamConfigCandidates(settings))
   const out = { cached: false, account: '', steamId: '', configPath, exists: false }
   if (!configPath) return out
   let text = ''
@@ -99,9 +140,8 @@ export function readSteamLogin(settings) {
  * 多账号共用一台机器的 steamcmd 时不能随便拿第一个。
  */
 export function readSteamAccounts(settings) {
-  const p = getPaths(settings || {})
-  if (!p.builderDir) return []
-  const configPath = path.join(p.builderDir, 'config', 'config.vdf')
+  const configPath = firstExistingFile(steamConfigCandidates(settings))
+  if (!configPath) return []
   let text = ''
   try {
     text = fs.readFileSync(configPath, 'utf8')
@@ -120,6 +160,7 @@ export function readSteamAccounts(settings) {
 
 export function sdkStatus(settings) {
   const p = getPaths(settings)
+  const names = scriptFileNames()
   // 构建脚本是工具自带的（不是 SDK 的一部分）：这里顺带比一下 SDK 里那份和
   // 自带版本差在哪，界面据此决定要不要显示「安装/修复脚本」。
   const scripts = inspectScripts(p.contentBuilder)
@@ -132,6 +173,9 @@ export function sdkStatus(settings) {
     checkScriptExists: fs.existsSync(p.checkScript),
     buildScriptExists: fs.existsSync(p.buildScript),
     outputDirExists: fs.existsSync(p.outputDir),
+    steamcmdName: steamcmdFileName(),
+    buildScriptName: names.build,
+    checkScriptName: names.check,
     scriptsBundled: scripts.bundledReady,
     missingScripts: scripts.missing,
     staleScripts: scripts.stale
@@ -157,18 +201,28 @@ export function detectSdkRoots() {
     found.push({
       root: dir,
       contentBuilder: cb,
-      hasSteamcmd: fs.existsSync(path.join(cb, 'builder', 'steamcmd.exe')),
+      hasSteamcmd: fs.existsSync(path.join(cb, steamcmdBuilderDirName(), steamcmdFileName())),
       hasScripts: fs.existsSync(path.join(cb, 'scripts'))
     })
   }
 
-  for (const L of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
-    for (const name of SDK_DIR_NAMES) consider(`${L}:\\${name}`)
-  }
-  const home = process.env.USERPROFILE || ''
-  if (home) {
-    for (const name of SDK_DIR_NAMES) consider(path.join(home, name))
-    for (const name of SDK_DIR_NAMES) consider(path.join(home, 'Desktop', name))
+  if (isWindows) {
+    for (const L of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+      for (const name of SDK_DIR_NAMES) consider(`${L}:\\${name}`)
+    }
+    const home = process.env.USERPROFILE || os.homedir()
+    if (home) {
+      for (const name of SDK_DIR_NAMES) consider(path.join(home, name))
+      for (const name of SDK_DIR_NAMES) consider(path.join(home, 'Desktop', name))
+    }
+  } else {
+    const home = process.env.HOME || os.homedir()
+    const roots = [home, path.join(home, 'Desktop'), path.join(home, 'Downloads')]
+    if (isMac) roots.push('/Applications')
+    else roots.push('/opt', '/usr/local')
+    for (const base of roots) {
+      for (const name of SDK_DIR_NAMES) consider(path.join(base, name))
+    }
   }
 
   // steamcmd 和脚本目录都在的排前面

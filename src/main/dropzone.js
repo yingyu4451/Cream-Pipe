@@ -13,6 +13,7 @@ import { addDepot, updateDepotFields, readAppProjectDir, precheckDropDepot } fro
 import { setDepotMeta } from './store.js'
 import { t } from './i18n.js'
 import { replaceDirContents, samePath } from './content-dir.mjs'
+import { isWindows } from './platform.js'
 
 const ZIP_EXT = ['.zip']
 const ARCHIVE_EXT = ['.zip', '.7z', '.rar', '.tar', '.gz', '.xz', '.tar.gz']
@@ -244,7 +245,7 @@ function quickStats(dir, cap = 200000) {
   return { files, bytes }
 }
 
-/** 压缩包：先解出来再看。zip 用 .NET ZipFile（PS 5.1/7 都能用），其它格式得装 7-Zip */
+/** 压缩包：先解出来再看。Windows 用 .NET ZipFile（PS 5.1/7 都能用），Unix 用 unzip；其它格式得装 7-Zip */
 async function extractArchive(archive, destRoot, onProgress) {
   const ext = extOf(archive)
   if (!ZIP_EXT.includes(ext)) {
@@ -263,26 +264,37 @@ async function extractArchive(archive, destRoot, onProgress) {
   }
   fs.mkdirSync(dest, { recursive: true })
 
-  // 用 PowerShell 单引号字符串（单引号写成两个）：双引号里 $ 会被展开、
-  // 反引号会被当转义符，路径含这些字符时会找错文件。
-  // 注意不能再用 Expand-Archive -Force：Windows PowerShell 5.1 调用的
-  // ExtractToDirectory 三参数重载在 .NET Framework 下不存在，会直接报
-  // “Cannot find an overload ... argument count: 3”。ZipFile 的两参数版本最稳。
-  const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'"
-  const ps = [
-    '$ErrorActionPreference = "Stop"',
-    // Windows PowerShell 5.1 默认按系统 ANSI 输出，错误信息里有中文路径时会乱码
-    '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
-    '$OutputEncoding = [Text.Encoding]::UTF8',
-    'Add-Type -AssemblyName System.IO.Compression.FileSystem',
-    `[System.IO.Compression.ZipFile]::ExtractToDirectory(${psq(archive)}, ${psq(dest)})`
-  ].join('\n')
-
   // 用异步 spawn 而不是 spawnSync：同步版本会把主进程整段堵死，
   // 那样连「解压到哪儿了」这种进度都送不出去，界面只能干等。
-  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe']
+  let child
+  let spawnError = null
+  if (isWindows) {
+    // 用 PowerShell 单引号字符串（单引号写成两个）：双引号里 $ 会被展开、
+    // 反引号会被当转义符，路径含这些字符时会找错文件。
+    // 注意不能再用 Expand-Archive -Force：Windows PowerShell 5.1 调用的
+    // ExtractToDirectory 三参数重载在 .NET Framework 下不存在，会直接报
+    // “Cannot find an overload ... argument count: 3”。ZipFile 的两参数版本最稳。
+    const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'"
+    const ps = [
+      '$ErrorActionPreference = "Stop"',
+      // Windows PowerShell 5.1 默认按系统 ANSI 输出，错误信息里有中文路径时会乱码
+      '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
+      '$OutputEncoding = [Text.Encoding]::UTF8',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+      `[System.IO.Compression.ZipFile]::ExtractToDirectory(${psq(archive)}, ${psq(dest)})`
+    ].join('\n')
+    child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+  } else {
+    // Linux / macOS 自带 unzip；文件用 argv 传，不经过 shell 转义
+    child = spawn('unzip', ['-q', '-o', archive, '-d', dest], {
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+  }
+  child.on('error', (e) => {
+    spawnError = e
   })
   const outChunks = []
   child.stdout.on('data', (b) => {
@@ -308,12 +320,18 @@ async function extractArchive(archive, destRoot, onProgress) {
     }
   }, 20 * 60 * 1000)
 
-  const code = await new Promise((resolve) => child.on('close', resolve))
+  const code = await new Promise((resolve) => {
+    child.on('close', resolve)
+    child.on('error', () => resolve(-1))
+  })
   clearInterval(poll)
   clearTimeout(killTimer)
   // 按完整字节流统一解码，避免多字节 UTF-8 中文字符被 chunk 边界截断
   const out = Buffer.concat(outChunks).toString('utf8')
 
+  if (spawnError) {
+    return { ok: false, error: t('解压失败：{message}', { message: spawnError.message }) }
+  }
   if (code !== 0) {
     return { ok: false, error: out.trim().split('\n').slice(-4).join('\n') || t('解压失败') }
   }

@@ -12,6 +12,8 @@ function subscribe(channel, handler) {
 }
 
 const api = {
+  platform: process.platform,
+
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     save: (patch) => ipcRenderer.invoke('settings:save', patch),

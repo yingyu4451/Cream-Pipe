@@ -229,9 +229,9 @@ const checks = computed(() => {
     { label: 'SDK 根目录', ok: s.sdkRootExists, path: s.sdkRoot }, // i18n-ignore label 是 key，模板里 t(c.label)
     { label: 'ContentBuilder', ok: s.contentBuilderExists, path: s.contentBuilder },
     { label: 'scripts 目录', ok: s.scriptsDirExists, path: s.scriptsDir }, // i18n-ignore label 是 key，模板里 t(c.label)
-    { label: 'steamcmd.exe', ok: s.steamcmdExists, path: s.steamcmd },
-    { label: 'build.ps1', ok: s.buildScriptExists, path: s.buildScript },
-    { label: 'check.ps1', ok: s.checkScriptExists, path: s.checkScript },
+    { label: s.steamcmdName || 'steamcmd.exe', ok: s.steamcmdExists, path: s.steamcmd },
+    { label: s.buildScriptName || 'build.ps1', ok: s.buildScriptExists, path: s.buildScript },
+    { label: s.checkScriptName || 'check.ps1', ok: s.checkScriptExists, path: s.checkScript },
     { label: 'output 目录', ok: s.outputDirExists, path: s.outputDir } // i18n-ignore label 是 key，模板里 t(c.label)
   ]
 })
@@ -241,6 +241,10 @@ const checks = computed(() => {
  * 主进程会自动补；补不上、或者 SDK 里那份和自带版本不一样时，这里给一颗写回的按钮。 */
 const installingScripts = ref(false)
 const scriptMsg = ref(null)
+const scriptPair = computed(() => {
+  const s = state.sdk || {}
+  return `${s.buildScriptName || 'build.ps1'} / ${s.checkScriptName || 'check.ps1'}`
+})
 
 const scriptState = computed(() => {
   const s = state.sdk || {}
@@ -257,7 +261,7 @@ const scriptState = computed(() => {
     // ContentBuilder 都没有的时候是「SDK 路径不对」，不是脚本的问题，不显示这一行
     show: cbOk && (missing.length > 0 || stale.length > 0),
     hint: !bundled
-      ? t('这个安装包不完整（缺自带的 build.ps1 / check.ps1）—— 重新装一次工具')
+      ? t('这个安装包不完整（缺自带的 {files}）—— 重新装一次工具', { files: scriptPair.value })
       : missing.length
         ? t('{files} 没写进去', { files: missing.join(' / ') })
         : t('脚本和工具自带的版本不一致'),
