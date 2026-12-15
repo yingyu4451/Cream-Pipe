@@ -89,17 +89,6 @@ const depotIdDup = computed(() => {
   return ids.length !== new Set(ids).size
 })
 
-const willCreate = computed(() => {
-  const v = w.value
-  if (!v) return { scripts: [], dirs: [] }
-  const folder = v.name.trim() || t('<App名>')
-  const scripts = [`scripts\\${folder}\\app_${v.appId.trim() || '<AppID>'}.vdf`]
-  for (const p of picked.value) {
-    scripts.push(`scripts\\${folder}\\depot_${String(p.depotId ?? '').trim() || '<DepotID>'}_${p.id}.vdf`)
-  }
-  return { scripts, dirs: picked.value.map((p) => String(p.contentRoot ?? '').trim() || t('（未填）')) }
-})
-
 /* ---- AppID：快捷链接 + 已知 App 下拉 + 公开名称 ---- */
 
 function openPartner() {
@@ -265,19 +254,12 @@ function goExisting() {
   if (dir) selectApp(dir)
 }
 
-/* ---- 描述 / 会创建：共用一个位置，用选项卡切换，勾几个平台都不会把弹窗撑长 ---- */
-
-const TABS = computed(() => [
-  { id: 'desc', label: t('描述') },
-  { id: 'will', label: t('会创建') }
-])
-const descTab = ref('desc')
 </script>
 
 <template>
   <Transition name="overlay">
   <div v-if="w" class="fixed inset-0 z-50 grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" @click="requestClose" />
+    <div class="absolute inset-0 bg-black/25" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="new-app-title" class="relative card s-modal w-full max-w-165 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-6 h-14 border-b border-line flex items-center gap-3">
@@ -400,71 +382,16 @@ const descTab = ref('desc')
           </div>
         </div>
 
-        <!-- 描述 / 会创建 -->
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-5">
-            <button
-              v-for="t in TABS"
-              :key="t.id"
-              class="relative pb-1.5 text-body font-normal bg-transparent border-0 px-0 cursor-pointer transition-colors"
-              :class="descTab === t.id ? 'text-accent' : 'text-faint hover:text-muted'"
-              @click="descTab = t.id"
-            >
-              {{ t.label }}
-              <span
-                v-if="descTab === t.id"
-                class="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-accent"
-              />
-            </button>
-            <span v-if="descTab === 'will'" class="ml-auto text-label text-faint num">
-              {{ t('{n} 个脚本', { n: willCreate.scripts.length }) }} · {{ t('{n} 个目录', { n: willCreate.dirs.length }) }}
-            </span>
-          </div>
-
-          <div class="border-t border-line pt-3.5">
-            <Transition name="fade-fast" mode="out-in">
-            <!-- 描述 -->
-            <input
-              v-if="descTab === 'desc'"
-              key="desc"
-              :value="w.desc"
-              :placeholder="t('例如 MyGame 正式版')"
-              class="w-full h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
-              @input="w.desc = $event.target.value"
-            />
-
-            <!-- 会创建 -->
-            <div v-else key="will" class="flex flex-col gap-1">
-              <details
-                v-for="grp in [
-                  { name: t('脚本'), icon: t('＋ 脚本　'), rows: willCreate.scripts },
-                  { name: t('目录'), icon: t('＋ 目录　'), rows: willCreate.dirs }
-                ]"
-                :key="grp.name"
-                class="group"
-              >
-                <summary
-                  class="flex items-center gap-2 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden text-label text-muted hover:text-ink"
-                >
-                  <span class="text-faint">{{ grp.name }}</span>
-                  <span class="num text-faint">{{ grp.rows.length }}</span>
-                  <span class="ml-auto text-micro text-faint group-open:hidden">{{ t('展开') }}</span>
-                  <span class="ml-auto text-micro text-faint hidden group-open:inline">{{ t('收起') }}</span>
-                </summary>
-                <div class="mt-1">
-                  <div
-                    v-for="(f, i) in grp.rows"
-                    :key="grp.name + i"
-                    class="font-mono text-label text-accent py-0.5 break-all"
-                  >
-                    <span class="text-faint">{{ grp.icon }}</span>{{ f }}
-                  </div>
-                </div>
-              </details>
-            </div>
-            </Transition>
-          </div>
-        </div>
+        <!-- 描述 -->
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label text-muted">{{ t('描述') }}</span>
+          <input
+            :value="w.desc"
+            :placeholder="t('例如 MyGame 正式版')"
+            class="w-full h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
+            @input="w.desc = $event.target.value"
+          />
+        </label>
 
         <!-- 平台 -->
         <div class="flex flex-col gap-2">
@@ -581,7 +508,7 @@ const descTab = ref('desc')
               </div>
             </TransitionGroup>
           </div>
-
+
         </div>
 
         <div v-if="depotIdDup" class="text-label text-danger">

@@ -65,7 +65,7 @@ const willCreate = computed(() => {
 <template>
   <Transition name="slideover">
     <div v-if="s" class="fixed inset-0 z-50 flex justify-end">
-      <div class="absolute inset-0 bg-black/25" @click="closeDepotSlide" />
+      <div class="absolute inset-0 bg-black/25" />
 
       <aside
         ref="el"

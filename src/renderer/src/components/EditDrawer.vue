@@ -327,7 +327,7 @@ watch(
 <template>
   <Transition name="overlay">
   <div v-if="drawer" class="fixed inset-0 z-40 flex justify-end">
-    <div class="absolute inset-0 bg-black/25" @click="closeDrawer" />
+    <div class="absolute inset-0 bg-black/25" />
 
     <aside
       ref="el"

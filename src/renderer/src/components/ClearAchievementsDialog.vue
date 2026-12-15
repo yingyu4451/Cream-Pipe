@@ -73,7 +73,7 @@ onUnmounted(disarm)
 <template>
   <Transition name="overlay">
     <div v-if="c?.open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-      <div class="absolute inset-0 bg-black/25" @click="closeAch" />
+      <div class="absolute inset-0 bg-black/25" />
 
       <div
         ref="el"

@@ -134,7 +134,6 @@ export default {
   '已拉取 {n} 个 App（Web API 密钥）': '{n} app fetched (Web API key)|{n} apps fetched (Web API key)',
   '用过的 App {n} 个': '{n} app used before|{n} apps used before',
   '还没有记录': 'No records yet',
-  '会创建': 'Creates',
   '↑↓ 选择，Enter 填入': '↑↓ to choose, Enter to fill in',
   '（没有名字）': '(no name)',
   '本地文件夹：{name}': 'Local folder: {name}',
@@ -157,15 +156,10 @@ export default {
   '平台 ↑↓': 'Platform ↑↓',
   '拖动排序：从上到下就是 DepotID +1、+2… 的顺序':
     'Drag to reorder: top to bottom sets the DepotID +1, +2... order',
-  '{n} 个脚本': '{n} script|{n} scripts',
-  '{n} 个目录': '{n} folder|{n} folders',
   '例如 MyGame 正式版': 'e.g. MyGame release',
 
   // —— NewAppWizard：描述 / 会创建 ——
   '脚本': 'Scripts',
-  '目录': 'Folders',
-  '＋ 脚本　': '+ Script ',
-  '＋ 目录　': '+ Folder ',
   '展开': 'Expand',
   '收起': 'Collapse',
   'DepotID 有重复 —— 同一个 App 下每个 DepotID 必须不一样。':

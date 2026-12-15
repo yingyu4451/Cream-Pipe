@@ -50,6 +50,7 @@ const branches = computed(() => {
   const map = new Map()
   for (const b of backendBetas.value) {
     const key = branchKey(b.betakey)
+    if (key === 'public') continue
     map.set(key, {
       key,
       label: branchLabel(key),
@@ -60,12 +61,12 @@ const branches = computed(() => {
   }
   for (const k of localKnown.value) {
     const key = branchKey(k)
-    if (key && !map.has(key)) {
+    if (key && key !== 'public' && !map.has(key)) {
       map.set(key, { key, label: branchLabel(key), buildid: '', description: '', backend: false })
     }
   }
   const cur = branchKey(current.value)
-  if (cur && !map.has(cur)) {
+  if (cur && cur !== 'public' && !map.has(cur)) {
     map.set(cur, { key: cur, label: branchLabel(cur), buildid: '', description: '', backend: false })
   }
   return [...map.values()]

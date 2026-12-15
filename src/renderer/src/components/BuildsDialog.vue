@@ -299,7 +299,7 @@ onBeforeUnmount(stopPoll)
   <Teleport to="body">
     <Transition name="overlay">
       <div v-if="open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-        <div class="absolute inset-0 bg-black/25" @click="close" />
+        <div class="absolute inset-0 bg-black/25" />
 
         <div
           ref="el"

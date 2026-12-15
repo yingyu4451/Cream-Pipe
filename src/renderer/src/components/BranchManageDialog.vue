@@ -5,7 +5,7 @@ import { GitBranch } from '@lucide/vue'
 import { state, selectedApp, loadBuildPanel } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { t } from '../i18n/index.js'
-import { branchLabel } from '../branches.js'
+import { branchLabel, branchKey } from '../branches.js'
 
 const props = defineProps({ open: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
@@ -31,11 +31,13 @@ const panelMatches = computed(
 )
 
 const backendBetas = computed(() => {
+  const usable = (list) =>
+    (list || []).filter((b) => b && b.betakey && branchKey(b.betakey) !== 'public')
   if (panelMatches.value && state.buildPanel.data) {
-    return (state.buildPanel.data.betas || []).filter((b) => b.betakey)
+    return usable(state.buildPanel.data.betas)
   }
   const cache = state.settings?.branchCache?.[String(appId.value || '')]
-  return (Array.isArray(cache) ? cache : []).filter((b) => b && b.betakey)
+  return usable(Array.isArray(cache) ? cache : [])
 })
 
 const backendBusy = computed(() => panelMatches.value && state.buildPanel.busy)
@@ -83,6 +85,7 @@ const rows = computed(() => {
 
   function push(name) {
     const key = String(name || '')
+    if (branchKey(key) === 'public') return
     const id = key.toLowerCase()
     if (!id || seen.has(id)) return
     seen.add(id)
@@ -184,6 +187,10 @@ async function addBranch() {
   if (busy.value) return
   const name = draft.value.trim()
   if (!name) return
+  if (branchKey(name) === 'public') {
+    error.value = t('default 分支不能作为 SetLive')
+    return
+  }
   if (rows.value.some((r) => r.id === name.toLowerCase())) {
     error.value = t('这个分支已经在列表里了')
     return
@@ -211,7 +218,7 @@ watch(appId, () => {
   <Teleport to="body">
     <Transition name="overlay">
       <div v-if="open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-        <div class="absolute inset-0 bg-black/25" @click="close" />
+        <div class="absolute inset-0 bg-black/25" />
 
         <div
           ref="el"
@@ -260,17 +267,17 @@ watch(appId, () => {
             </div>
 
             <div v-if="rows.length" class="rounded-card border border-line divide-y divide-line overflow-hidden">
-              <div v-for="row in rows" :key="row.id" class="flex items-center gap-2 px-3.5 py-2.5">
+              <div v-for="row in rows" :key="row.id" class="flex items-center gap-3 px-4 py-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-mono text-label text-ink break-all" :title="rowTitle(row)">
+                    <span class="font-mono text-body font-semibold text-ink break-all leading-snug" :title="rowTitle(row)">
                       {{ branchLabel(row.key) }}
                     </span>
                     <span class="pill" :class="rowStatus(row).cls">{{ rowStatus(row).text }}</span>
                   </div>
                   <div
                     v-if="row.beta && (row.beta.buildid || row.beta.description)"
-                    class="mt-0.5 text-micro text-faint truncate"
+                    class="mt-1 text-micro text-faint truncate"
                   >
                     <template v-if="row.beta.buildid">BuildID {{ row.beta.buildid }}</template>
                     <template v-if="row.beta.buildid && row.beta.description"> · </template>

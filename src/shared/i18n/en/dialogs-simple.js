@@ -22,6 +22,7 @@ export default {
 
   // —— BranchManageDialog：增删与报错 ——
   '新分支名': 'New branch name',
+  'default 分支不能作为 SetLive': 'The default branch cannot be used as SetLive',
   '分支名，例如 qa / internal': 'Branch name, e.g. qa / internal',
   '添加': 'Add',
   '删除': 'Delete',
