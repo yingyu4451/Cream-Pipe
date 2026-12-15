@@ -102,6 +102,6 @@ export default {
   '分支和 SetLive': 'Branches and SetLive',
   '分支列表现在直接从 Steamworks 后台读（需要 Web API 密钥）；没密钥时只显示本机写过的分支。vdf 里的 SetLive 写哪个分支名，那次构建就进哪个分支。':
     'The branch list is now read straight from the Steamworks backend (needs a Web API key); without a key only branches written locally are shown. Whatever branch name is in SetLive in the vdf is the branch that build goes to.',
-  'SetLive 留空 = 不设分支：构建只生成，不会自动上任何分支（包括 default）。default 分支要在后台网页上手动设 live。':
-    'An empty SetLive means no branch: the build is generated but nothing goes live (not even default). Set the default branch live manually in the backend web UI.'
+  'SetLive 留空 = 不设分支：构建只生成，不会自动上任何分支。上传后可以在「后台构建」面板里把某个构建设为 public 或 beta 分支的 live、或回滚到旧构建（需要 Web API 密钥；已发布 App 的 public 需在 Steam 手机 App 确认）。':
+    'An empty SetLive means no branch: the build is generated but nothing goes live. After uploading, use the “Backend builds” panel to set a build live on public or a beta branch, or roll back to an older build (needs a Web API key; the public branch of a released app must be confirmed in the Steam mobile app).'
 }

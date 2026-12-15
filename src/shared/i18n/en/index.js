@@ -24,6 +24,7 @@ import mainAuth from './main-auth.js'
 import mainMisc from './main-misc.js'
 import mainMisc2 from './main-misc2.js'
 import mainUpdater from './main-updater.js'
+import builds from './builds.js'
 
 const MODULES = {
   shell,
@@ -43,7 +44,8 @@ const MODULES = {
   'main-auth': mainAuth,
   'main-misc': mainMisc,
   'main-misc2': mainMisc2,
-  'main-updater': mainUpdater
+  'main-updater': mainUpdater,
+  builds
 }
 
 /** 合并后的字典。同一条中文在两个文件里翻译得不一样时以先加载的为准，并记进冲突表 */

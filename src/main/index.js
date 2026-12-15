@@ -46,6 +46,7 @@ import {
   detectSdkRoots,
   getPaths,
   readSteamLogin,
+  readSteamAccounts,
   resolveDepotPath
 } from './sdk.js'
 import { loginTest } from './login.js'
@@ -86,6 +87,7 @@ import {
   getAppDepotVersions,
   getAppBetas,
   getAppBuilds,
+  setAppBuildLive,
   enrichDepotsWithBuilds,
   diffDepots,
   diffBranches,
@@ -734,7 +736,7 @@ function registerIpc() {
     if (useWeb) {
       try {
         const [buildsRes, betasRes, depotRes] = await Promise.all([
-          getAppBuilds(key, id, 8),
+          getAppBuilds(key, id, 20),
           getAppBetas(key, id),
           getAppDepotVersions(key, id)
         ])
@@ -775,6 +777,69 @@ function registerIpc() {
       buildsUnavailable: true,
       betas: steamy.betas || [],
       steamDepots: summarizeAppDepots(steamy.depots || [])
+    }
+  })
+
+  /** 轻量分支查询：设 live 后轮询手机确认结果用，不重复拉构建历史 / Depot。 */
+  ipcMain.handle('api:betas', async (_e, { appId: rawId } = {}) => {
+    const id = String(rawId ?? '').trim()
+    if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
+    const key = await readApiKey()
+    if (!key) return { ok: false, needsKey: true, error: t('还没有配置 Web API 密钥') }
+    try {
+      const r = await getAppBetas(key, id)
+      return { ok: true, betas: r.betas || [] }
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e), status: e?.status || 0 }
+    }
+  })
+
+  /**
+   * 把某个构建设为某个分支的 live（SetAppBuildLive v2）。
+   *
+   * 默认分支传 'public'。已发布 App 的 public 分支需要确认账号的 SteamID
+   * （从 steamcmd 的 config.vdf 里读上次登录的账号），该账号会在 Steam 手机 App
+   * 收到确认，此时 Steam 返回 201；测试版分支通常直接生效（200）。
+   */
+  ipcMain.handle('api:setBuildLive', async (_e, { appId: rawId, buildId: rawBuild, branch: rawBranch } = {}) => {
+    const id = String(rawId ?? '').trim()
+    const buildId = String(rawBuild ?? '').trim()
+    const branch = String(rawBranch ?? '').trim()
+    if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
+    if (!/^\d+$/.test(buildId)) return { ok: false, error: t('BuildID 必须是数字') }
+    if (!branch) return { ok: false, error: t('分支名不能为空') }
+
+    const key = await readApiKey()
+    if (!key) {
+      return {
+        ok: false,
+        needsKey: true,
+        error: t('设置 live 需要 Steamworks Web API 密钥（发布商密钥）。请先到「设置」里填写。')
+      }
+    }
+
+    const s = loadSettings()
+    const accounts = readSteamAccounts(s)
+    const preferred = String(s.account || '').toLowerCase()
+    const sc =
+      accounts.find((a) => a.account.toLowerCase() === preferred) ||
+      accounts[0] ||
+      { account: '', steamId: '' }
+    try {
+      const r = await setAppBuildLive(key, {
+        appid: id,
+        buildid: buildId,
+        betakey: branch,
+        // 默认分支可能需要在手机上确认；beta 分支直接生效，不带确认账号
+        steamid: branch === 'public' ? sc.steamId || '' : ''
+      })
+      return { ok: true, pending: !!r.pending, status: r.status, account: sc.account || '' }
+    } catch (e) {
+      let error = e?.message || String(e)
+      if (!sc.steamId && /steamid/i.test(error)) {
+        error = t('Steam 要确认账号的 SteamID，但这台机器上没有读到登录过的 Steam 账号。请先在「设置」里登录一次 Steam。')
+      }
+      return { ok: false, error, status: e?.status || 0 }
     }
   })
 

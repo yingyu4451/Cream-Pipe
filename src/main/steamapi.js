@@ -91,6 +91,78 @@ async function partnerGet(pathname, params, key) {
   return json && typeof json === 'object' && 'response' in json ? json.response : json
 }
 
+/** 把非 2xx 响应里的错误说明尽量抠出来（Valve 有时给 JSON，有时给纯文本） */
+function describeErrorBody(text) {
+  try {
+    const json = JSON.parse(text)
+    const msg =
+      json?.response?.error?.errormsg ??
+      json?.response?.error?.message ??
+      json?.errormsg ??
+      json?.error
+    if (typeof msg === 'string' && msg.trim()) return msg.trim()
+  } catch {
+    /* 不是 JSON 就退回原文 */
+  }
+  return String(text || '')
+}
+
+/**
+ * 写操作（POST）。表单里带 key，不把密钥拼进 URL。
+ * 返回 { status, pending }：HTTP 201 表示 SetAppBuildLive 已发出确认、等账号在手机 App 上点。
+ */
+async function partnerPost(pathname, params, key) {
+  if (!key) throw new SteamApiError(t('还没有配置 Web API 密钥'), 0)
+
+  const body = new URLSearchParams()
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v === null || v === undefined || v === '') continue
+    body.set(k, String(v))
+  }
+  body.set('key', key)
+
+  let res
+  try {
+    res = await fetch(PARTNER + pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    })
+  } catch (e) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+      throw new SteamApiError(
+        t('请求超时（{seconds}s）：{endpoint}', { seconds: TIMEOUT_MS / 1000, endpoint: pathname }),
+        0
+      )
+    }
+    throw new SteamApiError(t('网络错误：{error}', { error: scrub(e?.message || e, key) }), 0)
+  }
+
+  const text = await res.text()
+
+  if (res.status === 401 || res.status === 403) {
+    throw new SteamApiError(
+      t(
+        '密钥被拒绝（{status}）。三种常见原因：① 密钥打错或已作废；② 这个密钥不是从 Steamworks 后台「用户与权限 → API 密钥」签发的；③ 密钥没有这个 App 的权限。',
+        { status: res.status }
+      ),
+      res.status
+    )
+  }
+  if (!res.ok) {
+    throw new SteamApiError(
+      t('HTTP {status}：{body}', {
+        status: res.status,
+        body: scrub(describeErrorBody(text).slice(0, 300), key)
+      }),
+      res.status
+    )
+  }
+
+  return { status: res.status, pending: res.status === 201 }
+}
+
 /* ------------------------------------------------------------------ */
 
 /**
@@ -226,6 +298,20 @@ export async function getAppBuilds(key, appid, count = 5) {
   )
   const builds = asArray(r?.builds ?? r?.build).map(parseBuild)
   return { appid: str(r?.appid ?? appid), builds: builds.filter((b) => b.buildid) }
+}
+
+/**
+ * 把某个 Build 设为某个分支的 live 版本（SetAppBuildLive v2）。
+ *
+ *   betakey 分支名，默认分支传 'public'
+ *   steamid 确认账号的 SteamID；已发布 App 的 public 分支必需，
+ *           该账号会在 Steam 手机 App 收到确认。返回 201 = 等确认，200 = 已生效。
+ *
+ * 注意：Valve 文档要求这个写接口由安全服务器调用、不要从客户端直接调用；
+ * 本工具是开发者本机工具，密钥由使用者自己保存在本机。
+ */
+export async function setAppBuildLive(key, { appid, buildid, betakey, steamid } = {}) {
+  return partnerPost('/ISteamApps/SetAppBuildLive/v2/', { appid, buildid, betakey, steamid }, key)
 }
 
 /**

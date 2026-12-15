@@ -16,8 +16,8 @@ export default {
   '后台 BuildID {id}{desc}': 'Backend BuildID {id}{desc}',
   '后台分支（Web API）': 'Backend branch (Web API)',
   '本机记下的分支': 'Branch saved locally',
-  '清空 SetLive：构建只生成，不自动设到任何分支（default 分支要在后台网页手动设 live）':
-    'Clear SetLive: builds are generated only and will not be assigned to any branch automatically (set the default branch live manually in the backend)',
+  '清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）':
+    'Clear SetLive: builds are generated only and will not be assigned to any branch automatically (use the “Backend builds” panel to set one live after uploading)',
   '不设分支': 'No branch',
   '新建一个 beta 分支：只写本地 vdf 的 SetLive，后台还要在 Steamworks 里配':
     'Create a beta branch: writes SetLive to the local vdf only; you still need to set it up in Steamworks',
@@ -52,8 +52,8 @@ export default {
     'Steam needs a Steam Guard code — the one on the “Steam Guard” page of the mobile Steam app or in your email',
   '验证码': 'Code',
   '带验证码重试': 'Retry with code',
-  '上传成功。还差一步：去 Steamworks 把这次构建设为 live（分支由 SetLive 决定）。':
-    'Uploaded. One step left: set this build live in Steamworks (the branch is determined by SetLive).',
+  '上传成功。还差一步：把这次构建设为 live（分支由 SetLive 决定）。':
+    'Uploaded. One step left: set this build live (the branch is determined by SetLive).',
   '打开构建页': 'Open builds page',
   '知道了': 'Got it',
   '点「检查配置」或「Preview 空跑」开始，steamcmd 和脚本的输出会实时出现在这里。':

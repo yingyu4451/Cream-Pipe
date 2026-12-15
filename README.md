@@ -50,7 +50,7 @@
 | **App** | Steam 上的一个「产品」，有唯一的 AppID。Demo、正式版、Playtest 是**不同的 App**，各有各的 AppID |
 | **Depot** | App 下面按平台（或按 DLC、语言）拆分的上传单元。**一个平台一个 Depot**，各有各的 DepotID |
 | **项目文件夹** | 这个 App 所有平台构建产物的父目录，比如 `D:\SteamBuilds\MyGame`；下面 `win64\`、`macos\`、`linux\` 各绑一个 Depot |
-| **分支 / SetLive** | SteamPipe 的 beta 分支。`SetLive` 决定构建发布到哪个分支，**默认分支不能设**，要先去 Steamworks 后台建分支 |
+| **分支 / SetLive** | SteamPipe 的 beta 分支。`SetLive` 决定构建成功后自动发布到哪个分支（不能写 `default`）。上传后也可在「后台构建」面板里手动设 live / 回滚——public 需要 Web API 密钥，已发布 App 需在 Steam 手机 App 确认 |
 | **空跑（Preview）** | 完整走一遍构建流程，但不上传任何东西。用来验证配置和排除规则 |
 
 ### 目录长这样
@@ -140,6 +140,7 @@ zip 会被解到临时目录，解完如果只套了一层同名文件夹会自�
 - 「正式上传」要**二次点击确认**；
 - 「中止」会杀掉整棵进程树（steamcmd 也一起）；
 - **构建输出控制台每个 App 独立**，切 App 就切日志；
+- 「后台构建」面板列出最近构建和每个分支当前指向的 BuildID，可一键设为 live 或回滚（需要 Web API 密钥；public 分支由 Steam 手机 App 确认）；
 - 构建历史按「全部 / 每个 App」筛选，可搜索。
 
 ### 编辑器不会毁掉你的 vdf 注释
@@ -263,7 +264,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
 
 ## 已知限制
 
-- **`SetLive` 不能设成 `default`** —— Valve 的限制，要发布到默认分支得去 Steamworks 后台点；
+- **`SetLive` 不能设成 `default`** —— Valve 的限制；要发布到默认分支，用「后台构建」面板设为 `public`（需要 Web API 密钥，已发布 App 在 Steam 手机 App 确认），或去 Steamworks 后台点；
 - **`FileExclusion` 挡不住空目录** —— 空目录壳还是会进 manifest；
 - **`LocalPath "*"` + `DepotPath "."` 会多套一层同名文件夹**，介意的话要写多条 FileMapping 手动映射；
 - 后台只能读不能写：删除 / 重命名 Depot 得去 Steamworks 网页后台做，本地改了 DepotID 只是改脚本，不会同步到后台；

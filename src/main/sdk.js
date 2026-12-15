@@ -80,6 +80,30 @@ export function readSteamLogin(settings) {
   return out
 }
 
+/**
+ * 列出 steamcmd 的 config.vdf 里记着的所有账号（账号名 + SteamID）。
+ * readSteamLogin 只取第一个；SetAppBuildLive 要选设置里那个上传账号，
+ * 多账号共用一台机器的 steamcmd 时不能随便拿第一个。
+ */
+export function readSteamAccounts(settings) {
+  const p = getPaths(settings || {})
+  const configPath = path.join(p.builderDir, 'config', 'config.vdf')
+  let text = ''
+  try {
+    text = fs.readFileSync(configPath, 'utf8')
+  } catch {
+    return []
+  }
+  const at = /"Accounts"\s*\{/i.exec(text)
+  if (!at) return []
+  const rest = text.slice(at.index + at[0].length)
+  const out = []
+  const re = /"([^"\r\n{}]+)"\s*\{\s*"SteamID"\s+"(\d+)"/gi
+  let m
+  while ((m = re.exec(rest))) out.push({ account: m[1].trim(), steamId: m[2] })
+  return out
+}
+
 export function sdkStatus(settings) {
   const p = getPaths(settings)
   // 构建脚本是工具自带的（不是 SDK 的一部分）：这里顺带比一下 SDK 里那份和

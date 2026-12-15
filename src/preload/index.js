@@ -106,6 +106,9 @@ const api = {
     verifyApp: (dirName, via, token) => ipcRenderer.invoke('api:verifyApp', { dirName, via, token }),
     appDepots: (appId, via, token) => ipcRenderer.invoke('api:appDepots', { appId, via, token }),
     builds: (appId, via) => ipcRenderer.invoke('api:builds', { appId, via }),
+    betas: (appId) => ipcRenderer.invoke('api:betas', { appId }),
+    setBuildLive: (appId, buildId, branch) =>
+      ipcRenderer.invoke('api:setBuildLive', { appId, buildId, branch }),
     onDepotPlatforms: (h) => subscribe('steam:depotPlatforms', h),
     onAppMeta: (h) => subscribe('steam:appMeta', h),
     /** 清空当前账号在这个 App 下的全部成就（本机 Steam 控制台，不走网络） */

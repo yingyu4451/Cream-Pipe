@@ -117,6 +117,8 @@ export const state = reactive({
   verify: { busy: false, error: null, needsKey: false, data: null },
   // 「后台构建 / 分支」面板：最近构建 + 各分支当前 BuildID
   buildPanel: { busy: false, error: null, data: null, appId: '' },
+  // 「后台构建」弹窗：open = 是否打开；focus = 要直接进入「设为 live」步骤的 BuildID
+  buildsDialog: { open: false, focus: '' },
   /**
    * 「本次忽略」的待处理项 —— 按 App 目录名分组，只存在内存里。
    * 重开应用就清空，所以它和永久忽略是两件事。
@@ -1571,6 +1573,26 @@ export function clearBuildPanel() {
   state.buildPanel = { busy: false, error: null, data: null, appId: '' }
 }
 
+export function openBuildsDialog(focusBuildId = '') {
+  state.buildsDialog = { open: true, focus: String(focusBuildId || '') }
+}
+
+export function closeBuildsDialog() {
+  state.buildsDialog = { open: false, focus: '' }
+}
+
+/** 把某个构建设为某个分支的 live（默认分支传 'public'）。需要 Publisher Web API 密钥。 */
+export async function setBuildLive(buildId, branch) {
+  const appId = String(state.detail?.appId || '')
+  if (!/^\d+$/.test(appId)) return { ok: false, error: t('这个 App 没有可用的 AppID') }
+  try {
+    const res = await api.steam.setBuildLive(appId, String(buildId), String(branch))
+    return res || { ok: false, error: t('设置 live 失败') }
+  } catch (e) {
+    return { ok: false, error: e?.message || String(e) }
+  }
+}
+
 /* ------------------------------------------------------------------ *
  *  上传完成提示：从日志里取 BuildID，只汇报「已上传」，不去核对后台最新构建
  * ------------------------------------------------------------------ */
@@ -1586,6 +1608,9 @@ export async function verifyUploadedBuild(appId, logs, appName = '', dirName = '
     return
   }
   pushLogTo(dirName, 'system', t('✔ 已上传：BuildID {id}', { id: buildId }))
+  if (state.uploaded && state.uploaded.dirName === dirName) {
+    state.uploaded = { ...state.uploaded, buildId }
+  }
   toast(
     appName
       ? t('已上传 {app}（BuildID {id}）', { app: appName, id: buildId })

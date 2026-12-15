@@ -4,7 +4,8 @@ import {
   state,
   setBranch,
   selectedApp,
-  loadBuildPanel
+  loadBuildPanel,
+  openBuildsDialog
 } from '../store.js'
 import { RefreshCw, Plus } from '@lucide/vue'
 import { t, num } from '../i18n/index.js'
@@ -160,12 +161,20 @@ watch(appId, () => {
         class="btn btn-sm no-drag"
         :class="!current ? 'btn-selected' : ''"
         :disabled="busy"
-        :title="t('清空 SetLive：构建只生成，不自动设到任何分支（default 分支要在后台网页手动设 live）')"
+        :title="t('清空 SetLive：构建只生成，不自动设到任何分支（上传后用「后台构建」面板设 live）')"
         @click="apply('')"
       >
         {{ t('不设分支') }}
       </button>
       <span class="ml-auto flex items-center gap-1.5">
+        <button
+          class="btn btn-sm"
+          :disabled="!appId"
+          :title="t('查看后台最近构建，设 live 或回滚')"
+          @click="openBuildsDialog()"
+        >
+          {{ t('后台构建') }}
+        </button>
         <button
           class="btn btn-sm"
           :class="creating ? 'border-accent text-accent' : ''"

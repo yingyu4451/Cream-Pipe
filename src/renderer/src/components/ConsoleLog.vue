@@ -1,7 +1,16 @@
 <script setup>
 import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
-import { state, clearLogs, cancelRun, answerPrompt, saveApp, submitGuardCode, cancelGuardPrompt } from '../store.js'
+import {
+  state,
+  clearLogs,
+  cancelRun,
+  answerPrompt,
+  saveApp,
+  submitGuardCode,
+  cancelGuardPrompt,
+  openBuildsDialog
+} from '../store.js'
 import { fmtClock } from '../format.js'
 import { Check, TriangleAlert, ShieldAlert, LoaderCircle, Terminal } from '@lucide/vue'
 import EmptyState from './EmptyState.vue'
@@ -126,12 +135,6 @@ const uploaded = computed(() => {
   if (u.dirName && u.dirName !== state.selectedDir) return null
   return u
 })
-
-/** 上传成功后一键跳到 Steamworks 的构建页，省得自己找 */
-function openBuildsPage() {
-  const id = uploaded.value?.appId || state.detail?.appId
-  if (id) window.api.shell.openExternal(`https://partner.steamgames.com/apps/builds/${id}`)
-}
 
 watch(
   () => state.prompt,
@@ -281,10 +284,12 @@ const exitTone = computed(() => {
       >
         <Check :size="16" :stroke-width="2.4" class="text-success shrink-0" />
         <span class="text-body text-success">
-          {{ t('上传成功。还差一步：去 Steamworks 把这次构建设为 live（分支由 SetLive 决定）。') }}
+          {{ t('上传成功。还差一步：把这次构建设为 live（分支由 SetLive 决定）。') }}
         </span>
         <div class="flex-1" />
-        <button class="btn no-drag" @click="openBuildsPage">{{ t('打开构建页') }}</button>
+        <button class="btn no-drag" @click="openBuildsDialog(uploaded.buildId || '')">
+          {{ t('设为 live') }}
+        </button>
         <button class="btn no-drag" @click="state.uploaded = null">{{ t('知道了') }}</button>
       </div>
     </Transition>

@@ -52,7 +52,7 @@ This tool folds all of that into one window: **one App = one project folder, wit
 | **App** | A "product" on Steam with a unique AppID. A Demo, the full game and a playtest are **separate Apps**, each with its own AppID |
 | **Depot** | The upload unit inside an App, split by platform (or DLC, or language). **One Depot per platform**, each with its own DepotID |
 | **Project folder** | The parent directory holding every platform's build output for one App, e.g. `D:\SteamBuilds\MyGame`, with `win64\`, `macos\`, `linux\` each bound to a Depot |
-| **Branch / SetLive** | SteamPipe beta branches. `SetLive` picks which branch a build publishes to; **it cannot target `default`** — create branches in the Steamworks backend first |
+| **Branch / SetLive** | SteamPipe beta branches. `SetLive` picks which branch a build publishes to automatically after a successful upload (it cannot target `default`). After uploading you can also set a build live or roll back from the “Backend builds” panel — `public` needs a Web API key, and a released app needs Steam mobile confirmation |
 | **Preview** | Runs the entire build flow without uploading anything. Used to validate config and exclusion rules |
 
 ### Directory layout
@@ -142,6 +142,7 @@ Each Depot card shows four numbers directly: **files on disk / total size / excl
 - **Upload** requires a **second click to confirm**;
 - **Abort** kills the whole process tree (steamcmd included);
 - **Each App has its own build console** — switching Apps switches the log;
+- The **Backend builds** panel lists recent builds and what BuildID each branch points to, with one-click set live / roll back (needs a Web API key; `public` is confirmed in the Steam mobile app);
 - Build history filters by "all / individual App" and is searchable.
 
 ### The editor won't destroy your vdf comments
@@ -243,7 +244,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-file NOTES.md `
 
 ## Known limitations
 
-- **`SetLive` cannot be set to `default`** — a Valve restriction; publishing to the default branch has to be done from the Steamworks backend;
+- **`SetLive` cannot be set to `default`** — a Valve restriction; to publish to the default branch, use the “Backend builds” panel to set a build live on `public` (needs a Web API key, and a released app is confirmed in the Steam mobile app), or do it from the Steamworks backend;
 - **`FileExclusion` does not block empty directories** — empty shells still land in the manifest;
 - **`LocalPath "*"` + `DepotPath "."` adds an extra same-named folder**; if that bothers you, write multiple FileMappings to remap manually;
 - The backend is read-only here: deleting or renaming a Depot must be done on the Steamworks website. Changing a DepotID locally only edits the script — it does not sync back;
