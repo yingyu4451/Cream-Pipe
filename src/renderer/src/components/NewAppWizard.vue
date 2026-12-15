@@ -69,7 +69,8 @@ const knownApps = computed(() => {
       byId.set(id, { appId: id, name: localName, localName, local: true, from: 'local' })
     }
   }
-  return [...byId.values()]
+  // 本地已有的 App 排在最底下；其他保持原有顺序（后台权限内 / 用过的）
+  return [...byId.values()].sort((a, b) => Number(!!a.local) - Number(!!b.local))
 })
 
 const canSubmit = computed(() => {
@@ -127,6 +128,7 @@ const appIdKnown = computed(() => {
 })
 
 function pickKnownApp(a) {
+  if (!a || a.local) return
   wizardAppIdChanged(String(a.appId ?? ''))
   closeAppPick()
   resolveName()
@@ -145,19 +147,32 @@ function closeAppPick() {
   appPick.value = { open: false, active: -1 }
 }
 
+/** 上下键跳到下一个可点击的 App；本地已有的条目禁用且跳过 */
+function nextEnabledAppIndex(from, delta) {
+  const list = filteredKnownApps.value
+  if (!list.length) return -1
+  const start = from < 0 ? (delta > 0 ? -1 : list.length) : from
+  for (let step = 1; step <= list.length; step++) {
+    const idx = ((start + delta * step) % list.length + list.length) % list.length
+    if (!list[idx].local) return idx
+  }
+  return -1
+}
+
 function onAppIdKey(e) {
   const list = filteredKnownApps.value
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     appPick.value.open = true
     const delta = e.key === 'ArrowDown' ? 1 : -1
-    appPick.value.active = list.length ? (appPick.value.active + delta + list.length) % list.length : -1
+    appPick.value.active = nextEnabledAppIndex(appPick.value.active, delta)
     return
   }
   if (e.key === 'Enter') {
-    if (appPick.value.open && appPick.value.active >= 0 && list[appPick.value.active]) {
+    const active = list[appPick.value.active]
+    if (appPick.value.open && appPick.value.active >= 0 && active && !active.local) {
       e.preventDefault()
-      pickKnownApp(list[appPick.value.active])
+      pickKnownApp(active)
       return
     }
     return
@@ -340,8 +355,16 @@ function goExisting() {
                 type="button"
                 role="option"
                 :aria-selected="i === appPick.active"
-                class="w-full px-3 py-1.5 text-left flex items-center gap-2 min-w-0 border-0 bg-transparent cursor-pointer"
-                :class="i === appPick.active ? 'bg-surface-3' : 'hover:bg-surface-3/60'"
+                :disabled="a.local"
+                :title="a.local ? t('本地已有，不能再创建') : undefined"
+                class="w-full px-3 py-1.5 text-left flex items-center gap-2 min-w-0 border-0 bg-transparent"
+                :class="
+                  a.local
+                    ? 'opacity-45 cursor-not-allowed'
+                    : i === appPick.active
+                      ? 'bg-surface-3 cursor-pointer'
+                      : 'hover:bg-surface-3/60 cursor-pointer'
+                "
                 @mousedown.prevent="pickKnownApp(a)"
               >
                 <span class="num text-label text-accent shrink-0">{{ a.appId }}</span>
