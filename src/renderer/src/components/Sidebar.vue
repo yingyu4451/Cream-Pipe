@@ -695,11 +695,21 @@ function onCardClick(app) {
           ref="folderInput"
           v-model="folderName"
           class="flex-1 min-w-0 bg-transparent border-0 outline-none text-body text-ink"
-          :placeholder="t('文件夹名称，回车创建')"
+          :placeholder="t('文件夹名称')"
           @keydown.enter.prevent="confirmCreateFolder"
           @keydown.esc.prevent="cancelCreateFolder"
           @blur="confirmCreateFolder"
         />
+        <button
+          type="button"
+          class="shrink-0 h-6 px-2 rounded-btn border-0 bg-accent/25 text-ink text-micro cursor-pointer hover:bg-accent/40 transition-colors"
+          :title="t('创建')"
+          :aria-label="t('创建')"
+          @mousedown.prevent
+          @click="confirmCreateFolder"
+        >
+          {{ t('创建') }}
+        </button>
       </div>
 
       <TransitionGroup name="app-reorder" tag="div" class="flex flex-col gap-2">

@@ -611,14 +611,15 @@ select:focus {
 }
 
 /* ---------- 徽标 / 标签 ----------
-   Steam app_tag：固定 19px 高、统一上下内边距、平底无边框。 */
+   Steam app_tag：固定 20px 高、文字垂直居中、平底无边框。
+   20px 与 12px 行高在 125% / 150% / 175% 缩放下都能落在整数设备像素上。 */
 .pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 19px;
-  padding: 2px 7px;
+  height: 20px;
+  padding: 0 7px;
   border: 0;
   border-radius: var(--radius-tag);
   background: #384959;
@@ -626,7 +627,7 @@ select:focus {
   font-family: var(--font-sans);
   font-size: var(--text-micro);
   font-weight: 400;
-  line-height: 1;
+  line-height: 12px;
   letter-spacing: 0;
   text-transform: none;
   box-shadow: 1px 1px 0 0 #000;
@@ -672,18 +673,18 @@ select:focus {
    所以不裁切、不省略号；长路径换行显示，行高略松，避免读串行。 */
 .path-link {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
   max-width: 100%;
   min-width: 0;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius-input);
   border: 1px solid rgba(0, 0, 0, 0.45);
   background: rgba(0, 0, 0, 0.22);
   color: #99d4ff;
   font-family: var(--font-mono);
   font-size: var(--text-label);
-  line-height: 1.6;
+  line-height: 20px;
   text-align: left;
   cursor: pointer;
   transition:

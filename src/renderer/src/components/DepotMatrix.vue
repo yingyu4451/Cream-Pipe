@@ -270,8 +270,8 @@ async function openPath(p) {
         <div
           class="mt-3 rounded-card border border-line-soft bg-black/15 px-3.5 divide-y divide-line-soft/60"
         >
-          <div class="flex items-start gap-3 text-label min-w-0 py-2.5">
-            <span class="shrink-0 pt-1 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('内容目录') }}</span>
+          <div class="flex items-center gap-3 text-label min-w-0 py-2.5">
+            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('内容目录') }}</span>
             <PathLink
               v-if="a?.contentRoot"
               :path="a.contentRoot"
@@ -280,10 +280,10 @@ async function openPath(p) {
               single-line
               class="min-w-0 flex-1"
             />
-            <span v-else class="py-1 text-faint">{{ t('未设置') }}</span>
+            <span v-else class="text-faint">{{ t('未设置') }}</span>
           </div>
-          <div class="flex items-start gap-3 text-label min-w-0 py-2.5">
-            <span class="shrink-0 pt-1 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('脚本') }}</span>
+          <div class="flex items-center gap-3 text-label min-w-0 py-2.5">
+            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('脚本') }}</span>
             <PathLink :path="scriptPath" kind="file" single-line class="min-w-0 flex-1" />
           </div>
           <div

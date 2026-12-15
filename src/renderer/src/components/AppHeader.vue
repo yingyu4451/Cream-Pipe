@@ -66,14 +66,14 @@ const dup = computed(() => {
         </div>
 
         <div class="mt-3 flex flex-col gap-1.5 min-w-0">
-          <div class="flex items-start gap-3 min-w-0">
-            <span class="shrink-0 pt-1 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('项目文件夹') }}</span>
-            <PathLink :path="app.contentRoot" kind="folder" class="min-w-0" />
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="shrink-0 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('项目文件夹') }}</span>
+            <PathLink :path="app.contentRoot" kind="folder" single-line class="min-w-0" />
           </div>
 
-          <div class="flex items-start gap-3 min-w-0">
-            <span class="shrink-0 pt-1 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('构建脚本') }}</span>
-            <PathLink :path="app.appPath" kind="file" class="min-w-0" />
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="shrink-0 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('构建脚本') }}</span>
+            <PathLink :path="app.appPath" kind="file" single-line class="min-w-0" />
           </div>
         </div>
       </div>
