@@ -35,7 +35,7 @@ Cream Pipe 是一个面向 Steam 开发者的 Windows 桌面应用：一份 Stea
 ### 项目文件夹
 
 - 新建 App 时默认在 `项目文件夹默认创建位置\<App 名>\<平台>` 生成内容目录；
-- 默认位置可在 **设置 → 项目文件夹默认创建位置** 修改，默认是 `D:\SteamBuilds`；
+- 默认位置留空，由你在 **设置 → 项目文件夹默认创建位置** 选择（例如 `D:\SteamBuilds`）；未设置时新建 App 需要手动选择各平台的内容目录；
 - 在每个 Depot 的「内容目录」里也可以单独指定路径；
 - 路径和脚本都能点开资源管理器定位。
 
@@ -91,8 +91,8 @@ Cream Pipe 是一个面向 Steam 开发者的 Windows 桌面应用：一份 Stea
 
 | 项 | 说明 |
 |---|---|
-| SDK 路径 | 包含 `tools\ContentBuilder` 的目录，例如 `D:\SteamSDK` |
-| 项目文件夹默认创建位置 | 新建 App 时项目文件夹的父目录，默认 `D:\SteamBuilds` |
+| SDK 路径 | 包含 `tools\ContentBuilder` 的目录，例如 `D:\SteamSDK`；首次使用需自行选择 |
+| 项目文件夹默认创建位置 | 新建 App 时项目文件夹的父目录；默认留空，需要你自行选择 |
 | Steam 账号 / 密码 | 用于 steamcmd 登录；账号名不是邮箱，密码可选并加密保存 |
 | Steamworks Web API 密钥 | Publisher 级别，用于读取后台生成版本和上线/回滚；加密保存在本机 |
 | 界面语言 | 中文 / English / 跟随系统 |

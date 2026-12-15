@@ -35,7 +35,7 @@ SteamPipe uploads normally mean `steamcmd` plus a pile of `.vdf` files. Cream Pi
 ### Project folders
 
 - New Apps default to `project-folder-root\<App name>\<platform>`;
-- The default root can be changed in **Settings → Default project folder location**; the default is `D:\SteamBuilds`;
+- The default root is empty until you choose one in **Settings → Default project folder location** (for example `D:\SteamBuilds`); without it, new Apps require choosing each platform's content folder manually;
 - Individual Depots can still point to their own content folder;
 - Paths and scripts can be opened in Explorer with one click.
 
@@ -91,8 +91,8 @@ Drag a **game folder or `.zip` archive** into the window:
 
 | Setting | Description |
 |---|---|
-| SDK path | Folder containing `tools\ContentBuilder`, e.g. `D:\SteamSDK` |
-| Default project folder location | Parent folder for new App project folders; defaults to `D:\SteamBuilds` |
+| SDK path | Folder containing `tools\ContentBuilder`, e.g. `D:\SteamSDK`; choose it on first use |
+| Default project folder location | Parent folder for new App project folders; empty by default until you choose one |
 | Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted |
 | Steamworks Web API key | Publisher-level key used for reading builds and publishing/rolling back; stored encrypted locally |
 | Language | Chinese / English / follow system |

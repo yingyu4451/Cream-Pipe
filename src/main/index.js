@@ -188,6 +188,7 @@ function appMetaOrBackground(key, appId, sender, token) {
  */
 async function viaSteamcmd(appId, settings) {
   const p = getPaths(settings)
+  if (!p.steamcmd) return { ok: false, error: t('还没设置 SDK 路径') }
   const username = String(settings.account || '').trim()
   if (!username) {
     return {
@@ -443,7 +444,9 @@ function clampZoom(value) {
 
 /** 只允许读 ContentBuilder 目录下的文件，防止渲染层拿到任意路径读取能力 */
 function assertInsideContentBuilder(file) {
-  const cb = path.resolve(getPaths(loadSettings()).contentBuilder)
+  const contentBuilder = getPaths(loadSettings()).contentBuilder
+  if (!contentBuilder) throw new Error(t('还没设置 SDK 路径'))
+  const cb = path.resolve(contentBuilder)
   const target = path.resolve(file)
   if (!target.startsWith(cb + path.sep)) {
     throw new Error(t('拒绝访问 ContentBuilder 之外的路径：{path}', { path: target }))
@@ -505,6 +508,7 @@ function autoInstallScripts(settings = loadSettings()) {
  * 返回 null = 可以跑；返回字符串 = 直接回给界面的错误。
  */
 function ensureRunScript(settings, paths, which) {
+  if (!paths.sdkRoot) return t('还没设置 SDK 路径')
   const file = which === 'check' ? paths.checkScript : paths.buildScript
   const label = which === 'check' ? 'check.ps1' : 'build.ps1'
   if (fs.existsSync(file)) return null
@@ -896,6 +900,7 @@ function registerIpc() {
     const wc = e.sender
     const settings = loadSettings()
     const p = getPaths(settings)
+    if (!p.steamcmd) return { ok: false, error: t('还没设置 SDK 路径') }
     if (!fs.existsSync(p.steamcmd)) return { ok: false, error: t('找不到 {path}', { path: p.steamcmd }) }
     const r = ptyconsole.open({
       steamcmd: p.steamcmd,
@@ -960,6 +965,9 @@ function registerIpc() {
   ipcMain.handle('sdk:scriptsState', () => {
     const s = loadSettings()
     const paths = getPaths(s)
+    if (!paths.contentBuilder) {
+      return { ok: true, bundledReady: true, needsUpdate: false, missing: [], stale: [], files: [], dir: '' }
+    }
     try {
       const report = inspectScripts(paths.contentBuilder)
       const names = [...report.missing, ...report.stale]
@@ -1531,6 +1539,7 @@ function registerIpc() {
    */
   ipcMain.handle('run:login', () => {
     const p = getPaths(loadSettings())
+    if (!p.steamcmd) return { ok: false, error: t('还没设置 SDK 路径') }
     if (!fs.existsSync(p.steamcmd)) return { ok: false, error: t('找不到 {path}', { path: p.steamcmd }) }
     try {
       spawn(`start "SteamSDK 登录" "${p.steamcmd}"`, { // i18n-ignore 控制台窗口标题是 start 命令参数

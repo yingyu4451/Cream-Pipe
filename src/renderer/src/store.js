@@ -1149,7 +1149,7 @@ function autoAssign(w) {
     const k = w.picks[p.id]
     if (!k || !k.on) continue
     if (k.autoDepot && idOk) k.depotId = String(Number(w.appId) + 1 + n)
-    if (k.autoRoot) k.contentRoot = `${w.buildsRoot}\\${name}\\${p.suffix}`
+    if (k.autoRoot) k.contentRoot = w.buildsRoot ? `${w.buildsRoot}\\${name}\\${p.suffix}` : ''
     n++
   }
 }
@@ -1497,7 +1497,7 @@ export async function submitWizard() {
       desc: w.desc.trim(),
       // 项目文件夹：各平台构建的父目录。各 Depot 默认取它下面的平台子目录。
       // 用户自己改过某个平台的目录时，那个平台以用户填的为准（下面的 contentRoot）。
-      projectDir: `${String(w.buildsRoot || '').replace(/[\\/]+$/, '')}\\${w.name.trim()}`,
+      projectDir: w.buildsRoot ? `${String(w.buildsRoot).replace(/[\\/]+$/, '')}\\${w.name.trim()}` : '',
       depots: picked.map((p) => ({
         depotId: p.depotId.trim(),
         platform: p.id,

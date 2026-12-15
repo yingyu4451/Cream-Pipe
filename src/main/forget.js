@@ -65,9 +65,9 @@ export function describeLogin(settings) {
   const s = settings || loadSettings()
   const p = getPaths(s)
   const sc = readSteamLogin(s)
-  const configPath = path.join(p.builderDir, 'config', 'config.vdf')
-  const userdataDir = path.join(p.builderDir, 'userdata')
-  const logPath = path.join(p.builderDir, 'logs', 'console_log.txt')
+  const configPath = p.builderDir ? path.join(p.builderDir, 'config', 'config.vdf') : ''
+  const userdataDir = p.builderDir ? path.join(p.builderDir, 'userdata') : ''
+  const logPath = p.builderDir ? path.join(p.builderDir, 'logs', 'console_log.txt') : ''
   const credPath = credentialsPath()
 
   let users = []
@@ -145,7 +145,7 @@ export function forgetLogin(settings) {
 
   // ---- 1) steamcmd：令牌 + 账号名 ----
   const configPath = pick('token').where
-  if (fs.existsSync(configPath)) {
+  if (configPath && fs.existsSync(configPath)) {
     try {
       const orig = fs.readFileSync(configPath, 'utf8')
       let next = dropBlock(orig, 'ConnectCache').text
@@ -162,7 +162,7 @@ export function forgetLogin(settings) {
 
   // ---- 2) steamcmd：用户档案 ----
   const ud = pick('profile').where
-  if (fs.existsSync(ud)) {
+  if (ud && fs.existsSync(ud)) {
     try {
       for (const n of fs.readdirSync(ud)) {
         if (n === 'anonymous') continue
@@ -190,7 +190,7 @@ export function forgetLogin(settings) {
   // ---- 4) 日志里的账号名（只把名字换成 ***，不动日志本身）----
   // steamcmd 开着的时候会一直占着这个文件，重写会 EBUSY —— 所以重试几次再放弃。
   const logPath = pick('log').where
-  if (fs.existsSync(logPath)) {
+  if (logPath && fs.existsSync(logPath)) {
     let done = false
     let lastErr = null
     for (let attempt = 0; attempt < 4 && !done; attempt++) {

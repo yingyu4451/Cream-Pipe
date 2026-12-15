@@ -647,7 +647,9 @@ export async function applyDrop(spec, settings) {
 
 /** 解压出来的探测目录用完就删 */
 export function cleanupProbe(settings) {
-  const root = path.join(settings?.buildsRoot || 'D:\\SteamBuilds', '.drop-probe')
+  const buildsRoot = String(settings?.buildsRoot || '').trim()
+  if (!buildsRoot) return { ok: true, removed: '', skipped: true }
+  const root = path.join(buildsRoot, '.drop-probe')
   try {
     if (fs.existsSync(root)) fs.rmSync(root, { recursive: true, force: true })
     return { ok: true, removed: root }

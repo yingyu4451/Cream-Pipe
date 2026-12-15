@@ -4,13 +4,15 @@ import { app, safeStorage } from 'electron'
 import { t } from './i18n.js'
 
 const DEFAULTS = {
-  sdkRoot: 'D:\\SteamSDK',
+  // 默认留空：由首次运行引导或设置页选择 SDK 路径，不替用户假设安装位置。
+  sdkRoot: '',
   // 这是 Steam 的「账号名」，不是登录邮箱。steamcmd 自己的
   // builder\config\config.vdf 里 Accounts 段的键就是它。
   // 留空 —— 首次运行时从 config.vdf 里自动认，认不到就让用户在设置里填。
   account: '',
-  // 新建 App 时默认把内容目录放在这里：<buildsRoot>\<App 名>\<平台>
-  buildsRoot: 'D:\\SteamBuilds',
+  // 新建 App 时默认把内容目录放在这里：<buildsRoot>\<App 名>\<平台>。
+  // 默认留空，由用户在设置页选择；留空时新建 App 需要手动选每个平台的内容目录。
+  buildsRoot: '',
   rememberPassword: false,
   // appId -> 该 App 用过的分支名列表（Steam 后台的分支信息不在本地，这里只是历史记录）
   branches: {},

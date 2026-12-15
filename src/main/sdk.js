@@ -30,7 +30,19 @@ import { t } from './i18n.js'
  * ------------------------------------------------------------------ */
 
 export function getPaths(settings) {
-  const sdkRoot = settings.sdkRoot
+  const sdkRoot = String(settings?.sdkRoot || '').trim()
+  if (!sdkRoot) {
+    return {
+      sdkRoot: '',
+      contentBuilder: '',
+      scriptsDir: '',
+      builderDir: '',
+      outputDir: '',
+      steamcmd: '',
+      checkScript: '',
+      buildScript: ''
+    }
+  }
   const cb = path.join(sdkRoot, 'tools', 'ContentBuilder')
   return {
     sdkRoot,
@@ -52,8 +64,9 @@ export function getPaths(settings) {
  */
 export function readSteamLogin(settings) {
   const p = getPaths(settings || {})
-  const configPath = path.join(p.builderDir, 'config', 'config.vdf')
+  const configPath = p.builderDir ? path.join(p.builderDir, 'config', 'config.vdf') : ''
   const out = { cached: false, account: '', steamId: '', configPath, exists: false }
+  if (!configPath) return out
   let text = ''
   try {
     text = fs.readFileSync(configPath, 'utf8')
@@ -87,6 +100,7 @@ export function readSteamLogin(settings) {
  */
 export function readSteamAccounts(settings) {
   const p = getPaths(settings || {})
+  if (!p.builderDir) return []
   const configPath = path.join(p.builderDir, 'config', 'config.vdf')
   let text = ''
   try {
@@ -342,6 +356,7 @@ function depotPlatformFromName(name) {
 /** 定位 App 目录里的 app_*.vdf（不含 preview），只找文件，不解析内容 */
 function locateAppFile(appDirName, settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) return { error: t('还没设置 SDK 路径') }
   const dir = path.join(p.scriptsDir, appDirName)
 
   let appFile = null
@@ -654,6 +669,9 @@ function collectProblems({ appId, contentRoot, depots, appText }) {
 /** 扫描 scripts 目录下所有 App */
 export function scanApps(settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) {
+    return { apps: [], errors: [], duplicates: [], orphans: [] }
+  }
   if (!fs.existsSync(p.scriptsDir)) {
     return { apps: [], error: t('scripts 目录不存在：{path}', { path: p.scriptsDir }) }
   }
@@ -694,6 +712,7 @@ export function scanApps(settings) {
  */
 export function scanOrphans(settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) return []
   let entries = []
   try {
     entries = fs.readdirSync(p.scriptsDir, { withFileTypes: true })
@@ -733,6 +752,7 @@ export function scanOrphans(settings) {
 /** 把 scripts 根目录下的游离 vdf 收进一个正经的 App 文件夹 */
 export function adoptOrphans(spec, settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) return { ok: false, error: t('还没设置 SDK 路径') }
   const check = validateAppName(spec?.name)
   if (!check.ok) return { ok: false, error: check.error }
   const name = check.name
@@ -892,7 +912,9 @@ function depotMapLineRe(id, file) {
 
 /** scripts 目录下的路径安全检查 */
 function safeInScripts(file, settings) {
-  const root = path.resolve(getPaths(settings).scriptsDir)
+  const scriptsDir = getPaths(settings).scriptsDir
+  if (!scriptsDir) throw new Error(t('还没设置 SDK 路径'))
+  const root = path.resolve(scriptsDir)
   const target = path.resolve(file)
   if (!target.startsWith(root + path.sep)) throw new Error(t('拒绝访问 scripts 之外的路径：{path}', { path: target }))
   return target
@@ -975,7 +997,8 @@ export function suggestDepotId(appId) {
   return Number.isFinite(n) && n > 0 ? String(n + 1) : ''}
 
 export function defaultContentRoot(name, platform, settings) {
-  const base = settings?.buildsRoot || 'D:\\SteamBuilds'
+  const base = String(settings?.buildsRoot || '').trim()
+  if (!base) return ''
   return path.join(base, name, platformById(platform).suffix)
 }
 
@@ -987,7 +1010,8 @@ export function defaultContentRoot(name, platform, settings) {
  * 这就是 Steam 的原生玩法：一个 App 挂多个平台 Depot，一次 run_app_build 全传。
  */
 export function defaultProjectDir(name, settings) {
-  const base = settings?.buildsRoot || 'D:\\SteamBuilds'
+  const base = String(settings?.buildsRoot || '').trim()
+  if (!base) return ''
   return path.join(base, name)
 }
 
@@ -1150,7 +1174,8 @@ export function addDepot(appDirName, spec, settings) {
   const full = safeInScripts(path.join(app.dir, file), settings)
   if (fs.existsSync(full)) return { ok: false, error: t('文件已存在：{file}', { file }) }
 
-  const contentRoot = spec.contentRoot || defaultContentRoot(appDirName, platform, settings)
+  const contentRoot = String(spec.contentRoot || '').trim() || defaultContentRoot(appDirName, platform, settings)
+  if (!contentRoot) return { ok: false, error: t('内容目录不能为空') }
   fs.writeFileSync(
     full,
     renderDepotVdf({
@@ -1251,6 +1276,7 @@ export function validateAppName(name) {
 /** 给 App 改名：scripts 下的文件夹跟着一起改。 */
 export function renameApp(appDirName, newName, settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) return { ok: false, error: t('还没设置 SDK 路径') }
   const oldDir = path.join(p.scriptsDir, appDirName)
   if (!fs.existsSync(oldDir)) return { ok: false, error: t('找不到 {name}', { name: appDirName }) }
 
@@ -1280,6 +1306,7 @@ export function renameApp(appDirName, newName, settings) {
 /** 新建一个 App（向导背后就是它） */
 export function createApp(spec, settings) {
   const p = getPaths(settings)
+  if (!p.scriptsDir) return { ok: false, error: t('还没设置 SDK 路径') }
 
   const nameCheck = validateAppName(spec.name)
   if (!nameCheck.ok) return { ok: false, error: nameCheck.error }
@@ -1292,9 +1319,9 @@ export function createApp(spec, settings) {
   if (fs.existsSync(dir)) return { ok: false, error: t('已经存在同名的 App：{name}', { name }) }
 
   const specs = Array.isArray(spec.depots) && spec.depots.length ? spec.depots : [{ platform: 'win64' }]
-  // 项目文件夹：各平台构建的父目录。默认 D:\SteamBuilds\<App名>，
-  // 各 depot 默认取它下面的平台子目录（\win64、\macos …）。
-  const projectDir =
+  // 项目文件夹：各平台构建的父目录。用户没设置默认项目根目录时留空，
+  // 此时每个 Depot 必须带明确的内容目录，项目文件夹取第一个内容目录的父目录。
+  let projectDir =
     String(spec.projectDir ?? spec.contentRoot ?? '').trim() || defaultProjectDir(name, settings)
   const depots = []
   for (const d of specs) {
@@ -1305,14 +1332,23 @@ export function createApp(spec, settings) {
     if (depots.some((x) => x.platform === platform)) {
       return { ok: false, error: t('同一个 App 里 {platform} 只能有一个 Depot', { platform: platformById(platform).label }) }
     }
+    const contentRoot =
+      String(d.contentRoot ?? '').trim() ||
+      (projectDir ? path.join(projectDir, platformById(platform).suffix) : '')
+    if (!contentRoot) {
+      return {
+        ok: false,
+        error: t('{platform} 的内容目录不能为空', { platform: platformById(platform).label })
+      }
+    }
     depots.push({
       id: depotId,
       platform,
       file: `depot_${depotId}_${platformById(platform).suffix}.vdf`,
-      contentRoot:
-        String(d.contentRoot ?? '').trim() || path.join(projectDir, platformById(platform).suffix)
+      contentRoot
     })
   }
+  if (!projectDir && depots.length) projectDir = path.dirname(depots[0].contentRoot)
 
   try {
     fs.mkdirSync(dir, { recursive: true })

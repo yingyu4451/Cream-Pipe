@@ -49,6 +49,7 @@ let serveRoot = ''
 
 export function localPaths(settings) {
   const p = getPaths(settings)
+  if (!p.sdkRoot) return { dir: '', exe: '', htdocs: '', conf: '' }
   const dir = path.join(p.sdkRoot, 'tools', 'ContentServer')
   return {
     dir,
