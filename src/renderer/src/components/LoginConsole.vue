@@ -53,7 +53,7 @@ async function start() {
   if (!r?.ok) {
     status.value = 'exited'
     text.value =
-      t('[无法启动内置控制台]') + ' ' + (r?.error || t('未知错误')) + '\n\n' + t('可以退回设置页用「打开登录窗口」的外置窗口登录。') + '\n'
+      t('[无法启动内置控制台]') + ' ' + (r?.error || t('未知错误')) + '\n\n' + t('可以退回设置页点「打开 steamcmd」登录。') + '\n'
     toast(r?.error || t('内置控制台启动失败'), 'bad')
     return
   }

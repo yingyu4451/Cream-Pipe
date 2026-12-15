@@ -117,7 +117,6 @@ export default {
   '会被上传的可疑文件': 'Suspicious files that will be uploaded',
   '这些应该加进 FileExclusion': 'These should be added to FileExclusion',
   '被 FileExclusion 挡下的文件': 'Files excluded by FileExclusion',
-  '只不上传，本地都还在': 'Not uploaded, still on disk',
   '… 还有 {n} 个': '... and {n} more',
   '没有文件被排除。': 'No files excluded.',
   '点击右上角「新建 Depot」': 'Click “New depot” in the top right',

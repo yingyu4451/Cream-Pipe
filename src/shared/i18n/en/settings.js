@@ -73,7 +73,7 @@ export default {
   '登录没成功，也没认出具体原因': 'Sign-in failed and the reason could not be identified',
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Open a system command prompt and sign in with steamcmd yourself (use this if the built-in window will not open)',
-  '外置窗口': 'External window',
+  '打开 steamcmd': 'Open steamcmd',
   '忘记账号': 'Forget account',
   '正在登录…': 'Signing in...',
   '登录 Steam': 'Sign in to Steam',
@@ -178,8 +178,8 @@ export default {
   '内置控制台启动失败': 'Failed to start the built-in console',
   '[无法启动内置控制台]': '[Built-in console failed to start]',
   '未知错误': 'Unknown error',
-  '可以退回设置页用「打开登录窗口」的外置窗口登录。':
-    'You can go back to Settings and sign in with the external window instead.',
+  '可以退回设置页点「打开 steamcmd」登录。':
+    'You can go back to Settings and click “Open steamcmd” to sign in.',
   '[steamcmd 已退出，退出码 {code}]': '[steamcmd exited with code {code}]',
   '控制台已经结束了': 'The console has already exited',
 

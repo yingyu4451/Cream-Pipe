@@ -688,9 +688,9 @@ function onCardClick(app) {
       <!-- 新建文件夹：内联输入 -->
       <div
         v-if="creatingFolder"
-        class="mb-1.5 flex items-center gap-1.5 h-8 px-2 rounded-card border border-accent/60 bg-accent/10"
+        class="mb-2 flex items-center gap-1.5 h-9 px-2.5 rounded-card border-[1.5px] border-accent/60 bg-accent/10"
       >
-        <FolderClosed :size="13" class="shrink-0 text-accent" :stroke-width="1.9" />
+        <FolderClosed :size="14" class="shrink-0 text-accent" :stroke-width="1.9" />
         <input
           ref="folderInput"
           v-model="folderName"

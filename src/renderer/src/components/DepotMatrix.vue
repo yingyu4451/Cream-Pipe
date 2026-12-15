@@ -358,7 +358,6 @@ async function openPath(p) {
       />
           <span class="text-label font-normal text-amber">{{ t('被 FileExclusion 挡下的文件') }}</span>
           <span class="num text-label text-faint">{{ a?.excludedCount || 0 }}</span>
-          <span class="ml-auto text-micro text-faint">{{ t('只不上传，本地都还在') }}</span>
         </button>
         <div class="collapsible" :class="{ 'is-open': showExcluded }">
           <div>

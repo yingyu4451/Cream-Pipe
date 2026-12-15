@@ -288,55 +288,52 @@ function goExisting() {
         <!-- AppID -->
         <div class="flex flex-col gap-1.5">
           <span class="text-label text-muted">AppID</span>
-          <div class="relative">
-            <div
-              class="flex items-center gap-1.5 h-9 px-1 rounded-input bg-surface border transition-colors"
-              :class="w.appId && !appIdOk ? 'border-danger/55' : 'border-line'"
-            >
-              <input
-                ref="appIdRef"
-                :value="w.appId"
-                :placeholder="t('例如 1234560；输入可搜索已知 App')"
-                role="combobox"
-                aria-autocomplete="list"
-                :aria-expanded="appPick.open"
-                aria-controls="app-pick-list"
-                class="flex-1 min-w-0 h-full pl-2.5 rounded-input bg-transparent border-0 text-body num outline-none placeholder:text-faint"
-                @input="onAppIdInput($event.target.value)"
-                @focus="onAppIdFocus"
-                @blur="onAppIdBlur"
-                @keydown="onAppIdKey"
-                @keyup.enter="doLookup"
-              />
-              <!-- 游戏名直接显示在输入框里（只显示不可编辑），不再单占一行 -->
-              <span
-                v-if="resolvedName"
-                class="max-w-[52%] shrink-0 truncate text-label text-faint pointer-events-none select-none"
-                :title="resolvedName"
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <div
+                class="flex items-center gap-1 h-9 pl-3 pr-1 rounded-input bg-surface border transition-colors focus-within:border-accent/45"
+                :class="w.appId && !appIdOk ? 'border-danger/55' : 'border-line'"
               >
-                {{ resolvedName }}
-              </span>
-              <button
-                class="btn btn-sm px-2 h-7 shrink-0"
-                :title="t('展开已知 App 列表')"
-                @mousedown.prevent
-                @click="onAppIdFocus()"
-              >
-                <ChevronDown :size="14" :stroke-width="2" />
-              </button>
-              <button class="btn btn-sm px-2.5 h-7 shrink-0" @click="openPartner">
-                <ExternalLink :size="13" :stroke-width="2" class="mr-1" />
-                {{ t('后台') }}
-              </button>
-            </div>
+                <input
+                  ref="appIdRef"
+                  :value="w.appId"
+                  :placeholder="t('例如 1234560；输入可搜索已知 App')"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  :aria-expanded="appPick.open"
+                  aria-controls="app-pick-list"
+                  class="flex-1 min-w-0 h-full bg-transparent border-0 text-body num outline-none placeholder:text-faint"
+                  @input="onAppIdInput($event.target.value)"
+                  @focus="onAppIdFocus"
+                  @blur="onAppIdBlur"
+                  @keydown="onAppIdKey"
+                  @keyup.enter="doLookup"
+                />
+                <!-- 游戏名直接显示在输入框里（只显示不可编辑），不再单占一行 -->
+                <span
+                  v-if="resolvedName"
+                  class="max-w-[48%] shrink-0 truncate text-label text-faint pointer-events-none select-none"
+                  :title="resolvedName"
+                >
+                  {{ resolvedName }}
+                </span>
+                <button
+                  class="w-7 h-7 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer shrink-0"
+                  :title="t('展开已知 App 列表')"
+                  @mousedown.prevent
+                  @click="onAppIdFocus()"
+                >
+                  <ChevronDown :size="14" :stroke-width="2" />
+                </button>
+              </div>
 
-            <div
-              v-if="appPick.open"
-              id="app-pick-list"
-              role="listbox"
-              :aria-label="t('已知 App')"
-              class="absolute left-0 right-0 top-full mt-1 z-30 max-h-60 overflow-y-auto scroll-thin rounded-card border border-line bg-surface-2 py-1 shadow-modal"
-            >
+              <div
+                v-if="appPick.open"
+                id="app-pick-list"
+                role="listbox"
+                :aria-label="t('已知 App')"
+                class="absolute left-0 right-0 top-full mt-1 z-30 max-h-60 overflow-y-auto scroll-thin rounded-card border border-line bg-surface-2 py-1 shadow-modal"
+              >
               <div v-if="!filteredKnownApps.length" class="px-3 py-2 text-label text-faint">
                 {{ t('没有匹配的 App —— 可以继续手填 AppID') }}
               </div>
@@ -364,7 +361,12 @@ function goExisting() {
               <div class="px-3 py-1.5 mt-1 border-t border-line-soft text-micro text-faint">
                 {{ knownStatus }} · {{ t('↑↓ 选择，Enter 填入') }}
               </div>
+              </div>
             </div>
+            <button class="btn no-drag shrink-0" style="height: 36px" @click="openPartner">
+              <ExternalLink :size="13" :stroke-width="2" class="mr-1" />
+              {{ t('后台') }}
+            </button>
           </div>
 
           <span v-if="appIdOk && !appIdKnown" class="text-micro text-amber">
@@ -444,7 +446,7 @@ function goExisting() {
 
           <div class="rounded-card border border-line overflow-hidden">
             <div
-              class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-7 bg-white/22 text-micro text-faint tracking-wider uppercase"
+              class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-7 bg-white/22 text-micro text-ink tracking-wider uppercase"
             >
               <span />
               <span />
