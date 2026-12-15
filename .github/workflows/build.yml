@@ -47,7 +47,8 @@ jobs:
               release/*.AppImage
               release/*.deb
               release/latest-linux.yml
-          - os: macos-latest
+          # macOS arm64 托管 runner 经常排队；Intel runner 稳定，可同时打包 x64 + arm64
+          - os: macos-15-intel
             platform: mac
             name: macOS dmg + zip（x64 + arm64）
             artifact: Cream-Pipe-macos
