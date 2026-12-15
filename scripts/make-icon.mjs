@@ -290,7 +290,7 @@ const CP_DARK = [0xcf, 0xa5, 0x6c]
 const CP_SHADE = [0xad, 0x7c, 0x47]
 const CP_STEAM = [0xfb, 0xef, 0xd9]
 
-function render(size) {
+function renderLetterC(size) {
   const SS = size <= 32 ? 8 : 4
   const px = Buffer.alloc(size * size * 4)
   const scale = BASE / size
@@ -395,6 +395,167 @@ function render(size) {
                 mix(c[2], CP_STEAM[2], s.a)
               ]
             }
+          }
+          rr += c[0]
+          gg += c[1]
+          bb += c[2]
+        }
+      }
+      const i = (y * size + x) * 4
+      if (inside > 0) {
+        px[i] = byte(rr / inside)
+        px[i + 1] = byte(gg / inside)
+        px[i + 2] = byte(bb / inside)
+        px[i + 3] = byte((inside / (SS * SS)) * 255)
+      }
+    }
+  }
+  return px
+}
+
+/* ---------------- Cream Pipe 物品化图标 ----------------
+   深蓝圆角底上放一根奶油色弯管（物品）：
+   竖管从底部升起、在顶部弯向右侧，带法兰环，右端是深色开口，口上升起三颗蒸汽。
+   不是字母 C，而是一根「管子」。 */
+
+function render(size) {
+  const SS = size <= 32 ? 8 : 4
+  const px = Buffer.alloc(size * size * 4)
+  const scale = BASE / size
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+  const segDist = (x, y, ax, ay, bx, by) => {
+    const dx = bx - ax
+    const dy = by - ay
+    const l2 = dx * dx + dy * dy
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2)
+    return Math.hypot(x - (ax + dx * t), y - (ay + dy * t))
+  }
+  const inRR = (x, y, cx, cy, hw, hh, r) => {
+    const dx = Math.max(Math.abs(x - cx) - (hw - r), 0)
+    const dy = Math.max(Math.abs(y - cy) - (hh - r), 0)
+    return dx * dx + dy * dy <= r * r
+  }
+  const inEllipse = (x, y, cx, cy, rx, ry) =>
+    ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+
+  // 弯管中心线：竖管 (96,150)-(96,200) → 圆心 (140,150)、半径 44 的四分之一弯 → 横管 (140,106)-(184,106)
+  const tubeDist = (x, y) => {
+    let d = Math.min(
+      segDist(x, y, 96, 150, 96, 200) - 30,
+      segDist(x, y, 140, 106, 184, 106) - 30
+    )
+    const dx = x - 140
+    const dy = y - 150
+    const ang = Math.atan2(dy, dx)
+    if (ang <= -Math.PI / 2 && ang >= -Math.PI) {
+      d = Math.min(d, Math.abs(Math.hypot(dx, dy) - 44) - 30)
+    }
+    return d
+  }
+  const inBaseFlange = (x, y) => inRR(x, y, 96, 200, 42, 9, 6)
+  const inEndFlange = (x, y) => inRR(x, y, 176, 106, 8, 38, 6)
+
+  // 右端口上升起的三颗奶油色蒸汽
+  const steam = [
+    { x: 203, y: 64, r: 12, a: 1 },
+    { x: 217, y: 43, r: 8, a: 0.84 },
+    { x: 227, y: 25, r: 5, a: 0.62 }
+  ]
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let rr = 0
+      let gg = 0
+      let bb = 0
+      let inside = 0
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const qx = (x + (sx + 0.5) / SS) * scale
+          const qy = (y + (sy + 0.5) / SS) * scale
+          const bgCover = roundRectCoverage(qx, qy, BASE, 54)
+          if (bgCover < 0.5) continue
+          inside++
+
+          let t = clamp(qy / (BASE - 1))
+          let c = [
+            mix(CP_BG_TOP[0], CP_BG_BOT[0], t),
+            mix(CP_BG_TOP[1], CP_BG_BOT[1], t),
+            mix(CP_BG_TOP[2], CP_BG_BOT[2], t)
+          ]
+          const gl = clamp(1 - Math.hypot(qx - 188, qy - 32) / 190) ** 2
+          c = [
+            mix(c[0], CP_RIM[0], gl * 0.16),
+            mix(c[1], CP_RIM[1], gl * 0.16),
+            mix(c[2], CP_RIM[2], gl * 0.16)
+          ]
+          if (bgCover < 0.985) {
+            c = [
+              mix(c[0], CP_RIM[0], 0.26),
+              mix(c[1], CP_RIM[1], 0.26),
+              mix(c[2], CP_RIM[2], 0.26)
+            ]
+          }
+
+          // 管子的柔和投影
+          if (
+            tubeDist(qx, qy - 4) <= 0 ||
+            inBaseFlange(qx, qy - 4) ||
+            inEndFlange(qx, qy - 4)
+          ) {
+            c = [mix(c[0], 0, 0.3), mix(c[1], 0, 0.3), mix(c[2], 0, 0.3)]
+          }
+
+          const grad = clamp(((qx - 40) + (qy - 50)) / 330)
+          const cream = [
+            mix(CP_LIGHT[0], CP_DARK[0], grad),
+            mix(CP_LIGHT[1], CP_DARK[1], grad),
+            mix(CP_LIGHT[2], CP_DARK[2], grad)
+          ]
+          const blend = (col, a) => {
+            c = [mix(c[0], col[0], a), mix(c[1], col[1], a), mix(c[2], col[2], a)]
+          }
+
+          if (tubeDist(qx, qy) <= 0) {
+            blend(cream, 1)
+            // 管身反光：竖管左侧、横管上侧、弯头外弧
+            if (
+              segDist(qx, qy, 79, 160, 79, 194) <= 4 ||
+              segDist(qx, qy, 144, 89, 164, 89) <= 4
+            ) {
+              blend([255, 249, 236], 0.42)
+            }
+            const dx = qx - 140
+            const dy = qy - 150
+            const ang = Math.atan2(dy, dx)
+            if (
+              ang <= -Math.PI / 2 &&
+              ang >= -Math.PI &&
+              Math.abs(Math.hypot(dx, dy) - 56) <= 3.5
+            ) {
+              blend([255, 249, 236], 0.38)
+            }
+          }
+
+          // 两端法兰环
+          if (inBaseFlange(qx, qy)) {
+            blend([235, 205, 154], 0.95)
+            blend([255, 246, 226], clamp((200 - qy) / 18) * 0.25)
+          }
+          if (inEndFlange(qx, qy)) {
+            blend([226, 194, 142], 0.95)
+            blend([255, 246, 226], clamp((106 - qy + 38) / 76) * 0.2)
+          }
+
+          // 右端管口：奶油色外圈 + 深色内腔
+          if (inEllipse(qx, qy, 196, 106, 18, 31)) {
+            blend([216, 182, 128], 1)
+          }
+          if (inEllipse(qx, qy, 197, 106, 10, 22)) {
+            blend([15, 28, 40], 1)
+          }
+
+          for (const s of steam) {
+            if (Math.hypot(qx - s.x, qy - s.y) <= s.r) blend(CP_STEAM, s.a)
           }
           rr += c[0]
           gg += c[1]

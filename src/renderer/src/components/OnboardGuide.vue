@@ -354,15 +354,22 @@ function skip() {
               <rect width="256" height="256" rx="54" fill="url(#ob-bg)" />
               <rect x="3" y="3" width="250" height="250" rx="51" fill="none" stroke="#f4e4c6" stroke-opacity=".3" />
               <path
-                d="M 155.83 106.57 A 52 52 0 1 0 155.83 173.43"
+                d="M 96 200 L 96 150 A 44 44 0 0 1 140 106 L 184 106"
                 fill="none"
                 stroke="url(#ob-cream)"
-                stroke-width="32"
+                stroke-width="60"
                 stroke-linecap="round"
               />
-              <circle cx="187" cy="83" r="13" fill="#fbefd9" />
-              <circle cx="207" cy="58" r="9" fill="#fbefd9" opacity="0.85" />
-              <circle cx="222" cy="35" r="6" fill="#fbefd9" opacity="0.62" />
+              <path d="M 79 160 L 79 194" stroke="#fff9ec" stroke-width="8" stroke-linecap="round" opacity="0.42" />
+              <path d="M 144 89 L 164 89" stroke="#fff9ec" stroke-width="8" stroke-linecap="round" opacity="0.42" />
+              <path d="M 84 150 A 56 56 0 0 1 140 94" fill="none" stroke="#fff9ec" stroke-width="7" stroke-linecap="round" opacity="0.38" />
+              <rect x="54" y="191" width="84" height="18" rx="6" fill="#e5c58f" />
+              <rect x="168" y="68" width="16" height="76" rx="6" fill="#dfbd87" />
+              <ellipse cx="196" cy="106" rx="18" ry="31" fill="#d8b680" />
+              <ellipse cx="197" cy="106" rx="10" ry="22" fill="#0f1c28" />
+              <circle cx="203" cy="64" r="12" fill="#fbefd9" />
+              <circle cx="217" cy="43" r="8" fill="#fbefd9" opacity="0.84" />
+              <circle cx="227" cy="25" r="5" fill="#fbefd9" opacity="0.62" />
             </svg>
             <div>
               <h2 class="text-title font-semibold m-0">Cream Pipe</h2>
