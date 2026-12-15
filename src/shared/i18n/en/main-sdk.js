@@ -18,7 +18,6 @@ export default {
     'Depot {id} uploads {root}, which is outside the project folder {base}',
   'app vdf 花括号不配对：{open} 个 { / {close} 个 }':
     'app vdf has unbalanced braces: {open} opening / {close} closing',
-  '没有列出任何 Depot': 'No Depots listed',
   'Depot {id} 引用的脚本不存在：{file}': 'Script referenced by Depot {id} is missing: {file}',
   'DepotID 不一致：app 写 {app}，{file} 写 {depot}':
     'DepotID mismatch: app vdf says {app}, {file} says {depot}',

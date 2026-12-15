@@ -13,7 +13,8 @@ import {
   Pencil,
   Trash2,
   Palette,
-  GripVertical
+  GripVertical,
+  Check
 } from '@lucide/vue'
 import {
   state,
@@ -702,13 +703,13 @@ function onCardClick(app) {
         />
         <button
           type="button"
-          class="shrink-0 h-6 px-2 rounded-btn border-0 bg-accent/25 text-ink text-micro cursor-pointer hover:bg-accent/40 transition-colors"
+          class="shrink-0 w-6 h-6 grid place-items-center rounded-btn border-0 bg-accent/25 text-ink cursor-pointer hover:bg-accent/40 transition-colors"
           :title="t('创建')"
           :aria-label="t('创建')"
           @mousedown.prevent
           @click="confirmCreateFolder"
         >
-          {{ t('创建') }}
+          <Check :size="14" :stroke-width="2.2" />
         </button>
       </div>
 

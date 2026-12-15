@@ -630,8 +630,6 @@ function collectProblems({ appId, contentRoot, depots, appText }) {
     problems.push(problem('app vdf 花括号不配对：{open} 个 { / {close} 个 }', { open, close }))
   }
 
-  if (depots.length === 0) problems.push(problem('没有列出任何 Depot'))
-
   for (const d of depots) {
     if (d.missing) {
       problems.push(problem('Depot {id} 引用的脚本不存在：{file}', { id: d.id, file: d.file }))
