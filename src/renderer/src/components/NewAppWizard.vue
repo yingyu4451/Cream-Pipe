@@ -291,7 +291,7 @@ function goExisting() {
           <div class="flex items-center gap-2">
             <div class="relative flex-1 min-w-0">
               <div
-                class="flex items-center gap-1 h-9 pl-3 pr-1 rounded-input bg-surface border transition-colors focus-within:border-accent/45"
+                class="flex items-center gap-1 h-9 pr-1 rounded-input bg-surface border transition-colors focus-within:border-accent/45"
                 :class="w.appId && !appIdOk ? 'border-danger/55' : 'border-line'"
               >
                 <input
@@ -302,7 +302,7 @@ function goExisting() {
                   aria-autocomplete="list"
                   :aria-expanded="appPick.open"
                   aria-controls="app-pick-list"
-                  class="flex-1 min-w-0 h-full bg-transparent border-0 text-body num outline-none placeholder:text-faint"
+                  class="input-embedded flex-1 min-w-0 h-full pl-3 text-body num outline-none placeholder:text-faint"
                   @input="onAppIdInput($event.target.value)"
                   @focus="onAppIdFocus"
                   @blur="onAppIdBlur"
@@ -311,13 +311,13 @@ function goExisting() {
                 />
                 <button
                   type="button"
-                  class="h-7 min-w-7 max-w-[48%] px-1.5 shrink-0 flex items-center justify-end gap-0.5 rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer"
+                  class="h-7 min-w-7 px-1.5 shrink-0 flex items-center justify-end gap-1 rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer"
                   :title="t('展开已知 App 列表')"
                   @mousedown.prevent
                   @click="onAppIdFocus()"
                 >
                   <!-- 游戏名和下拉箭头是同一个点击区域，输入框始终占满剩余宽度 -->
-                  <span v-if="resolvedName" class="min-w-0 truncate text-label" :title="resolvedName">
+                  <span v-if="resolvedName" class="whitespace-nowrap text-label" :title="resolvedName">
                     {{ resolvedName }}
                   </span>
                   <ChevronDown :size="14" :stroke-width="2" class="shrink-0" />

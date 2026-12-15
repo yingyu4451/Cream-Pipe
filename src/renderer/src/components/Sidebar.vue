@@ -695,7 +695,7 @@ function onCardClick(app) {
         <input
           ref="folderInput"
           v-model="folderName"
-          class="flex-1 min-w-0 h-7 bg-transparent border-0 outline-none text-body text-ink"
+          class="input-embedded flex-1 min-w-0 h-7 outline-none text-body text-ink"
           :placeholder="t('文件夹名称')"
           @keydown.enter.prevent="confirmCreateFolder"
           @keydown.esc.prevent="cancelCreateFolder"
@@ -767,7 +767,7 @@ function onCardClick(app) {
                 v-if="editingFolder === row.folder.id"
                 v-model="editName"
                 data-edit-folder="1"
-                class="flex-1 min-w-0 bg-transparent border-0 outline-none text-body text-ink"
+                class="input-embedded flex-1 min-w-0 outline-none text-body text-ink"
                 @click.stop
                 @keydown.enter.prevent="confirmRenameFolder"
                 @keydown.esc.prevent="cancelRenameFolder"

@@ -1243,6 +1243,16 @@ select:focus {
   border-color: rgba(103, 193, 245, 0.7);
 }
 
+/* 嵌在组合输入框（AppID、文件夹内联编辑）里的裸输入框：只保留输入功能，不画自己的边框和底色 */
+input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+
 /* 浮层：商店下拉/弹层 = #171a21 底 + 黑边 + 深投影 */
 .bar-pop {
   background: #171d25;
