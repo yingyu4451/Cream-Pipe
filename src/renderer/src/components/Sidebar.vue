@@ -6,7 +6,6 @@ import {
   Settings,
   RefreshCw,
   Plus,
-  BookOpen,
   FolderPlus,
   FolderClosed,
   FolderOpen,
@@ -51,7 +50,6 @@ watch(
 const nav = [
   { id: 'workbench', label: '工作台', icon: LayoutDashboard }, // i18n-ignore
   { id: 'history', label: '构建历史', icon: History }, // i18n-ignore
-  { id: 'manual', label: '使用手册', icon: BookOpen }, // i18n-ignore
   { id: 'settings', label: '设置', icon: Settings } // i18n-ignore
 ]
 

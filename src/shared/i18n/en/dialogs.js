@@ -139,6 +139,7 @@ export default {
   '本地文件夹：{name}': 'Local folder: {name}',
   '本地已有': 'Local',
   '本地已有，不能再创建': 'Already exists locally — cannot create another',
+  '读后台 Depot': 'Read depots from the backend',
   '新建 App': 'New app',
   '例如 MyGame': 'e.g. MyGame',
   '例如 1234560；输入可搜索已知 App': 'e.g. 1234560; type to search known apps',

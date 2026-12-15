@@ -13,7 +13,6 @@ import dialogs from './dialogs.js'
 import dialogsSimple from './dialogs-simple.js'
 import settings from './settings.js'
 import onboard from './onboard.js'
-import manual from './manual.js'
 import store from './store.js'
 import changelog from './changelog.js'
 import misc from './misc.js'
@@ -34,7 +33,6 @@ const MODULES = {
   'dialogs-simple': dialogsSimple,
   settings,
   onboard,
-  manual,
   store,
   changelog,
   misc,

@@ -28,6 +28,7 @@ export default {
   '后台还没有构建记录': 'No builds in the backend yet',
   '这个 build 当前已上线到该分支': 'This build is currently live on this branch',
   '上线': 'Set live',
+  '去设置': 'Go to settings',
   '确认后这里会自动更新；也可以先关掉，稍后再看':
     'This updates automatically once confirmed; you can also close and check later',
   '把 Build {id} 上线到': 'Set Build {id} live on',

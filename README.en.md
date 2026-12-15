@@ -157,14 +157,6 @@ The alternative — parse to objects and re-serialise — wipes them all out. Th
 - Every "to do" item can be **ignored individually** (say, a Depot that intentionally points at `Downloads`); the choice persists and can be restored anytime;
 - Paths — depot content roots, build scripts — are **clickable** and open in Explorer.
 
-### There's a manual inside the app
-
-The sidebar's **Manual** entry is built in and works offline: what each toolbar button actually checks, the three core concepts, what not to ship, and how branches work. It has a search box that filters sections.
-
-![Manual](docs/en/manual.png)
-
-For first-time setup, click **Quick start** in the manual header to walk through it again (find the SDK → enter your account).
-
 ### Spaces in app names
 
 The app name is the folder name under `scripts/`, and it **may contain spaces and parentheses** — Valve's own examples (`MyGame Steam(Body-1234570) B0.7.9`) do. The only things rejected are `\ / : * ? " < > |`, control characters, and a leading underscore (directories starting with `_` are skipped by the scanner).

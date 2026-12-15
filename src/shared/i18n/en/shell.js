@@ -24,7 +24,6 @@ export default {
   // —— Sidebar：左侧导航 ——
   '工作台': 'Workbench',
   '构建历史': 'Build history',
-  '使用手册': 'Manual',
   '设置': 'Settings',
 
   // —— Sidebar：App 列表头 / 空状态 ——

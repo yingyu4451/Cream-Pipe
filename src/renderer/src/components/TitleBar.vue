@@ -43,38 +43,22 @@ const win = window.api.win
   <header
     class="drag s-header shrink-0 flex items-center gap-3 pl-4"
   >
-    <!-- 标记：和 scripts/make-icon.mjs 的 Cream Pipe 图标一致：
-         深蓝圆角底 + 奶油漩涡（主体）+ 底部金属管口/法兰（次级）。这里用矢量重画，22px 下不发糊。 -->
+    <!-- 标记：和 scripts/make-icon.mjs 画的是同一个图形（Steam 蓝底 + 立方体 + 上传箭头）。
+         这里用矢量重画而不是贴 build/icon.png —— 22px 下位图会糊。 -->
     <div class="flex items-center gap-2.5 no-drag">
       <svg viewBox="0 0 256 256" class="w-5 h-5 shrink-0" aria-hidden="true">
         <defs>
           <linearGradient id="tb-logo-bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#223b51" />
-            <stop offset="1" stop-color="#0d1722" />
-          </linearGradient>
-          <linearGradient id="tb-logo-cream" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#fffbf1" />
-            <stop offset="0.6" stop-color="#f5e4c5" />
-            <stop offset="1" stop-color="#e1c291" />
-          </linearGradient>
-          <linearGradient id="tb-logo-pipe" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#9cc1d8" />
-            <stop offset="0.55" stop-color="#5a86a5" />
-            <stop offset="1" stop-color="#2f4f67" />
+            <stop offset="0" stop-color="#2f516e" />
+            <stop offset="1" stop-color="#121a24" />
           </linearGradient>
         </defs>
         <rect width="256" height="256" rx="54" fill="url(#tb-logo-bg)" />
-        <rect x="92" y="180" width="72" height="44" rx="10" fill="url(#tb-logo-pipe)" />
-        <rect x="82" y="208" width="92" height="16" rx="5" fill="#6b9bb7" />
-        <ellipse cx="128" cy="166" rx="64" ry="34" fill="url(#tb-logo-cream)" />
-        <path d="M 76 154 Q 128 202 182 152" fill="none" stroke="#d2aa6e" stroke-width="7.2" stroke-linecap="round" opacity="0.62" />
-        <ellipse cx="126" cy="128" rx="51" ry="30" fill="url(#tb-logo-cream)" />
-        <path d="M 88 117 Q 128 158 170 118" fill="none" stroke="#d2aa6e" stroke-width="6.8" stroke-linecap="round" opacity="0.62" />
-        <ellipse cx="130" cy="92" rx="38" ry="25" fill="url(#tb-logo-cream)" />
-        <path d="M 102 86 Q 132 116 160 86" fill="none" stroke="#d2aa6e" stroke-width="6" stroke-linecap="round" opacity="0.62" />
-        <circle cx="138" cy="68" r="19" fill="#f8ead3" />
-        <circle cx="149" cy="50" r="13" fill="#f8ead3" />
-        <circle cx="158" cy="34" r="8" fill="#f8ead3" />
+        <rect x="119" y="40" width="18" height="110" fill="#eaf6ff" />
+        <polygon points="96,74 160,74 128,22" fill="#eaf6ff" />
+        <polygon points="128,118 186,152 128,186 70,152" fill="#8fd4fa" />
+        <polygon points="70,152 128,186 128,236 70,202" fill="#3f92c9" />
+        <polygon points="186,152 128,186 128,236 186,202" fill="#245c8c" />
       </svg>
       <span class="s-brand whitespace-nowrap">Cream Pipe</span>
     </div>

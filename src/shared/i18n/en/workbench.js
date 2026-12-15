@@ -120,6 +120,8 @@ export default {
   '… 还有 {n} 个': '... and {n} more',
   '没有文件被排除。': 'No files excluded.',
   '点击右上角「新建 Depot」': 'Click “New depot” in the top right',
+  '也可以把文件夹或压缩包拖进窗口，直接导入 Depot':
+    'You can also drag a folder or archive into the window to import a Depot',
 
   // --- DepotMatrix：toast ---
   '创建失败': 'Create failed',

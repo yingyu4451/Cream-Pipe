@@ -394,6 +394,7 @@ async function openPath(p) {
       <div class="py-4 flex flex-col items-center gap-2 text-center">
         <Package :size="30" :stroke-width="1.6" class="text-cta-cyan" />
         <span class="text-label text-faint">{{ t('点击右上角「新建 Depot」') }}</span>
+        <span class="text-label text-faint">{{ t('也可以把文件夹或压缩包拖进窗口，直接导入 Depot') }}</span>
       </div>
     </div>
   </section>
