@@ -40,25 +40,37 @@ export function describeDelete(appDirName, settings) {
     }
   })
 
+  // 项目文件夹是 App 层 ContentRoot，也是各平台内容目录的父目录。
+  // App 创建时还不一定有 Depot，项目文件夹本身也可能还留着用户放进去的文件。
+  const projectPath = String(app.projectDir || '').trim()
+  const projectExists = !!projectPath && fs.existsSync(projectPath)
+  const project = {
+    path: projectPath,
+    exists: projectExists,
+    // 和内容目录用同一条安全边界：只允许删 buildsRoot 里面的目录
+    deletable: projectExists && isInsideBuildsRoot(projectPath, settings)
+  }
+
   return {
     ok: true,
     dirName: app.dirName,
     appId: app.appId,
     scripts: { path: app.dir, files: scriptFiles, bytes: scriptBytes },
+    project,
     content
   }
 }
 
 /**
  * 删掉一个 App。
- * 默认只删 scripts 下的脚本目录；内容目录要显式 deleteContent 才动，
- * 而且必须位于 buildsRoot 之内 —— 构建产物是最贵的东西，不能手滑删掉。
+ * 默认只删 scripts 下的脚本目录；内容目录和项目文件夹要显式 deleteContent 才动，
+ * 而且都必须位于 buildsRoot 之内 —— 构建产物是最贵的东西，不能手滑删掉。
  */
 export function deleteApp(appDirName, { deleteContent = false } = {}, settings) {
   const app = readApp(appDirName, settings)
   if (app.error) return { ok: false, error: app.error }
 
-  const removed = { scripts: [], content: [], skipped: [] }
+  const removed = { scripts: [], content: [], skipped: [], project: '' }
 
   if (deleteContent) {
     for (const d of app.depots) {
@@ -73,6 +85,22 @@ export function deleteApp(appDirName, { deleteContent = false } = {}, settings) 
         removed.content.push(cr)
       } catch (e) {
         removed.skipped.push(`${cr}（${e.message}）`)
+      }
+    }
+
+    // 各内容目录处理完后再删项目文件夹：内容目录通常就是它下面的平台子目录，
+    // 子目录先删掉，这里再把项目文件夹本身和剩余文件一起清掉。
+    const projectDir = String(app.projectDir || '').trim()
+    if (projectDir && fs.existsSync(projectDir)) {
+      if (!isInsideBuildsRoot(projectDir, settings)) {
+        removed.skipped.push(projectDir)
+      } else {
+        try {
+          fs.rmSync(projectDir, { recursive: true, force: true })
+          removed.project = projectDir
+        } catch (e) {
+          removed.skipped.push(`${projectDir}（${e.message}）`)
+        }
       }
     }
   }

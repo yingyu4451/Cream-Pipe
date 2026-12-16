@@ -51,7 +51,7 @@ export default {
     'Zawiera app_{id}.vdf i wszystkie skrypty depotów. Jeśli później zechcesz odzyskać tę wersję, trzeba będzie utworzyć ją od nowa.',
   '可选': 'Opcjonalne',
   '内容目录': 'Folder zawartości',
-  '同时删除下面的内容目录': 'Usuń również poniższe foldery zawartości',
+  '同时删除内容目录和项目文件夹': 'Usuń także foldery zawartości i folder projektu',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(wynik builda gry — po usunięciu trzeba go spakować od nowa; zaznacz tylko, jeśli na pewno nie jest już potrzebny)',
   '不存在': 'Brak',

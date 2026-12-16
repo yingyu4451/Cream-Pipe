@@ -41,7 +41,7 @@ export default {
     'Berisi app_{id}.vdf dan semua skrip depot. Jika nanti memerlukan versi ini lagi, aplikasi harus dibuat ulang.',
   '可选': 'Opsional',
   '内容目录': 'Folder konten',
-  '同时删除下面的内容目录': 'Hapus juga folder konten di bawah ini',
+  '同时删除内容目录和项目文件夹': 'Hapus juga folder konten dan folder proyek',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(hasil build game — jika dihapus harus dikemas ulang; centang hanya jika yakin tidak diperlukan)',
   '不存在': 'Tidak ada',

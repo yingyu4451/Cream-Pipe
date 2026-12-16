@@ -28,7 +28,7 @@ export default {
   '包含 app_{id}.vdf 和所有 depot 脚本。以后再想要这个版本，得重新建一遍。': "Chứa app_{id}.vdf và tất cả tập lệnh depot. Nếu sau này cần lại ứng dụng này, phải tạo lại từ đầu.",
   '可选': "Tùy chọn",
   '内容目录': "Thư mục nội dung",
-  '同时删除下面的内容目录': "Xóa luôn các thư mục nội dung bên dưới",
+  '同时删除内容目录和项目文件夹': 'Xóa cả thư mục nội dung và thư mục dự án',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）': "(đầu ra bản dựng trò chơi — xóa rồi phải đóng gói lại, chỉ chọn khi chắc chắn không cần nữa)",
   '不存在': "Không tồn tại",
   '不在设置里的 buildsRoot 之内，为安全起见不会删': "Nằm ngoài buildsRoot trong Cài đặt — vì an toàn sẽ không xóa",

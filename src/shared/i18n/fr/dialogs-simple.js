@@ -42,7 +42,7 @@ export default {
     'Contient app_{id}.vdf et tous les scripts de dépôt. Si vous voulez recréer cette version plus tard, il faudra tout refaire.',
   '可选': 'Facultatif',
   '内容目录': 'Dossier de contenu',
-  '同时删除下面的内容目录': 'Supprimer aussi les dossiers de contenu ci-dessous',
+  '同时删除内容目录和项目文件夹': 'Supprimer aussi les dossiers de contenu et le dossier du projet',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(sortie de build du jeu : la supprimer oblige à tout reconstruire, ne cochez que si vous êtes sûr)',
   '不存在': 'Absent',

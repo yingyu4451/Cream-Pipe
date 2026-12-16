@@ -33,7 +33,7 @@ export default {
     'Enthält app_{id}.vdf und alle Depot-Skripte. Wenn du diese Version später wieder brauchst, musst du sie neu anlegen.',
   '可选': 'Optional',
   '内容目录': 'Inhaltsordner',
-  '同时删除下面的内容目录': 'Auch die folgenden Inhaltsordner löschen',
+  '同时删除内容目录和项目文件夹': 'Auch die Inhaltsordner und den Projektordner löschen',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(Build-Ausgabe des Spiels – nach dem Löschen musst du neu paketieren; nur ankreuzen, wenn du sicher bist)',
   '不存在': 'Fehlt',

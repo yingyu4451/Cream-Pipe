@@ -141,15 +141,32 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
           </div>
 
           <label
-            v-if="deletableContent.length"
+            v-if="deletableContent.length || d.info.project?.deletable"
             class="mt-2.5 flex items-start gap-2 text-label cursor-pointer select-none"
           >
             <input type="checkbox" v-model="d.deleteContent" class="accent-[#e24b4b] mt-0.5" />
             <span>
-              {{ t('同时删除下面的内容目录') }}
+              {{ t('同时删除内容目录和项目文件夹') }}
               <span class="text-faint">{{ t('（游戏构建产物，删了要重新打包，确认不需要了再勾）') }}</span>
             </span>
           </label>
+
+          <!-- 项目文件夹：勾选后也会一起删；不在 buildsRoot 内时同样跳过 -->
+          <div
+            v-if="d.info.project?.exists"
+            class="mt-2.5 flex items-start gap-2 text-label"
+            :class="deletableContent.length || d.info.project?.deletable ? 'border-t border-line-soft pt-2.5' : ''"
+          >
+            <span class="pill pill-idle shrink-0">{{ t('项目文件夹') }}</span>
+            <span class="font-mono break-all flex-1 text-muted">{{ d.info.project.path }}</span>
+            <span
+              v-if="!d.info.project.deletable"
+              class="text-amber shrink-0"
+              v-tip="t('不在设置里的 buildsRoot 之内，为安全起见不会删')"
+            >
+              {{ t('跳过（不在 buildsRoot 内）') }}
+            </span>
+          </div>
 
           <div class="mt-2.5 flex flex-col gap-1.5">
             <div v-for="c in d.info.content" :key="c.depotId" class="flex items-center gap-2 text-label">
@@ -169,7 +186,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
             </div>
           </div>
 
-          <div v-if="!deletableContent.length" class="mt-2 text-micro text-faint">
+          <div v-if="!deletableContent.length && !d.info.project?.deletable" class="mt-2 text-micro text-faint">
             {{ t('没有可删的内容目录，所以这次只会删脚本。') }}
           </div>
         </div>

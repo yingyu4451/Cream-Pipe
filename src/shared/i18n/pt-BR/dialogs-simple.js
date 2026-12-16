@@ -36,7 +36,7 @@ export default {
     'Contém app_{id}.vdf e todos os scripts de depot. Se precisar deste app de novo, será necessário criá-lo novamente.',
   '可选': 'Opcional',
   '内容目录': 'Pasta de conteúdo',
-  '同时删除下面的内容目录': 'Excluir também as pastas de conteúdo abaixo',
+  '同时删除内容目录和项目文件夹': 'Excluir também as pastas de conteúdo e a pasta do projeto',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(saída do build do jogo — excluir exige gerar o pacote de novo; marque só se tiver certeza)',
   '不存在': 'Não existe',

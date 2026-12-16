@@ -28,7 +28,7 @@ export default {
   '包含 app_{id}.vdf 和所有 depot 脚本。以后再想要这个版本，得重新建一遍。': "app_{id}.vdf ve tüm depot betiklerini içerir. Bu uygulamayı sonra yeniden isterseniz baştan oluşturmanız gerekir.",
   '可选': "İsteğe bağlı",
   '内容目录': "İçerik klasörü",
-  '同时删除下面的内容目录': "Aşağıdaki içerik klasörlerini de sil",
+  '同时删除内容目录和项目文件夹': 'İçerik klasörlerini ve proje klasörünü de sil',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）': "(oyun derleme çıktısı; silinirse yeniden paketlemek gerekir, gerekmediğinden emin olunca işaretleyin)",
   '不存在': "Yok",
   '不在设置里的 buildsRoot 之内，为安全起见不会删': "Ayarlardaki buildsRoot içinde değil; güvenlik için silinmeyecek",

@@ -40,7 +40,7 @@ export default {
     'Contiene app_{id}.vdf e tutti gli script dei depot. Se in futuro ti serve di nuovo questa versione, dovrai ricrearla da zero.',
   '可选': 'Facoltativo',
   '内容目录': 'Cartella dei contenuti',
-  '同时删除下面的内容目录': 'Elimina anche le cartelle dei contenuti qui sotto',
+  '同时删除内容目录和项目文件夹': 'Elimina anche le cartelle dei contenuti e la cartella del progetto',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(output della build del gioco: se lo elimini dovrai ripacchettizzare, selezionalo solo se sei sicuro di non averne più bisogno)',
   '不存在': 'Non esiste',

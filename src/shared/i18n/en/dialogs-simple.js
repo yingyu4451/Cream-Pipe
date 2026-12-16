@@ -42,7 +42,7 @@ export default {
     'Contains app_{id}.vdf and every depot script. If you need this app again later, you’ll have to recreate it from scratch.',
   '可选': 'Optional',
   '内容目录': 'Content folder',
-  '同时删除下面的内容目录': 'Also delete the content folders listed below',
+  '同时删除内容目录和项目文件夹': 'Also delete the content folders and project folder',
   '（游戏构建产物，删了要重新打包，确认不需要了再勾）':
     '(game build output — deleting it means repackaging, so select this only if you’re sure you don’t need it)',
   '不存在': 'Missing',
