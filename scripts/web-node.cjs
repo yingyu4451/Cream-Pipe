@@ -8,7 +8,7 @@
  * 部署包里：解压后 `node server/web.cjs --host 127.0.0.1 --port 8787`
  *
  * 它用一份轻量 Electron shim 在纯 Node 环境里运行同一份编译后的主进程代码
- * （out/main/index.js，--web 模式），所以 SteamSDK 操作、steamcmd 构建和
+ * （out/main/index.js，网页后端模式），所以 SteamSDK 操作、steamcmd 构建和
  * Steamworks Web API 调用都在这个 Node 进程里执行，不需要 Electron 或显示器。
  */
 

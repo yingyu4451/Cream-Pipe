@@ -6,7 +6,7 @@
  * 包内结构：
  *   package.json
  *   server/web.cjs            ← Node 后端启动器（scripts/web-node.cjs）
- *   out/main/index.js         ← 编译后的主进程（--web 模式）
+ *   out/main/index.js         ← 编译后的主进程（网页后端模式）
  *   out/renderer/**           ← 静态前端（nginx root 指到这里）
  *   resources/scripts/**      ← 随包的 build/check 脚本
  *   node_modules/{7zip-bin,node-pty,node-unrar-js}  ← 后端运行时依赖

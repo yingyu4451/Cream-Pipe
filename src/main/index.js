@@ -117,8 +117,11 @@ let webServer = null
 let webBroadcast = null
 let webUploadDir = ''
 const ipcHandlers = new Map()
-/** `--web` 或 CREAM_PIPE_WEB=1：不建窗口，改为启动可远程访问的网页版服务器 */
-const IS_WEB = process.argv.includes('--web') || process.env.CREAM_PIPE_WEB === '1'
+/**
+ * 网页后端标记：只由纯 Node 启动器 scripts/web-node.cjs 设置。
+ * 桌面程序不再提供 --web，网页版统一由 scripts/web-node.cjs / 网页部署包启动。
+ */
+const IS_WEB = process.env.CREAM_PIPE_WEB === '1'
 /** 只存在于桌面壳里、网页版由浏览器端处理或直接拒绝的通道 */
 const WEB_BLOCKED_CHANNELS = new Set([
   'sdk:pickFolder',

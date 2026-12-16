@@ -11,7 +11,7 @@ GitHub Actions 的「构建」工作流每次运行都会额外构建一个网�
 - Actions 页面该次运行的 Artifacts 里：`Cream-Pipe-web`
 - 发布 tag（`v*`）时，同一份文件也会作为 Release 资产上传：`Cream-Pipe-web-<version>.tar.gz`
 
-推送 `main` 或手动点 Run workflow 都会构建它，不依赖桌面安装包。这个包**不是** `Cream Pipe.exe --web`：后者是桌面安装包自带的本地预览方式（跑在 Electron 进程里），正式部署/nginx 场景请用部署包。
+推送 `main` 或手动点 Run workflow 都会构建它，不依赖桌面安装包。网页版只通过这个部署包（或本地开发命令 `pnpm web`）提供；桌面安装包不再提供 `--web` 网页服务入口。
 
 ## 包内结构
 

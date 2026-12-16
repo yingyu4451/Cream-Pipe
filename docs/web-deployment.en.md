@@ -11,7 +11,7 @@ The GitHub Actions "构建" workflow builds a web deployment package on every ru
 - In the run's Artifacts: `Cream-Pipe-web`
 - On `v*` tag releases it is also attached to the GitHub Release as `Cream-Pipe-web-<version>.tar.gz`
 
-It is built on `main` pushes and manual workflow runs, independently of the desktop installers. This package is **not** `Cream Pipe.exe --web` — the latter is a local preview mode running inside Electron; use the bundle for production / nginx deployments.
+It is built on `main` pushes and manual workflow runs, independently of the desktop installers. The web edition is served only through this bundle (or the `pnpm web` development command); the desktop installers no longer expose a `--web` web-server mode.
 
 ## Package layout
 

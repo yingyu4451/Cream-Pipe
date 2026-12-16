@@ -1,8 +1,9 @@
 /**
  * 网页版服务器：把 out/renderer 静态页面 + 现有 IPC 能力通过 HTTP/SSE 暴露出来。
  *
- * 运行在 Electron 主进程里（`--web`），所以代码执行、SteamSDK 操作和 Steamworks
- * Web API 调用都发生在部署这台程序的主机上；浏览器端拿不到 Web API 密钥。
+ * 由网页版启动器（scripts/web-node.cjs，或部署包里的 server/web.cjs）加载，
+ * 所以代码执行、SteamSDK 操作和 Steamworks Web API 调用都发生在部署这台程序的主机上；
+ * 浏览器端拿不到 Web API 密钥。
  */
 import http from 'node:http'
 import fs from 'node:fs'
