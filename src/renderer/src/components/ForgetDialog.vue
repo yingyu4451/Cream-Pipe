@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import gsap from 'gsap'
-import { Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { ShieldOff, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { state, closeForget, doForgetLogin } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
@@ -17,10 +17,8 @@ function closeF() {
 
 useDialogA11y(el, closeF, { isOpen: () => !!f.value?.open })
 const { onBackdropClick } = useBackdropDismiss(closeF, { isOpen: () => !!f.value?.open })
+const items = computed(() => f.value?.data?.items || [])
 const result = computed(() => f.value?.result || null)
-const foundCount = computed(
-  () => (f.value?.data?.items || []).filter((it) => it.present).length
-)
 
 /* 二次点击才真清 —— 跟删除 App / Depot 一个套路，避免手滑 */
 const ARMED_MS = 5000
@@ -84,12 +82,15 @@ onUnmounted(disarm)
       </header>
 
       <div class="p-5 flex flex-col gap-3">
-        <!-- 删完了：只报概要结果，不逐项列明细 -->
+        <!-- 删完了 -->
         <template v-if="result">
-          <div class="rounded-card border border-success/30 bg-success/[0.07] px-3.5 py-3 flex items-center gap-2">
-            <Check :size="15" class="text-success shrink-0" />
-            <div class="min-w-0 text-label leading-relaxed text-success">
-              {{ t('已删除 {n} 项登录信息', { n: result.removed?.length || 0 }) }}
+          <div class="rounded-card border border-success/30 bg-success/[0.07] px-3.5 py-3 flex items-start gap-2">
+            <Check :size="15" class="text-success shrink-0 mt-0.5" />
+            <div class="min-w-0 text-label leading-relaxed">
+              <div class="text-success">{{ t('已删除 {n} 项登录信息', { n: result.removed?.length || 0 }) }}</div>
+              <ul v-if="result.removed?.length" class="mt-1.5 mb-0 pl-4 text-muted">
+                <li v-for="(r, i) in result.removed" :key="i">{{ r }}</li>
+              </ul>
             </div>
           </div>
 
@@ -98,19 +99,20 @@ onUnmounted(disarm)
           </div>
         </template>
 
-        <!-- 删之前：只给概要状态，不列每项的明细 -->
+        <!-- 删之前：列出会处理的项目，但不显示每项下面的账号名 / 路径等明细 -->
         <template v-else>
-          <div v-if="f.busy && !f.data" class="flex items-center gap-2 text-label text-faint py-1">
+          <div class="text-label text-muted">{{ t('会处理这些：') }}</div>
+
+          <div v-if="f.busy && !items.length" class="flex items-center gap-2 text-label text-faint py-2">
             <LoaderCircle :size="14" class="drop-spin-slow" />
             {{ t('正在检查…') }}
           </div>
 
-          <div v-else-if="!f.data?.any" class="rounded-card border border-line px-3.5 py-2.5 text-label text-faint">
-            {{ t('没有可删除的登录凭证。') }}
-          </div>
-
-          <div v-else class="rounded-card border border-line px-3.5 py-2.5 text-label text-muted">
-            {{ t('将删除 {n} 项登录信息', { n: foundCount }) }}
+          <div v-else class="rounded-card border border-line divide-y divide-line">
+            <div v-for="it in items" :key="it.key" class="px-3.5 py-2.5 flex items-center gap-2.5">
+              <component :is="it.present ? ShieldOff : Check" :size="14" class="shrink-0" :class="it.present ? 'text-warn' : 'text-faint'" />
+              <div class="text-label" :class="it.present ? 'text-ink' : 'text-faint'">{{ it.label }}</div>
+            </div>
           </div>
 
           <div

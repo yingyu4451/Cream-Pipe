@@ -970,9 +970,7 @@ function onCardClick(app) {
     </div>
 
     <div v-if="!state.apps.length && !state.scanning" class="px-3 pb-3">
-        <EmptyState compact :icon="FolderPlus" :title="t('还没有 App')" :hint="t('点右上角 + 新建一个，或把游戏文件夹拖进窗口。')">
-          <button class="btn btn-sm" @click="openWizard">{{ t('新建 App') }}</button>
-        </EmptyState>
+        <EmptyState compact :icon="FolderPlus" :title="t('还没有 App')" :hint="t('点右上角 + 新建一个，或把游戏文件夹拖进窗口。')" />
       </div>
 
     <div v-if="state.scanErrors?.length" class="px-3 pb-3 flex flex-col gap-1">
