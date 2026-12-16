@@ -31,7 +31,7 @@ const status = computed(() => {
   if (!app.value || app.value.error) return { tone: 'pill-bad', text: t('读取失败') }
   if (dup.value) return { tone: 'pill-bad', text: t('AppID 冲突') }
   if (activeCount.value) return { tone: 'pill-warn', text: t('{n} 项待处理', { n: num(activeCount.value) }) }
-  return { tone: 'pill-ok', text: t('一切正常') }
+  return null
 })
 
 /** 这个 App 的 AppID 是不是也被别的本地 App 用了 */
@@ -48,7 +48,7 @@ const dup = computed(() => {
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2.5 flex-wrap min-w-0">
           <h1 class="text-display font-semibold tracking-tight m-0 break-words min-w-0 text-ink">{{ app.dirName }}</h1>
-          <span class="pill" :class="status.tone">{{ status.text }}</span>
+          <span v-if="status" class="pill" :class="status.tone">{{ status.text }}</span>
           <button class="btn btn-sm no-drag" :title="t('改 AppID / 描述 / 项目文件夹 / 构建缓存目录')" @click="openDrawer('app')">
             <Pencil :size="12" :stroke-width="2.2" />
             {{ t('编辑') }}

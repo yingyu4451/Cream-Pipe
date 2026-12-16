@@ -61,7 +61,6 @@ export default {
   '恢复默认': 'Reset to defaults',
 
   // —— Sidebar：健康状态 title ——
-  '一切正常': 'All good',
 
   // —— App：启动失败 / 读取中 / 拖放浮层 ——
   '启动失败': 'Startup failed',
