@@ -33,7 +33,6 @@ export async function boot() {
       ? { ...s.settings.folderMap }
       : {}
     state.zoom = Number(s.settings?.zoomFactor) || 1
-    if (api.isWeb) document.documentElement.style.zoom = String(state.zoom)
     state.hasPassword = s.hasPassword
     state.encryptionAvailable = s.encryptionAvailable
     state.sdk = status
@@ -57,6 +56,6 @@ export async function boot() {
   // 更新检查不挡启动：先让界面出来，再悄悄问一次 GitHub。
   // quiet = true 表示「没网 / 没发布过 release」这种情况不弹错误，只在设置页里留一句话。
   loadUpdateInfo().then(() => {
-    if (!api.isWeb) checkUpdateNow(true)
+    checkUpdateNow(true)
   })
 }

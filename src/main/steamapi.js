@@ -43,12 +43,75 @@ function scrub(text, key) {
   return key ? String(text).split(key).join('********') : String(text)
 }
 
-async function partnerGet(pathname, params, key) {
-  if (!key) throw new SteamApiError(t('还没有配置 Web API 密钥'), 0)
+function normalizeAccess(access) {
+  if (typeof access === 'string') return { mode: 'local', key: access }
+  return access || { mode: 'local', key: '' }
+}
 
+/** 真正发请求：本地密钥直连 Steam，或带着服务器访问密钥发到中转服务器 */
+async function requestPartner(access, method, pathname, params) {
+  const a = normalizeAccess(access)
+  if (a.mode === 'relay') {
+    if (!a.url || !a.token) throw new SteamApiError(t('还没有配置 Web API 中转服务器'), 0)
+    let res
+    try {
+      res = await fetch(a.url.replace(/\/+$/, '') + '/api/steam', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + a.token
+        },
+        body: JSON.stringify({ endpoint: pathname, method, params: params || {} }),
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      })
+    } catch (e) {
+      if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+        throw new SteamApiError(
+          t('请求超时（{seconds}s）：{endpoint}', { seconds: TIMEOUT_MS / 1000, endpoint: pathname }),
+          0
+        )
+      }
+      throw new SteamApiError(t('连接 Web API 中转服务器失败：{message}', { message: e?.message || String(e) }), 0)
+    }
+    let data = null
+    try {
+      data = await res.json()
+    } catch {
+      /* 非 JSON 响应 */
+    }
+    if (res.status === 401) {
+      throw new SteamApiError(t('中转服务器拒绝访问：服务器访问密钥无效或已失效'), 401)
+    }
+    if (!res.ok || !data?.ok) {
+      const message =
+        data?.code === 'steam_key_missing'
+          ? t('中转服务器还没有配置 Steamworks Web API 密钥')
+          : data?.error || t('请求失败（HTTP {status}）', { status: res.status })
+      throw new SteamApiError(message, res.status || 0)
+    }
+    return { status: Number(data.status) || 0, text: String(data.text ?? '') }
+  }
+
+  const key = a.key
+  if (!key) throw new SteamApiError(t('还没有配置 Web API 密钥'), 0)
   let res
   try {
-    res = await fetch(buildUrl(pathname, params, key), { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (method === 'POST') {
+      const body = new URLSearchParams()
+      for (const [k, v] of Object.entries(params || {})) {
+        if (v === null || v === undefined || v === '') continue
+        body.set(k, String(v))
+      }
+      body.set('key', key)
+      res = await fetch(PARTNER + pathname, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      })
+    } else {
+      res = await fetch(buildUrl(pathname, params, key), { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
   } catch (e) {
     if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
       throw new SteamApiError(
@@ -58,22 +121,26 @@ async function partnerGet(pathname, params, key) {
     }
     throw new SteamApiError(t('网络错误：{error}', { error: scrub(e?.message || e, key) }), 0)
   }
+  return { status: res.status, text: await res.text() }
+}
 
-  const text = await res.text()
+async function partnerGet(pathname, params, access) {
+  const a = normalizeAccess(access)
+  const { status, text } = await requestPartner(a, 'GET', pathname, params)
 
-  if (res.status === 401 || res.status === 403) {
+  if (status === 401 || status === 403) {
     throw new SteamApiError(
       t(
         '密钥被拒绝（{status}）。三种常见原因：① 密钥打错或已作废；② 这个密钥不是从 Steamworks 后台「用户与权限 → API 密钥」签发的；③ 密钥没有这个 App 的权限。',
-        { status: res.status }
+        { status }
       ),
-      res.status
+      status
     )
   }
-  if (!res.ok) {
+  if (status < 200 || status >= 300) {
     throw new SteamApiError(
-      t('HTTP {status}：{body}', { status: res.status, body: scrub(text.slice(0, 200), key) }),
-      res.status
+      t('HTTP {status}：{body}', { status, body: scrub(text.slice(0, 200), a.key) }),
+      status
     )
   }
 
@@ -82,8 +149,8 @@ async function partnerGet(pathname, params, key) {
     json = JSON.parse(text)
   } catch {
     throw new SteamApiError(
-      t('返回的不是 JSON：{body}', { body: scrub(text.slice(0, 200), key) }),
-      res.status
+      t('返回的不是 JSON：{body}', { body: scrub(text.slice(0, 200), a.key) }),
+      status
     )
   }
 
@@ -111,56 +178,30 @@ function describeErrorBody(text) {
  * 写操作（POST）。表单里带 key，不把密钥拼进 URL。
  * 返回 { status, pending }：HTTP 201 表示 SetAppBuildLive 已发出确认、等账号在手机 App 上点。
  */
-async function partnerPost(pathname, params, key) {
-  if (!key) throw new SteamApiError(t('还没有配置 Web API 密钥'), 0)
+async function partnerPost(pathname, params, access) {
+  const a = normalizeAccess(access)
+  const { status, text } = await requestPartner(a, 'POST', pathname, params)
 
-  const body = new URLSearchParams()
-  for (const [k, v] of Object.entries(params || {})) {
-    if (v === null || v === undefined || v === '') continue
-    body.set(k, String(v))
-  }
-  body.set('key', key)
-
-  let res
-  try {
-    res = await fetch(PARTNER + pathname, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    })
-  } catch (e) {
-    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
-      throw new SteamApiError(
-        t('请求超时（{seconds}s）：{endpoint}', { seconds: TIMEOUT_MS / 1000, endpoint: pathname }),
-        0
-      )
-    }
-    throw new SteamApiError(t('网络错误：{error}', { error: scrub(e?.message || e, key) }), 0)
-  }
-
-  const text = await res.text()
-
-  if (res.status === 401 || res.status === 403) {
+  if (status === 401 || status === 403) {
     throw new SteamApiError(
       t(
         '密钥被拒绝（{status}）。三种常见原因：① 密钥打错或已作废；② 这个密钥不是从 Steamworks 后台「用户与权限 → API 密钥」签发的；③ 密钥没有这个 App 的权限。',
-        { status: res.status }
+        { status }
       ),
-      res.status
+      status
     )
   }
-  if (!res.ok) {
+  if (status < 200 || status >= 300) {
     throw new SteamApiError(
       t('HTTP {status}：{body}', {
-        status: res.status,
-        body: scrub(describeErrorBody(text).slice(0, 300), key)
+        status,
+        body: scrub(describeErrorBody(text).slice(0, 300), a.key)
       }),
-      res.status
+      status
     )
   }
 
-  return { status: res.status, pending: res.status === 201 }
+  return { status, pending: status === 201 }
 }
 
 /* ------------------------------------------------------------------ */

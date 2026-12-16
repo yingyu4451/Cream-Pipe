@@ -23,8 +23,6 @@ export async function loadUpdateInfo() {
 }
 
 export async function checkUpdateNow(quiet = false) {
-  // 网页版运行在服务器上，不能在浏览器里触发服务端自更新/重启
-  if (api.isWeb) return
   const u = state.update
   if (u.busy) return
   u.busy = true

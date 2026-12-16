@@ -91,6 +91,21 @@ export default {
   '已清除密钥': 'Clave borrada',
   '密钥无效或权限不够（需要 Publisher 级别）':
     'La clave no es válida o no tiene permisos (se requiere nivel Publisher)',
+  "本地密钥": "Clave local",
+  "服务器中转": "Servidor intermedio",
+  "服务器地址": "Dirección del servidor",
+  "服务器访问密钥": "Clave de acceso al servidor",
+  "已保存，留空则不修改": "Guardado — déjalo vacío para no cambiarlo",
+  "测试连接": "Probar conexión",
+  "打开服务器管理页": "Abrir página de administración del servidor",
+  "服务器配置已保存": "Configuración del servidor guardada",
+  "已清除服务器配置": "Configuración del servidor borrada",
+  "服务器地址格式不正确": "La dirección del servidor no es válida",
+  "请输入服务器访问密钥": "Introduce la clave de acceso al servidor",
+  "还没有配置 Web API 中转服务器": "El servidor intermedio de Web API no está configurado",
+  "连接 Web API 中转服务器失败：{message}": "No se pudo conectar al servidor intermedio de Web API: {message}",
+  "中转服务器拒绝访问：服务器访问密钥无效或已失效": "El servidor intermedio denegó el acceso: la clave de acceso no es válida o ha caducado",
+  "中转服务器还没有配置 Steamworks Web API 密钥": "El servidor intermedio no tiene configurada una clave de Steamworks Web API",
   '密钥可用，能看到 {n} 个 App': 'La clave funciona; se ve {n} app|La clave funciona; se ven {n} apps',
 
   // —— 设置页：界面缩放 ——

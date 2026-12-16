@@ -1,5 +1,4 @@
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
-import { EventEmitter } from 'node:events'
 import path from 'node:path'
 import fs from 'node:fs'
 
@@ -10,12 +9,6 @@ import { listRuns, killAllRuns } from './runner.js'
 import { resolveBundledScriptsDir, setBundledScriptsDir } from './scripts.js'
 import { setLanguage, t } from './i18n.js'
 import { isWindows } from './platform.js'
-import {
-  startWebServer,
-  parseWebArgs,
-  isLoopbackHost,
-  cleanupOldUploads
-} from './web-server.js'
 import * as settingsHandlers from './handlers/settings.js'
 import * as steamHandlers from './handlers/steam.js'
 import * as loginHandlers from './handlers/login.js'
@@ -31,37 +24,7 @@ import { autoInstallScripts } from './handlers/sdk.js'
 import { windowTitle, clampZoom } from './handlers/window.js'
 
 let mainWindow = null
-let webServer = null
-let webBroadcast = null
-let webUploadDir = ''
 const ipcHandlers = new Map()
-/**
- * 网页后端标记：只由纯 Node 启动器 scripts/web-node.cjs 设置。
- * 桌面程序不再提供 --web，网页版统一由 scripts/web-node.cjs / 网页部署包启动。
- */
-const IS_WEB = process.env.CREAM_PIPE_WEB === '1'
-/** 只存在于桌面壳里、网页版由浏览器端处理或直接拒绝的通道 */
-const WEB_BLOCKED_CHANNELS = new Set([
-  'sdk:pickFolder',
-  'shell:openPath',
-  'shell:openExternal',
-  'win:minimize',
-  'win:maximize',
-  'win:close',
-  'win:state',
-  'ui:zoom',
-  'notify',
-  'run:login',
-  'local:open',
-  'app:openVdf',
-  'update:info',
-  'update:check',
-  'update:download',
-  'update:cancelDownload',
-  'update:install',
-  'update:openReleases',
-  'update:cleanup'
-])
 
 /* ------------------------------------------------------------------ *
  *  窗口
@@ -184,13 +147,6 @@ const send = (channel, payload) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload)
   }
-  if (webBroadcast) {
-    try {
-      webBroadcast(channel, payload)
-    } catch {
-      /* 网页客户端断开不影响主流程 */
-    }
-  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -221,99 +177,6 @@ function registerIpc() {
 }
 
 /* ------------------------------------------------------------------ *
- *  网页版：复用上面注册的同一套处理器，经 HTTP/SSE 暴露给浏览器
- * ------------------------------------------------------------------ */
-
-async function invokeForWeb(channel, args) {
-  if (WEB_BLOCKED_CHANNELS.has(channel)) {
-    throw new Error('Not available in web mode: ' + channel)
-  }
-  const fn = ipcHandlers.get(channel)
-  if (!fn) throw new Error('Unknown channel: ' + channel)
-
-  // 模拟 IPC 的 event.sender：登录控制台等处理器会 send 事件或注册 once('destroyed')
-  const sender = new EventEmitter()
-  sender.send = (ch, payload) => {
-    try {
-      webBroadcast?.(ch, payload)
-    } catch {
-      /* 客户端断开不影响主流程 */
-    }
-  }
-  sender.isDestroyed = () => false
-
-  const result = await fn({ sender }, ...args)
-
-  // 网页拖入的压缩包 / 文件夹先上传到服务器暂存目录；导入完成后删掉原始上传内容
-  if (channel === 'drop:apply' && result?.ok && webUploadDir) {
-    const spec = args?.[0] || {}
-    const target = spec.kind === 'archive' ? spec.archive : spec.kind === 'folder' ? spec.dir : ''
-    const recursive = spec.kind === 'folder'
-    try {
-      if (!target) return result
-      const uploaded = path.resolve(String(target))
-      const root = path.resolve(webUploadDir)
-      if (uploaded.startsWith(root + path.sep)) {
-        fs.rmSync(uploaded, { recursive, force: true })
-        let parent = path.dirname(uploaded)
-        while (parent.startsWith(root + path.sep)) {
-          try {
-            if (fs.readdirSync(parent).length === 0) fs.rmSync(parent, { recursive: true, force: true })
-            else break
-          } catch {
-            break
-          }
-          parent = path.dirname(parent)
-        }
-      }
-    } catch {
-      /* 删不掉就留给下次启动清理 */
-    }
-  }
-  return result
-}
-
-async function startWebMode() {
-  const opt = parseWebArgs(process.argv)
-  if (!opt.ok) {
-    console.error('[web] ' + opt.error)
-    app.exit(1)
-    return
-  }
-  // 非本机回环地址必须设置密码：网页版能改服务器上的 SDK 文件并执行构建
-  if (!isLoopbackHost(opt.host) && !opt.password) {
-    console.error(
-      '[web] Refusing to listen on ' +
-        opt.host +
-        ' without a password. Set CREAM_PIPE_WEB_PASSWORD (or pass --password).'
-    )
-    app.exit(1)
-    return
-  }
-  webUploadDir = path.join(app.getPath('userData'), 'web-uploads')
-  cleanupOldUploads(webUploadDir)
-  try {
-    webServer = await startWebServer({
-      host: opt.host,
-      port: opt.port,
-      username: opt.username,
-      password: opt.password,
-      rendererDir: path.join(__dirname, '../renderer'),
-      uploadDir: webUploadDir,
-      version: app.getVersion(),
-      invoke: invokeForWeb
-    })
-    webBroadcast = webServer.broadcast
-    console.log(`[web] Cream Pipe web server listening on ${webServer.url}`)
-    if (opt.password) console.log(`[web] Basic auth user: ${opt.username}`)
-    else console.log('[web] No password configured; loopback access only.')
-  } catch (e) {
-    console.error('[web] Failed to start: ' + (e?.message || e))
-    app.exit(1)
-  }
-}
-
-/* ------------------------------------------------------------------ *
  *  生命周期
  * ------------------------------------------------------------------ */
 
@@ -337,17 +200,15 @@ function migrateLegacyUserData() {
   }
 }
 
-if (!IS_WEB && !app.requestSingleInstanceLock()) {
+if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  if (!IS_WEB) {
-    app.on('second-instance', () => {
-      if (mainWindow) {
-        if (mainWindow.isMinimized()) mainWindow.restore()
-        mainWindow.focus()
-      }
-    })
-  }
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
 
   app.whenReady().then(async () => {
     migrateLegacyUserData()
@@ -387,18 +248,14 @@ if (!IS_WEB && !app.requestSingleInstanceLock()) {
     // 先把界面语言定下来（auto 时看系统语言），否则建窗口时的标题还是默认中文
     setLanguage(loadSettings().language)
     registerIpc()
-    if (IS_WEB) {
-      await startWebMode()
-    } else {
-      createWindow()
-      app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) createWindow()
-      })
-    }
+    createWindow()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
 
   app.on('window-all-closed', () => {
-    if (!IS_WEB && process.platform !== 'darwin') app.quit()
+    if (process.platform !== 'darwin') app.quit()
   })
 
   app.on('before-quit', () => {
@@ -406,11 +263,6 @@ if (!IS_WEB && !app.requestSingleInstanceLock()) {
       killAllRuns()
     } catch {
       /* 尽力而为 */
-    }
-    try {
-      if (webServer) void webServer.close()
-    } catch {
-      /* ignore */
     }
   })
 }

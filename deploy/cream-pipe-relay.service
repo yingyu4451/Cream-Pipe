@@ -1,0 +1,20 @@
+[Unit]
+Description=Cream Pipe Web API Relay Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/cream-pipe-relay
+ExecStart=/usr/bin/node /opt/cream-pipe-relay/server/relay.mjs --host 127.0.0.1 --port 8787
+Restart=on-failure
+RestartSec=3
+
+# 中转数据目录（relay.json 和 relay-storage.key）
+Environment=CREAM_PIPE_RELAY_DATA_DIR=/var/lib/cream-pipe-relay
+# 管理页登录密码；公网或非回环部署必须修改
+Environment=CREAM_PIPE_RELAY_ADMIN_PASSWORD=replace-with-a-strong-password
+# 可选：固定加密密钥；不设置时在数据目录生成 relay-storage.key
+# Environment=CREAM_PIPE_RELAY_SECRET=replace-with-a-long-random-secret
+
+[Install]
+WantedBy=multi-user.target

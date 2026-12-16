@@ -8,7 +8,7 @@ import {
   rememberAppId,
   rememberBranch,
   setIgnoredProblem,
-  readApiKey
+  readWebApiAccess
 } from '../store.js'
 import {
   scanApps,
@@ -121,10 +121,10 @@ export function register(ctx) {
     // 有发布商密钥时补上密钥权限范围内的**全部** App ——
     // 这是唯一能完整枚举的办法，普通账号拿不到这种密钥。
     let partnerCount = 0
-    const key = await readApiKey()
-    if (key) {
+    const access = await readWebApiAccess()
+    if (access.available) {
       try {
-        const list = await cachedPartnerApps(key)
+        const list = await cachedPartnerApps(access)
         partnerCount = list.length
         for (const a of list) {
           const appId = String(a.appid || '').trim()

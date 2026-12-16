@@ -13,12 +13,8 @@ import { t } from '../i18n/index.js'
 
 /**
  * 关于 & 更新卡片：版本号、检查更新、下载/安装进度、文档与仓库外链。
- * 从 SettingsView.vue 抽出来；web 模式下隐藏「检查更新」。
+ * 从 SettingsView.vue 抽出来。
  */
-defineProps({
-  isWeb: { type: Boolean, default: false }
-})
-
 const u = computed(() => state.update)
 
 const pct = computed(() => {
@@ -60,7 +56,6 @@ function openExternal(url) {
       <span v-if="u.data?.hasUpdate" class="pill pill-warn">{{ t('有新版本 v{version}', { version: u.data.latest }) }}</span>
       <span v-else-if="u.checked && u.data" class="pill pill-ok">{{ t('已是最新') }}</span>
       <button
-        v-if="!isWeb"
         class="ml-auto btn btn-sm px-2.5  no-drag"
         :disabled="u.busy || u.downloading || u.installing"
         @click="checkUpdateNow()"

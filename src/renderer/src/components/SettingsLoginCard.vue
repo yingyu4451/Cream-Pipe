@@ -6,10 +6,9 @@ import { t } from '../i18n/index.js'
 
 /**
  * 登录凭据卡片：真实登录验证通过才保存账号密码。
- * 从 SettingsView.vue 抽出来，保留校验状态机、Steam Guard / 手机确认提示与 web 模式条件。
+ * 从 SettingsView.vue 抽出来，保留校验状态机与 Steam Guard / 手机确认提示。
  */
 const props = defineProps({
-  isWeb: { type: Boolean, default: false },
   /** 保存成功后的整体刷新（读取 settings / sdk 状态、刷新脚本更新提示） */
   reload: { type: Function, required: true },
   /** 与 SDK 路径卡共用的保存中状态（原来就是同一个 saving，保持按钮禁用联动不变） */
@@ -200,7 +199,6 @@ watch(
     <!-- 同一行：左两个次要动作，右边登录。按钮用 btn-sm，译文取短版，避免长语言把登录按钮挤到下一行 -->
     <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-wrap">
       <button
-        v-if="!isWeb"
         class="btn btn-sm no-drag shrink-0"
         v-tip="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
         @click="openLogin"

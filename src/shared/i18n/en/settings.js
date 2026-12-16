@@ -91,6 +91,21 @@ export default {
   '已清除密钥': 'Key cleared',
   '密钥无效或权限不够（需要 Publisher 级别）':
     'The key is invalid or lacks permission (Publisher level required)',
+  "本地密钥": "Local key",
+  "服务器中转": "Server relay",
+  "服务器地址": "Server URL",
+  "服务器访问密钥": "Server access key",
+  "已保存，留空则不修改": "Saved — leave blank to keep",
+  "测试连接": "Test connection",
+  "打开服务器管理页": "Open server admin page",
+  "服务器配置已保存": "Server settings saved",
+  "已清除服务器配置": "Server settings cleared",
+  "服务器地址格式不正确": "Invalid server URL",
+  "请输入服务器访问密钥": "Enter the server access key",
+  "还没有配置 Web API 中转服务器": "No Web API relay server configured yet",
+  "连接 Web API 中转服务器失败：{message}": "Couldn’t connect to the Web API relay server: {message}",
+  "中转服务器拒绝访问：服务器访问密钥无效或已失效": "Relay server denied access: the server access key is invalid or has expired",
+  "中转服务器还没有配置 Steamworks Web API 密钥": "The relay server has no Steamworks Web API key configured",
   '密钥可用，能看到 {n} 个 App': 'Key works — {n} app visible|Key works — {n} apps visible',
 
   // —— 设置页：界面缩放 ——

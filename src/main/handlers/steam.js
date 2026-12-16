@@ -2,9 +2,15 @@ import { app } from 'electron'
 import path from 'node:path'
 import {
   loadSettings,
-  readApiKey,
+  readRelayKey,
   saveApiKey,
+  saveRelayKey,
+  saveSettings,
   clearApiKey,
+  clearRelayKey,
+  normalizeRelayUrl,
+  readWebApiAccess,
+  readWebApiKeyState,
   readPassword
 } from '../store.js'
 import {
@@ -33,34 +39,38 @@ import { t } from '../i18n.js'
  * `GetPartnerAppListForWebAPIKey` 是一次 20–40 KB 的网络请求，命中 10 分钟缓存。
  * 向导 / 同步 Depot / 密钥校验都要它 —— 每次点都现拉会让「新建 App」感觉卡住。
  */
-let partnerAppsCache = { key: '', at: 0, apps: [] }
+const accessId = (access) => (typeof access === 'string' ? access : access?.identity || '')
+
+let partnerAppsCache = { identity: '', at: 0, apps: [] }
 let partnerAppsInflight = null
 const PARTNER_APPS_TTL_MS = 10 * 60 * 1000
 
 function invalidatePartnerAppsCache() {
-  partnerAppsCache = { key: '', at: 0, apps: [] }
+  partnerAppsCache = { identity: '', at: 0, apps: [] }
   partnerAppsInflight = null
 }
 
 /** 命中且没过期就同步返回；否则返回 null（调用方可以决定要不要等） */
-export function peekPartnerApps(key) {
-  if (!key) return null
-  if (partnerAppsCache.key === key && Date.now() - partnerAppsCache.at < PARTNER_APPS_TTL_MS) {
+export function peekPartnerApps(access) {
+  const id = accessId(access)
+  if (!id) return null
+  if (partnerAppsCache.identity === id && Date.now() - partnerAppsCache.at < PARTNER_APPS_TTL_MS) {
     return partnerAppsCache.apps
   }
   return null
 }
 
-export async function cachedPartnerApps(key) {
-  if (!key) return []
-  const hit = peekPartnerApps(key)
+export async function cachedPartnerApps(access) {
+  const id = accessId(access)
+  if (!id) return []
+  const hit = peekPartnerApps(access)
   if (hit) return hit
-  if (partnerAppsInflight?.key === key) return partnerAppsInflight.promise
-  const promise = getPartnerApps(key).then((apps) => {
-    partnerAppsCache = { key, at: Date.now(), apps }
+  if (partnerAppsInflight?.identity === id) return partnerAppsInflight.promise
+  const promise = getPartnerApps(access).then((apps) => {
+    partnerAppsCache = { identity: id, at: Date.now(), apps }
     return apps
   })
-  partnerAppsInflight = { key, promise }
+  partnerAppsInflight = { identity: id, promise }
   const clear = () => {
     if (partnerAppsInflight?.promise === promise) partnerAppsInflight = null
   }
@@ -82,10 +92,10 @@ function partnerMetaFrom(apps, appId) {
  * App 名字 / 是否在密钥权限内只用于界面提示，不能让它挡住 Depot 结果：
  * 缓存命中就同步给；没命中就后台拉，拉完发事件更新界面。
  */
-function appMetaOrBackground(key, appId, sender, token) {
-  const apps = peekPartnerApps(key)
+function appMetaOrBackground(access, appId, sender, token) {
+  const apps = peekPartnerApps(access)
   if (apps) return partnerMetaFrom(apps, appId)
-  cachedPartnerApps(key)
+  cachedPartnerApps(access)
     .then((list) => {
       if (sender && !sender.isDestroyed()) {
         sender.send('steam:appMeta', { ...partnerMetaFrom(list, appId), ...(token ? { token } : {}) })
@@ -230,8 +240,15 @@ export function register(ctx) {
   const { handleIpc } = ctx
 
   /* ---- Steamworks Web API ---- */
+  handleIpc('api:setMode', async (_e, { mode } = {}) => {
+    const m = mode === 'relay' ? 'relay' : 'local'
+    saveSettings({ webApiMode: m })
+    invalidatePartnerAppsCache()
+    return readWebApiKeyState()
+  })
   handleIpc('api:setKey', async (_e, key) => {
     const res = await saveApiKey(key)
+    if (res.ok) saveSettings({ webApiMode: 'local' })
     invalidatePartnerAppsCache()
     return res
   })
@@ -239,18 +256,39 @@ export function register(ctx) {
     invalidatePartnerAppsCache()
     return clearApiKey()
   })
-  handleIpc('api:keyState', async () => {
-    const s = loadSettings()
-    const k = await readApiKey()
-    return { has: !!k, tail: k ? k.slice(-4) : '' }
+  handleIpc('api:setRelay', async (_e, { url, key } = {}) => {
+    const cleanUrl = normalizeRelayUrl(url)
+    if (!cleanUrl) return { ok: false, error: t('服务器地址格式不正确') }
+    const cleanKey = String(key || '').trim()
+    if (cleanKey) {
+      const kr = await saveRelayKey(cleanKey)
+      if (!kr.ok) return kr
+    } else if (!(await readRelayKey())) {
+      return { ok: false, error: t('请输入服务器访问密钥') }
+    }
+    saveSettings({ webApiMode: 'relay', webApiRelayUrl: cleanUrl })
+    invalidatePartnerAppsCache()
+    return { ok: true, ...(await readWebApiKeyState()) }
   })
+  handleIpc('api:clearRelay', async () => {
+    clearRelayKey()
+    saveSettings({ webApiMode: 'local', webApiRelayUrl: '' })
+    invalidatePartnerAppsCache()
+    return { ok: true, ...(await readWebApiKeyState()) }
+  })
+  handleIpc('api:keyState', async () => readWebApiKeyState())
   handleIpc('api:testKey', async () => {
-    const k = await readApiKey()
-    if (!k) return { ok: false, error: t('还没有配置 Web API 密钥') }
+    const access = await readWebApiAccess()
+    if (!access.available) {
+      return {
+        ok: false,
+        error: access.mode === 'relay' ? t('还没有配置 Web API 中转服务器') : t('还没有配置 Web API 密钥')
+      }
+    }
     try {
-      const r = await testKey(k)
+      const r = await testKey(access)
       // 顺手暖上缓存：向导打开时就不用再等一次网络
-      partnerAppsCache = { key: k, at: Date.now(), apps: r.apps }
+      partnerAppsCache = { identity: access.identity, at: Date.now(), apps: r.apps }
       return { ok: true, count: r.count, sample: r.apps.slice(0, 40) }
     } catch (e) {
       return { ok: false, error: e.message, status: e.status || 0 }
@@ -271,22 +309,22 @@ export function register(ctx) {
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
 
     const s = loadSettings()
-    const key = await readApiKey()
+    const access = await readWebApiAccess()
     // via='steamcmd' 强制走第二条；否则有密钥就用密钥
-    const useWeb = via === 'steamcmd' ? false : !!key
+    const useWeb = via === 'steamcmd' ? false : access.available
 
     if (useWeb) {
       try {
         // 注意：getPartnerApps（权限内全部 App 的列表）只用于显示名字/权限提示，
         // 不放在这里阻塞 Depot 结果 —— 它首次要 1～2 秒。
         const [depotRes, buildsRes, betasRes] = await Promise.all([
-          getAppDepotVersions(key, id),
-          getAppBuilds(key, id, 5),
-          getAppBetas(key, id)
+          getAppDepotVersions(access, id),
+          getAppBuilds(access, id, 5),
+          getAppBetas(access, id)
         ])
         // GetAppDepotVersions 对 publisher 密钥常只回 DepotID，Manifest 得从构建记录补
         const depots = enrichDepotsWithBuilds(depotRes, buildsRes, betasRes)
-        const meta = appMetaOrBackground(key, id, _e.sender, token)
+        const meta = appMetaOrBackground(access, id, _e.sender, token)
         // 平台：先套持久化缓存；没平台的交给后台 steamcmd，结果经事件再补
         const platformed = resolveDepotPlatforms(id, s, summarizeAppDepots(depots.depots), _e.sender, token)
         return {
@@ -313,7 +351,7 @@ export function register(ctx) {
     const r = await viaSteamcmd(id, s)
     if (r.ok) return r
     // 没密钥也没密码时，把「该去哪配」讲清楚，别只说失败
-    if (r.needsPassword && !key) {
+    if (r.needsPassword && !access.available) {
       return {
         ...r,
         error:
@@ -340,19 +378,19 @@ export function register(ctx) {
     if (app.error) return { ok: false, error: app.error }
     if (!app.appId) return { ok: false, error: t('这个 App 没有 AppID，没法查后台') }
 
-    const key = await readApiKey()
-    const useWeb = via === 'steamcmd' ? false : !!key
+    const access = await readWebApiAccess()
+    const useWeb = via === 'steamcmd' ? false : access.available
 
     if (useWeb) {
       try {
         const [depotRes, betasRes, buildsRes] = await Promise.all([
-          getAppDepotVersions(key, app.appId),
-          getAppBetas(key, app.appId),
-          getAppBuilds(key, app.appId, 5)
+          getAppDepotVersions(access, app.appId),
+          getAppBetas(access, app.appId),
+          getAppBuilds(access, app.appId, 5)
         ])
         // 同上：publisher 密钥拿到的 depot 只有 ID，Manifest 从构建记录回填
         const depots = enrichDepotsWithBuilds(depotRes, buildsRes, betasRes)
-        const meta = appMetaOrBackground(key, app.appId, _e.sender, token)
+        const meta = appMetaOrBackground(access, app.appId, _e.sender, token)
         // 平台：GetAppDepotVersions 不告诉平台，用本地 vdf 里已配的 depot 平台补上
         const localPlatform = {}
         for (const d of app.depots || []) localPlatform[String(d.id)] = d.platform || ''
@@ -406,15 +444,15 @@ export function register(ctx) {
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
 
     const s = loadSettings()
-    const key = await readApiKey()
-    const useWeb = via === 'steamcmd' ? false : !!key
+    const access = await readWebApiAccess()
+    const useWeb = via === 'steamcmd' ? false : access.available
 
     if (useWeb) {
       try {
         const [buildsRes, betasRes, depotRes] = await Promise.all([
-          getAppBuilds(key, id, 20),
-          getAppBetas(key, id),
-          getAppDepotVersions(key, id)
+          getAppBuilds(access, id, 20),
+          getAppBetas(access, id),
+          getAppDepotVersions(access, id)
         ])
         const depots = enrichDepotsWithBuilds(depotRes, buildsRes, betasRes)
         return {
@@ -460,10 +498,16 @@ export function register(ctx) {
   handleIpc('api:betas', async (_e, { appId: rawId } = {}) => {
     const id = String(rawId ?? '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
-    const key = await readApiKey()
-    if (!key) return { ok: false, needsKey: true, error: t('还没有配置 Web API 密钥') }
+    const access = await readWebApiAccess()
+    if (!access.available) {
+      return {
+        ok: false,
+        needsKey: true,
+        error: access.mode === 'relay' ? t('还没有配置 Web API 中转服务器') : t('还没有配置 Web API 密钥')
+      }
+    }
     try {
-      const r = await getAppBetas(key, id)
+      const r = await getAppBetas(access, id)
       return { ok: true, betas: r.betas || [] }
     } catch (e) {
       return { ok: false, error: e?.message || String(e), status: e?.status || 0 }
@@ -485,12 +529,15 @@ export function register(ctx) {
     if (!/^\d+$/.test(buildId)) return { ok: false, error: t('BuildID 必须是数字') }
     if (!branch) return { ok: false, error: t('分支名不能为空') }
 
-    const key = await readApiKey()
-    if (!key) {
+    const access = await readWebApiAccess()
+    if (!access.available) {
       return {
         ok: false,
         needsKey: true,
-        error: t('上线需要 Steamworks Web API 密钥（发布商密钥）。请先到「设置」里填写。')
+        error:
+          access.mode === 'relay'
+            ? t('还没有配置 Web API 中转服务器')
+            : t('上线需要 Steamworks Web API 密钥（发布商密钥）。请先到「设置」里填写。')
       }
     }
 
@@ -502,7 +549,7 @@ export function register(ctx) {
       accounts[0] ||
       { account: '', steamId: '' }
     try {
-      const r = await setAppBuildLive(key, {
+      const r = await setAppBuildLive(access, {
         appid: id,
         buildid: buildId,
         betakey: branch,

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import {
   boot,
@@ -9,8 +9,7 @@ import {
   setDropOver,
   dropAnalyze,
   zoomStep,
-  zoomReset,
-  toast
+  zoomReset
 } from './store.js'
 import { t } from './i18n/index.js'
 import TitleBar from './components/TitleBar.vue'
@@ -29,10 +28,8 @@ import ClearAchievementsDialog from './components/ClearAchievementsDialog.vue'
 import BuildsDialog from './components/BuildsDialog.vue'
 import SyncDepotDialog from './components/SyncDepotDialog.vue'
 import OnboardGuide from './components/OnboardGuide.vue'
-import WebFolderPicker from './components/WebFolderPicker.vue'
 import TipLayer from './components/TipLayer.vue'
 import { Upload } from './icons.js'
-import { collectDroppedFolder } from './web-folder.js'
 
 const views = {
   workbench: WorkbenchView,
@@ -45,10 +42,6 @@ const current = computed(() => views[state.view] || WorkbenchView)
  * 只认「从资源管理器拖进来的文件」（dataTransfer.types 里有 Files），
  * 不然后台那个平台行拖拽排序（text/plain）也会把这层浮层点亮。 */
 let dragDepth = 0
-/** 网页版拖入压缩包时，先上传到服务器再分析 */
-const webUploading = ref(false)
-/** 网页版上传中显示的文件名 / 文件夹进度 */
-const webUploadInfo = ref(null)
 
 function hasFiles(e) {
   const t = e.dataTransfer?.types
@@ -78,69 +71,16 @@ async function onDrop(e) {
   e.preventDefault()
   dragDepth = 0
   setDropOver(false)
-  const item = e.dataTransfer?.items?.[0]
-  const entry = item && typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null
-  if (window.api?.isWeb && entry?.isDirectory) {
-    if (typeof window.api?.drop?.uploadFolder !== 'function') {
-      toast(t('网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。'), 'bad')
-      return
-    }
-    let p = ''
-    webUploading.value = true
-    webUploadInfo.value = { kind: 'folder', name: entry.name || '', done: 0, total: 0 }
-    try {
-      const folder = await collectDroppedFolder(entry)
-      const info = { kind: 'folder', name: folder.name, done: 0, total: folder.files.length }
-      webUploadInfo.value = info
-      const r = await window.api.drop.uploadFolder(folder, (pr) => {
-        webUploadInfo.value = { ...info, ...pr }
-      })
-      if (!r?.ok) {
-        toast(r?.error || t('上传文件夹失败：{message}', { message: '' }), 'bad')
-        return
-      }
-      p = r.path || ''
-    } catch (e) {
-      toast(t('上传文件夹失败：{message}', { message: e?.message || String(e) }), 'bad')
-      return
-    } finally {
-      webUploading.value = false
-      webUploadInfo.value = null
-    }
-    if (!p) {
-      setDropOver(false)
-      return
-    }
-    dropAnalyze(p)
-    return
-  }
   const file = e.dataTransfer?.files?.[0]
   if (!file) return
   // Electron 32 之后 File.path 没了
-  let p = window.api?.drop?.pathFor(file) || ''
-  // 浏览器拿不到本地绝对路径：把压缩包上传到服务器拿到服务器路径
-  if (!p && typeof window.api?.drop?.upload === 'function') {
-    webUploading.value = true
-    webUploadInfo.value = { kind: 'archive', name: file.name }
-    try {
-      const r = await window.api.drop.upload(file)
-      if (!r?.ok) {
-        toast(r?.error || t('上传压缩包失败：{message}', { message: '' }), 'bad')
-        return
-      }
-      p = r.path || ''
-    } finally {
-      webUploading.value = false
-      webUploadInfo.value = null
-    }
-  }
+  const p = window.api?.drop?.pathFor(file) || ''
   if (!p) {
     setDropOver(false)
     return
   }
   dropAnalyze(p)
 }
-
 /* 界面缩放快捷键：Ctrl + = / - / 0（主键盘和小键盘的 + - 都覆盖） */
 function onZoomKey(e) {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return
@@ -243,7 +183,6 @@ function onLeave(el, done) {
     <BuildsDialog />
     <SyncDepotDialog />
     <OnboardGuide />
-    <WebFolderPicker />
 
     <!-- 悬浮说明：全局唯一，Teleport 到 body，浮在弹窗之上 -->
     <TipLayer />
@@ -267,40 +206,6 @@ function onLeave(el, done) {
           </div>
           <div class="text-label text-muted">
             {{ t('文件夹或压缩包') }}
-          </div>
-        </div>
-      </div>
-    </Transition>
-
-    <!-- 网页版：压缩包上传到服务器 -->
-    <Transition
-      enter-active-class="transition duration-150"
-      enter-from-class="opacity-0"
-      leave-active-class="transition duration-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="webUploading"
-        class="fixed inset-0 z-[58] grid place-items-center pointer-events-none"
-      >
-        <div class="absolute inset-3 rounded-card border-2 border-dashed border-accent/50 bg-black/70 backdrop-blur-sm" />
-        <div class="relative flex flex-col items-center gap-2 text-accent pointer-events-none">
-          <Upload :size="32" :stroke-width="1.8" class="animate-pulse" />
-          <div class="text-body font-semibold">
-            {{
-              webUploadInfo?.kind === 'folder'
-                ? t('正在上传文件夹…')
-                : t('正在上传压缩包…')
-            }}
-          </div>
-          <div
-            v-if="webUploadInfo?.name"
-            class="text-label text-muted max-w-[70vw] truncate"
-          >
-            {{ webUploadInfo.name }}
-            <template v-if="webUploadInfo.kind === 'folder' && webUploadInfo.total">
-              · {{ webUploadInfo.done }} / {{ webUploadInfo.total }}
-            </template>
           </div>
         </div>
       </div>

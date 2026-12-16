@@ -6,8 +6,8 @@ permissions:
 
 # 什么时候跑：
 #   - 在 GitHub 网页上手动点（Actions → 构建 → Run workflow）
-#   - 往 main 推（只为验证三个平台 + 网页部署版还能不能构建出来，不碰 Release）
-#   - 推一个 v* 标签（三个平台 + 网页部署版构建完成后一起挂到对应的 Release）
+#   - 往 main 推（只为验证三个平台 + 中转服务器部署包还能不能构建出来，不碰 Release）
+#   - 推一个 v* 标签（三个平台 + 中转服务器部署包构建完成后一起挂到对应的 Release）
 on:
   workflow_dispatch:
   push:
@@ -111,43 +111,31 @@ jobs:
           retention-days: 30
           path: ${{ matrix.paths }}
 
-  web:
-    name: 网页部署版（Node + nginx）
+  relay:
+    name: Web API 中转服务器部署包
     runs-on: ubuntu-latest
     steps:
       - name: 取代码
         uses: actions/checkout@v4
 
-      - name: 装 pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
       - name: 装 Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
-      - name: 装依赖
-        run: pnpm install --frozen-lockfile
-
-      - name: 确保 electron 二进制在
-        run: node node_modules/electron/install.js
-
-      - name: 构建网页部署包
-        run: pnpm build && node scripts/build-web-bundle.mjs
+      - name: 构建中转服务器部署包
+        run: node scripts/build-relay-bundle.mjs
 
       - name: 列出产物
-        run: ls -lh release/Cream-Pipe-web-*.tar.gz
+        run: ls -lh release/Cream-Pipe-relay-*.tar.gz
 
-      - name: 上传网页部署版
+      - name: 上传中转服务器部署包
         uses: actions/upload-artifact@v4
         with:
-          name: Cream-Pipe-web
+          name: Cream-Pipe-relay
           if-no-files-found: error
           retention-days: 30
-          path: release/Cream-Pipe-web-*.tar.gz
+          path: release/Cream-Pipe-relay-*.tar.gz
 
   test:
     name: 单元测试与文案检查
@@ -185,7 +173,7 @@ jobs:
       - name: 取代码
         uses: actions/checkout@v4
 
-      - name: 下载各平台与网页版产物
+      - name: 下载各平台与中转服务器产物
         uses: actions/download-artifact@v4
         with:
           path: dist

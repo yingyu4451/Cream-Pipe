@@ -1,14 +1,11 @@
 /**
- * 渲染层唯一能碰到后端的入口（桌面版走 Electron IPC，网页版走 HTTP/SSE）。
+ * 渲染层唯一能碰到后端的入口（通过 Electron IPC）。
  *
  * io = {
  *   platform: NodeJS.Platform,
- *   isWeb: boolean,
  *   invoke(channel, ...args): Promise<any>,
  *   subscribe(channel, handler): () => void,
- *   pathFor?(file): string,
- *   uploadDrop?(file): Promise<{ok:boolean, path?:string, error?:string}>
- *   uploadFolder?(folder, onProgress?): Promise<{ok:boolean, path?:string, error?:string}>
+ *   pathFor?(file): string
  * }
  *
  * 只暴露具体能力，不把底层传输（ipcRenderer / fetch / EventSource）交给页面。
@@ -19,8 +16,6 @@ export function createApi(io) {
   const pathFor = io.pathFor || (() => '')
   return {
     platform: io.platform,
-    isWeb: !!io.isWeb,
-
     settings: {
       get: () => invoke('settings:get'),
       save: (patch) => invoke('settings:save', patch),
@@ -103,8 +98,11 @@ export function createApi(io) {
     },
 
     steam: {
+      setMode: (mode) => invoke('api:setMode', { mode }),
       setKey: (key) => invoke('api:setKey', key),
       clearKey: () => invoke('api:clearKey'),
+      setRelay: (spec) => invoke('api:setRelay', spec),
+      clearRelay: () => invoke('api:clearRelay'),
       keyState: () => invoke('api:keyState'),
       testKey: () => invoke('api:testKey'),
       verifyApp: (dirName, via, token) => invoke('api:verifyApp', { dirName, via, token }),
@@ -122,8 +120,6 @@ export function createApi(io) {
 
     drop: {
       pathFor,
-      upload: io.uploadDrop || null,
-      uploadFolder: io.uploadFolder || null,
       analyze: (target) => invoke('drop:analyze', { target }),
       apply: (spec) => invoke('drop:apply', spec),
       cleanup: () => invoke('drop:cleanup'),

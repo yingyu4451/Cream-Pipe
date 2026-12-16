@@ -1,6 +1,6 @@
 # Cream Pipe
 
-A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux, and Web self-hosting. Manage all your Apps and Depots with one SteamSDK installation and handle configuration checks, file checks, preview uploads, real uploads, branches and publishing from a graphical interface.
+A more modern, convenient Steam Pipe GUI with support for Windows, macOS and Linux, plus an optional Web API relay server. Manage all your Apps and Depots with one SteamSDK installation and handle configuration checks, file checks, preview uploads, real uploads, branches and publishing from a graphical interface.
 
 [中文](README.md)
 
@@ -16,10 +16,10 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
   - **Check files**: checks the current Depot for invalid names, long paths, case collisions, symlinks, empty folders, `.DS_Store` and suspicious debug files;
   - **Preview upload**: runs the full build pipeline without uploading or publishing;
   - **Upload**: starts a real upload after a second confirmation, with cancellation, live logs and per-App build history.
-- **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a Publisher-level Steamworks Web API key, the **Publish builds** panel can read backend builds, set a build live or roll it back.
-- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key use the OS secure storage in the desktop app and are encrypted on the server in web mode. Without a Web API key, backend Depot lookups fall back to steamcmd.
+- **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a local Publisher-level Steamworks Web API key or the Web API relay server configured, the **Publish builds** panel can read backend builds, set a build live or roll it back.
+- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and local Web API key use the OS secure storage in the desktop app. In server relay mode the Steamworks Web API key stays on the relay server and the desktop only stores the server access key. Without a Web API key, backend Depot lookups fall back to steamcmd.
 - **Interface languages**: switch instantly between 17 UI languages (Simplified / Traditional Chinese, English, 日本語, 한국어, Русский, Español, Português, Deutsch, Français, Italiano, Polski, Türkçe, Українська, ไทย, Tiếng Việt, Bahasa Indonesia), with follow-system as the default; plurals, numbers and list separators follow each language's conventions.
-- **Self-hosted web edition**: GitHub Actions produces `Cream-Pipe-web-<version>.tar.gz` (plain Node backend + static frontend, no Electron required). nginx can serve the static files and reverse-proxy `/api/` to the Node backend, or the Node backend can serve both the frontend and API directly. File operations, steamcmd builds and Steamworks Web API calls run in the server process, and the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for setup and nginx configuration.
+- **Web API relay server**: switch the Web API setting in the desktop tool between **Local key** and **Server relay**. The relay server only stores the Steamworks Publisher Web API key, verifies the server-issued client access key and forwards allowlisted Steam Web API calls; it is not a full web client and doesn’t access your local SDK, project folders or builds. Its admin page configures and tests the key and lets you view or regenerate the access key. See [Web API relay server deployment](docs/relay-deployment.en.md).
 - **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, and update checks with incremental updates.
 
 ## Quick start
@@ -36,8 +36,8 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
 |---|---|
 | SDK path | Folder containing `tools\ContentBuilder`, e.g. `D:\SteamSDK`; choose it on first use |
 | Default project folder location | Parent folder for new App project folders; empty by default until you choose one in Settings or on the App page |
-| Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted (locally in the desktop app, on the server in web mode) |
-| Steamworks Web API key | Publisher-level key used for reading builds and publishing / rolling back; encrypted locally in the desktop app and stored on the server in web mode |
+| Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted locally |
+| Steamworks Web API key | Publisher-level key used for reading backend builds and publishing / rolling back. You can store it locally, or configure a server URL and access key to use the Web API relay server; in relay mode the Publisher key stays on the server |
 | Language | 17 languages (Simplified / Traditional Chinese, English, 日本語, 한국어, Русский, Español, Português, Deutsch, Français, Italiano, Polski, Türkçe, Українська, ไทย, Tiếng Việt, Bahasa Indonesia) / follow system |
 | UI zoom | 80%–150% |
 | Local content server | Uses the SDK's `ContentServer` for local testing; the port is configurable in Settings |
@@ -53,8 +53,8 @@ These scripts ship with Cream Pipe; they are not part of the official SDK. They 
 **Why is there no `default` branch option?**
 Steam's `SetLive` does not accept `default`. To publish a build to the default branch of a released App, use **Publish builds** and confirm it in the Steam mobile app.
 
-**How do I deploy the web edition?**
-Download `Cream-Pipe-web-<version>.tar.gz` from GitHub Actions Artifacts or the latest Release, extract it, and run `node server/web.cjs --host 127.0.0.1 --port 8787`; nginx can also serve the static files and reverse-proxy `/api/` to the backend. Requires Node.js 20+ and a readable/writable SteamSDK / steamcmd on the server. See [web deployment](docs/web-deployment.en.md) for details and environment variables.
+**How do I deploy the Web API relay server?**
+Download `Cream-Pipe-relay-<version>.tar.gz` from GitHub Actions Artifacts or the latest Release, extract it, and run `node server/relay.mjs --host 127.0.0.1 --port 8787`. Requires Node.js 20+; the server must reach `partner.steam-api.com`, and the desktop tool must reach the server URL. See [Web API relay server deployment](docs/relay-deployment.en.md) for details, environment variables and an nginx example.
 
 **A to-do item says a Depot is outside the project folder**
 That Depot's `contentroot` points outside the project folder. If that is intentional, ignore the item; otherwise edit the Depot's content folder or use "Rearrange Depots by project folder".
@@ -63,8 +63,7 @@ That Depot's `contentroot` points outside the project folder. If that is intenti
 
 - Clearing achievements is currently Windows-only (it automates the Windows Steam window).
 - On Linux / macOS, auto-update downloads the matching package and opens its location instead of replacing the app automatically; installation is manual.
-- The web edition is intended for a single admin / trusted users: all browser connections share one server state; a browser still can’t open the server’s file manager, but folder pickers browse the server through an in-page folder browser; folders and archives can be dropped directly, with folders uploaded to a temporary server directory first (slower for large folders — archives are recommended).
-- The built-in login console in the web edition on Linux servers depends on `node-pty` prebuilt binaries (the current bundle has no Linux prebuild); if it is unavailable, sign in with the account and password in Settings instead.
+- The Web API relay server only proxies Steamworks Web API calls; SDK checks, builds, uploads and file operations still run on the machine with the desktop tool.
 
 ## Development
 
@@ -74,8 +73,8 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP, with icons from Tabler Icons, electro
 pnpm install
 pnpm dev             # development
 pnpm test            # run unit tests
-pnpm web             # build, then start the plain Node web backend on 127.0.0.1:8787
-pnpm web:bundle      # build the deployable bundle release/Cream-Pipe-web-<version>.tar.gz
+pnpm relay           # start the Web API relay server on 127.0.0.1:8787
+pnpm relay:bundle    # build the relay bundle release/Cream-Pipe-relay-<version>.tar.gz
 pnpm build           # build to out/
 pnpm build:unpacked  # creates release/win-unpacked/Cream Pipe.exe
 pnpm dist            # installer + portable
@@ -96,7 +95,7 @@ Main-process code lives in `src/main/`:
 
 | File | Purpose |
 |---|---|
-| `index.js` | Main entry point, window lifecycle, IPC dispatch and web backend startup |
+| `index.js` | Main entry point, window lifecycle and IPC dispatch |
 | `handlers/` | Domain-specific IPC handlers (settings, Steam, Apps, login, builds, updates, etc.) |
 | `sdk.js` + `sdk-*.js` | App / Depot CRUD, scanning, paths and problem checks (split into focused modules) |
 | `vdf.js` / `vdf-edit.js` | VDF parsing, line-level edits and templates |
@@ -104,13 +103,12 @@ Main-process code lives in `src/main/`:
 | `steamcmdinfo.js` | Parsing steamcmd `+app_info_print` output |
 | `preflight.js` | Pre-upload file checks |
 | `archive.js` / `dropzone.js` | Archive extraction and drag-and-drop import |
-| `web-server.js` | Web HTTP / SSE server (static frontend and `/api/`) |
 | `runner.js` | PowerShell / steamcmd process output streaming |
 | `scripts.js` | Installs and checks the bundled `build.ps1` / `check.ps1` |
 | `store.js` | Settings and credential storage |
 | `updater.js` | Update checks and incremental updates |
 
-Renderer code lives in `src/renderer/src/`: components in `components/`, state split into `stores/`, the shared icon entry in `icons.js` (Tabler Icons), and styles in `style.css`. The deployable web bundle is built by `scripts/build-web-bundle.mjs` and the plain Node launcher is `scripts/web-node.cjs`; unit tests live in `test/` and run with `pnpm test`.
+Renderer code lives in `src/renderer/src/`: components in `components/`, state split into `stores/`, the shared icon entry in `icons.js` (Tabler Icons), and styles in `style.css`. The Web API relay server lives in `server/relay.mjs` and its bundle is built by `scripts/build-relay-bundle.mjs`; unit tests live in `test/` and run with `pnpm test`.
 
 Windows uses the bundled `build.ps1` / `check.ps1`; Linux and macOS use `resources/scripts/linux/build.mjs` and `check.mjs` (run by Electron's built-in Node). These scripts can also run standalone from the command line with Node.js 18+; see [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for arguments and environment variables.
 

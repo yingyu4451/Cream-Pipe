@@ -91,6 +91,21 @@ export default {
   '已清除密钥': 'Kunci dihapus',
   '密钥无效或权限不够（需要 Publisher 级别）':
     'Kunci tidak valid atau izinnya kurang (memerlukan level Publisher)',
+  "本地密钥": "Kunci lokal",
+  "服务器中转": "Relay server",
+  "服务器地址": "Alamat server",
+  "服务器访问密钥": "Kunci akses server",
+  "已保存，留空则不修改": "Tersimpan — kosongkan agar tidak berubah",
+  "测试连接": "Uji koneksi",
+  "打开服务器管理页": "Buka halaman admin server",
+  "服务器配置已保存": "Pengaturan server disimpan",
+  "已清除服务器配置": "Pengaturan server dihapus",
+  "服务器地址格式不正确": "Alamat server tidak valid",
+  "请输入服务器访问密钥": "Masukkan kunci akses server",
+  "还没有配置 Web API 中转服务器": "Server relay Web API belum dikonfigurasi",
+  "连接 Web API 中转服务器失败：{message}": "Gagal terhubung ke server relay Web API: {message}",
+  "中转服务器拒绝访问：服务器访问密钥无效或已失效": "Server relay menolak akses: kunci akses tidak valid atau sudah kedaluwarsa",
+  "中转服务器还没有配置 Steamworks Web API 密钥": "Server relay belum mengonfigurasi kunci Steamworks Web API",
   '密钥可用，能看到 {n} 个 App': 'Kunci berfungsi — {n} aplikasi terlihat',
 
   // —— Settings: interface zoom ——

@@ -21,6 +21,9 @@ const DEFAULTS = {
   // 界面缩放（对应的 webContents.setZoomFactor）：1 = 100%，设置页可调，范围 0.8–1.5
   zoomFactor: 1,
   defaultBuildMode: 'preview', // preview | live
+  // Web API 访问方式：local = 本机保存 Publisher 密钥直连；relay = 请求自建 Web API 中转服务器
+  webApiMode: 'local',
+  webApiRelayUrl: '',
   // depotId -> { name, language, os, arch }
   // Steamworks 后台的 Depot 有名称/语言/系统/架构，本地 vdf 里没有这些字段
   // （run_app_build 不需要，键写进去反而可能报错）。所以存在这里，界面上显示。
@@ -50,6 +53,10 @@ function credFile() {
 
 function apiKeyFile() {
   return path.join(app.getPath('userData'), 'webapi.key')
+}
+
+function relayKeyFile() {
+  return path.join(app.getPath('userData'), 'webapi-relay.key')
 }
 
 export function loadSettings() {
@@ -300,4 +307,106 @@ export function clearApiKey() {
 
 export function hasApiKey() {
   return fs.existsSync(apiKeyFile())
+}
+
+/* ------------------------------------------------------------------ *
+ *  Web API 中转服务器配置
+ *  中转模式下客户端只持有服务器下发的访问密钥；Steamworks Publisher
+ *  密钥保存在中转服务器端，不会下发到本机。
+ * ------------------------------------------------------------------ */
+
+export function normalizeRelayUrl(raw) {
+  const text = String(raw || '').trim()
+  if (!text) return ''
+  let u
+  try {
+    u = new URL(text)
+  } catch {
+    return ''
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return ''
+  return (u.protocol + '//' + u.host + u.pathname).replace(/\/+$/, '')
+}
+
+export async function saveRelayKey(token) {
+  if (!(await encryptionAvailable())) {
+    return { ok: false, error: t('系统不支持安全存储（safeStorage 不可用），密钥不会被保存') }
+  }
+  const clean = String(token || '').trim()
+  if (!clean) return { ok: false, error: t('请输入服务器访问密钥') }
+  try {
+    fs.mkdirSync(path.dirname(relayKeyFile()), { recursive: true })
+    fs.writeFileSync(relayKeyFile(), await safeStorage.encryptStringAsync(clean))
+    return { ok: true, tail: clean.slice(-4) }
+  } catch (e) {
+    return { ok: false, error: e.message }
+  }
+}
+
+export async function readRelayKey() {
+  try {
+    if (!fs.existsSync(relayKeyFile())) return ''
+    return await decryptFile(relayKeyFile())
+  } catch {
+    return ''
+  }
+}
+
+export function clearRelayKey() {
+  try {
+    if (fs.existsSync(relayKeyFile())) fs.unlinkSync(relayKeyFile())
+  } catch {
+    /* ignore */
+  }
+  return { ok: true }
+}
+
+export function hasRelayKey() {
+  return fs.existsSync(relayKeyFile())
+}
+
+/** 当前生效的 Web API 访问方式；真正的请求会带着这个对象走直连或中转 */
+export async function readWebApiAccess() {
+  const s = loadSettings()
+  if (s.webApiMode === 'relay') {
+    const url = normalizeRelayUrl(s.webApiRelayUrl || '')
+    const token = await readRelayKey()
+    const available = !!url && !!token
+    return {
+      mode: 'relay',
+      available,
+      url,
+      token,
+      identity: available ? `relay:${url}:${token}` : 'relay:'
+    }
+  }
+  const key = await readApiKey()
+  return {
+    mode: 'local',
+    available: !!key,
+    key,
+    identity: key ? `local:${key}` : 'local:'
+  }
+}
+
+/** 设置页用：同时返回本地密钥与服务器中转的保存状态 */
+export async function readWebApiKeyState() {
+  const s = loadSettings()
+  const mode = s.webApiMode === 'relay' ? 'relay' : 'local'
+  const key = await readApiKey()
+  const token = await readRelayKey()
+  const url = normalizeRelayUrl(s.webApiRelayUrl || '')
+  const local = { has: !!key, tail: key ? key.slice(-4) : '' }
+  const relay = {
+    has: !!token,
+    ready: !!url && !!token,
+    tail: token ? token.slice(-4) : '',
+    url
+  }
+  return {
+    mode,
+    has: mode === 'relay' ? relay.ready : local.has,
+    local,
+    relay
+  }
 }

@@ -87,6 +87,21 @@ export default {
   '已清除密钥': 'Chave removida',
   '密钥无效或权限不够（需要 Publisher 级别）':
     'A chave é inválida ou não tem permissão suficiente (nível Publisher necessário)',
+  "本地密钥": "Chave local",
+  "服务器中转": "Servidor relay",
+  "服务器地址": "Endereço do servidor",
+  "服务器访问密钥": "Chave de acesso do servidor",
+  "已保存，留空则不修改": "Salvo — deixe em branco para não alterar",
+  "测试连接": "Testar conexão",
+  "打开服务器管理页": "Abrir página de administração do servidor",
+  "服务器配置已保存": "Configurações do servidor salvas",
+  "已清除服务器配置": "Configurações do servidor limpas",
+  "服务器地址格式不正确": "Endereço do servidor inválido",
+  "请输入服务器访问密钥": "Digite a chave de acesso do servidor",
+  "还没有配置 Web API 中转服务器": "Nenhum servidor relay da Web API configurado",
+  "连接 Web API 中转服务器失败：{message}": "Não foi possível conectar ao servidor relay da Web API: {message}",
+  "中转服务器拒绝访问：服务器访问密钥无效或已失效": "O servidor relay negou o acesso: a chave de acesso é inválida ou expirou",
+  "中转服务器还没有配置 Steamworks Web API 密钥": "O servidor relay não tem uma chave da Steamworks Web API configurada",
   '密钥可用，能看到 {n} 个 App': 'Chave válida — {n} app visível|Chave válida — {n} apps visíveis',
 
   // Settings page: interface zoom

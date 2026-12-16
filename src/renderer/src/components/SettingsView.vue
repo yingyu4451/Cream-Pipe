@@ -184,8 +184,6 @@ async function saveBuilds() {
 
 /* ---- 工具自身的更新 ---- */
 
-const isWeb = window.api.isWeb === true
-
 function openExternal(url) {
   window.api.shell.openExternal(url)
 }
@@ -298,7 +296,7 @@ async function openContentBuilder() {
         </section>
 
         <!-- 凭据 -->
-        <SettingsLoginCard :is-web="isWeb" :reload="reloadSettings" v-model:saving="saving" />
+        <SettingsLoginCard :reload="reloadSettings" v-model:saving="saving" />
 
       </div>
 
@@ -367,7 +365,7 @@ async function openContentBuilder() {
         </section>
 
         <!-- 关于 & 更新 -->
-        <SettingsAboutCard :is-web="isWeb" />
+        <SettingsAboutCard />
       </div>
     </div>
   </div>
