@@ -138,7 +138,6 @@ export default {
   '还没有记录': 'No records yet',
   '↑↓ 选择，Enter 填入': '↑↓ to choose, Enter to fill in',
   '（没有名字）': '(no name)',
-  '本地文件夹：{name}': 'Local folder: {name}',
   '本地已有': 'Local',
   '本地已有，不能再创建': 'Already exists locally — cannot create another',
   '读后台 Depot': 'Read depots from the backend',
@@ -148,8 +147,6 @@ export default {
   '展开已知 App 列表': 'Show known apps',
   '已知 App': 'Known apps',
   '没有匹配的 App —— 可以继续手填 AppID': 'No matching app — you can still type the AppID manually',
-  'AppID 不在密钥权限内 —— 还能继续建，但「读后台 Depot」「同步 Depot」会 403。':
-    'This AppID is outside the API key permissions — you can still create it, but “Read backend depots” and “Sync depot” will return 403.',
   'AppID {id} 已经被本地 App「{names}」用了 —— 再建一个就是两个本地 App 指着同一个 Steam App，构建会传到同一处。':
     'AppID {id} is already used by the local app “{names}” — creating another one means two local apps point at the same Steam app and builds land in the same place.',
   '改用它': 'Use that app',

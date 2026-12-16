@@ -23,14 +23,16 @@ import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { t, listSeparator } from '../i18n/index.js'
 
 const el = ref(null)
-const nameInput = ref(null)
 const lookedUp = ref('')
 const resolvedName = ref('')
 
 onMounted(() => {
   if (!el.value) return
   gsap.fromTo(el.value, { opacity: 0, y: 18, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' })
-  nextTick(() => nameInput.value?.focus())
+  nextTick(() => {
+    appIdRef.value?.focus()
+    closeAppPick()
+  })
 })
 
 const w = computed(() => state.wizard)
@@ -120,11 +122,6 @@ const knownStatus = computed(() => {
   if (state.hasApiKey && state.partnerAppCount) return t('已拉取 {n} 个 App（Web API 密钥）', { n: state.partnerAppCount })
   if (knownApps.value.length) return t('用过的 App {n} 个', { n: knownApps.value.length })
   return t('还没有记录')
-})
-
-const appIdKnown = computed(() => {
-  const id = String(w.value?.appId || '').trim()
-  return !id || knownApps.value.some((a) => String(a.appId) === id)
 })
 
 function pickKnownApp(a) {
@@ -288,18 +285,6 @@ function goExisting() {
       </header>
 
       <div class="p-6 flex flex-col gap-4">
-        <!-- 名字 -->
-        <label class="flex flex-col gap-1.5">
-          <span class="text-label text-muted">{{ t('App 名字') }}</span>
-          <input
-            ref="nameInput"
-            :value="w.name"
-            :placeholder="t('例如 MyGame')"
-            class="h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
-            @input="wizardNameChanged($event.target.value)"
-          />
-        </label>
-
         <!-- AppID -->
         <div class="flex flex-col gap-1.5">
           <span class="text-label text-muted">AppID</span>
@@ -369,13 +354,6 @@ function goExisting() {
               >
                 <span class="num text-label text-accent shrink-0">{{ a.appId }}</span>
                 <span class="text-label text-muted truncate">{{ a.name || t('（没有名字）') }}</span>
-                <span
-                  v-if="a.localName && a.localName !== a.name"
-                  class="text-micro text-faint truncate"
-                  :title="t('本地文件夹：{name}', { name: a.localName })"
-                >
-                  {{ a.localName }}
-                </span>
                 <span v-if="a.local" class="ml-auto shrink-0 text-micro text-faint">{{ t('本地已有') }}</span>
               </button>
               <div class="px-3 py-1.5 mt-1 border-t border-line-soft text-micro text-faint">
@@ -389,10 +367,6 @@ function goExisting() {
             </button>
           </div>
 
-          <span v-if="appIdOk && !appIdKnown" class="text-micro text-amber">
-            {{ t('AppID 不在密钥权限内 —— 还能继续建，但「读后台 Depot」「同步 Depot」会 403。') }}
-          </span>
-
           <div
             v-if="appIdConflict.length"
             class="rounded-card border border-amber/26 bg-amber/6 px-3 py-2 flex items-center gap-2 flex-wrap"
@@ -403,6 +377,17 @@ function goExisting() {
             <button class="btn btn-sm px-2 " @click="goExisting">{{ t('改用它') }}</button>
           </div>
         </div>
+
+        <!-- 名字 -->
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label text-muted">{{ t('App 名字') }}</span>
+          <input
+            :value="w.name"
+            :placeholder="t('例如 MyGame')"
+            class="h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
+            @input="wizardNameChanged($event.target.value)"
+          />
+        </label>
 
         <!-- 描述 -->
         <label class="flex flex-col gap-1.5">

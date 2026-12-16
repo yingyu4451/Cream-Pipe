@@ -169,13 +169,6 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
           </div>
         </div>
 
-        <!-- 上膛后的提示条 -->
-        <div
-          v-if="armed"
-          class="rounded-card border border-danger/30 bg-danger/7 px-3.5 py-2.5 text-label text-danger"
-        >
-          {{ t('再点一次底下那个红色按钮才会真的删。改勾选或关掉窗口都会取消。') }}
-        </div>
       </div>
 
       <footer class="px-6 py-4 border-t border-line flex items-center gap-2">

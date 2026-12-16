@@ -51,8 +51,6 @@ export default {
   '跳过（不在 buildsRoot 内）': 'Skipped (outside buildsRoot)',
   '没有可删的内容目录，所以这次只会删脚本。':
     'No deletable content folders, so only the scripts will be deleted.',
-  '再点一次底下那个红色按钮才会真的删。改勾选或关掉窗口都会取消。':
-    'Click the red button below again to really delete. Changing the checkbox or closing the window cancels this.',
   'Steam 后台的 App / Depot 不受影响': 'Apps and depots in the Steamworks backend are not affected',
   '取消': 'Cancel',
   '删除中…': 'Deleting...',
