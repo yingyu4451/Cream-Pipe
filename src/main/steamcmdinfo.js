@@ -161,6 +161,15 @@ function runSteamcmd({ steamcmd, args, password, cwd, timeoutMs = TIMEOUT_MS }) 
       resolve({ ok: false, error: t('无法启动 steamcmd：{error}', { error: e.message }) })
       return
     }
+    // 没有密码时（缓存登录 / 匿名）立刻关掉 stdin：万一缓存失效，
+    // steamcmd 的 password: 提示会一直等输入直到超时。
+    if (!password) {
+      try {
+        child.stdin?.end()
+      } catch {
+        /* ignore */
+      }
+    }
 
     let out = ''
     let err = ''

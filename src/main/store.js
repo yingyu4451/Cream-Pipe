@@ -252,6 +252,54 @@ export function hasPassword() {
   return fs.existsSync(credFile())
 }
 
+/**
+ * 启动时清掉读不出来的加密文件。
+ *
+ * 1.4.0 更名时 userData 从 steamsdk-tool 换成 cream-pipe。Windows 上 safeStorage 的解密密钥
+ * 跟着各自 userData 的 Local State 走，新目录启动时已经生成了自己的密钥；旧版迁移把旧密文
+ * 复制过来了，却没法把它变成新密钥能解开的数据。于是密文一直留在新目录里：界面按
+ * 「文件存在」显示已保存，真正读密码时却解密失败返回空，上传就一直要求登录。
+ *
+ * 这里逐项试解一次：读不出来的文件改名成 .unreadable-<时间> 留作备份，
+ * 同时把设置里的「已保存」标记关掉，让界面如实显示未保存。
+ * 新保存的密码/密钥不受影响。
+ */
+export async function repairUnreadableSecrets() {
+  const result = { password: false, apiKey: false, relayKey: false }
+  if (!(await encryptionAvailable())) return result
+
+  const targets = [
+    { key: 'password', file: credFile(), flag: 'rememberPassword' },
+    { key: 'apiKey', file: apiKeyFile(), flag: 'hasApiKey' },
+    { key: 'relayKey', file: relayKeyFile() }
+  ]
+  const flags = []
+  for (const item of targets) {
+    if (!fs.existsSync(item.file)) continue
+    let readable = false
+    try {
+      const res = await safeStorage.decryptStringAsync(fs.readFileSync(item.file))
+      readable = typeof res?.result === 'string'
+    } catch {
+      readable = false
+    }
+    if (readable) continue
+    try {
+      fs.renameSync(item.file, `${item.file}.unreadable-${Date.now()}`)
+      result[item.key] = true
+      if (item.flag) flags.push(item.flag)
+    } catch {
+      /* 改名失败就留着；readPassword/readApiKey 仍然会返回空，界面不会再显示已保存 */
+    }
+  }
+  if (flags.length) {
+    const patch = {}
+    for (const flag of flags) patch[flag] = false
+    saveSettings(patch)
+  }
+  return result
+}
+
 /** 给「删除登录凭证」用：密码文件到底在哪 */
 export function credentialsPath() {
   return credFile()

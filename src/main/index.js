@@ -2,11 +2,12 @@ import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 
-import { loadSettings, saveSettings } from './store.js'
+import { loadSettings, saveSettings, repairUnreadableSecrets } from './store.js'
 import { cleanupProbe } from './dropzone.js'
 import { pruneOldDownloads } from './updater.js'
 import { listRuns, killAllRuns } from './runner.js'
 import { resolveBundledScriptsDir, setBundledScriptsDir } from './scripts.js'
+import { migrateLegacyUserData } from './legacy-migration.js'
 import { setLanguage, t } from './i18n.js'
 import { isWindows } from './platform.js'
 import * as settingsHandlers from './handlers/settings.js'
@@ -180,26 +181,6 @@ function registerIpc() {
  *  生命周期
  * ------------------------------------------------------------------ */
 
-/** 从旧品牌 SteamSDK Tool 的 userData 目录迁移设置、凭据与密钥（仅打包版，首次运行新名字时） */
-function migrateLegacyUserData() {
-  if (!app.isPackaged) return
-  try {
-    const newDir = app.getPath('userData')
-    const oldDir = path.join(app.getPath('appData'), 'steamsdk-tool')
-    if (path.resolve(newDir) === path.resolve(oldDir)) return
-    if (fs.existsSync(path.join(newDir, 'settings.json'))) return
-    if (!fs.existsSync(oldDir)) return
-    fs.mkdirSync(newDir, { recursive: true })
-    for (const name of ['settings.json', 'credentials.bin', 'webapi.key', 'Local State', 'depot-platforms.json']) {
-      const from = path.join(oldDir, name)
-      const to = path.join(newDir, name)
-      if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to)
-    }
-  } catch {
-    /* 迁移失败不挡启动，用户仍可在设置里重新填 */
-  }
-}
-
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -211,7 +192,15 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(async () => {
-    migrateLegacyUserData()
+    // 旧品牌 → Cream Pipe 的首次迁移：只带明文设置与缓存。
+    // 加密文件（密码、Web API 密钥）不能跨 userData 搬，搬过去只会解不开。
+    migrateLegacyUserData({
+      appDataDir: app.getPath('appData'),
+      newUserDataDir: app.getPath('userData'),
+      isPackaged: app.isPackaged
+    })
+    // 已经迁移过的旧版本可能留下了读不出来的加密文件：改名备份并清掉「已保存」标记
+    await repairUnreadableSecrets()
     // 任务栏 / 开始菜单靠这个 ID 认「这是哪个应用」。
     //
     // **开发版必须用另一个 ID**：开发时跑的是 node_modules\electron\dist\electron.exe，

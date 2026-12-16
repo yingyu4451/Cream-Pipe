@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// steam-sdk-tool:script-version 2
+// steam-sdk-tool:script-version 3
 /**
  * build.mjs — Linux 版 SteamPipe 构建/上传脚本（独立于 Windows 的 build.ps1）
  *
@@ -22,6 +22,7 @@
  * 环境变量：
  *   STEAMSDK_BUILD_PASSWORD   Steam 密码（只走 stdin，不进命令行/日志）
  *   STEAMSDK_GUARD_CODE       Steam Guard / 手机令牌验证码（可选，作为 stdin 第二行）
+ *   STEAMSDK_USE_CACHED_LOGIN 设为 1 且没有密码时只用 steamcmd 缓存登录，不等待密码输入
  *   STEAMSDK_SKIP_DEPOTS      逗号分隔的 DepotID 列表
  *   STEAMSDK_STEAMCMD         覆盖 steamcmd 可执行文件路径（可选）
  *   STEAMSDK_CONTENT_BUILDER  覆盖 ContentBuilder 目录（可选）
@@ -378,12 +379,12 @@ function writeFailureDiagnosis(text, exitCode, consoleLogPath) {
   if (consoleLogPath && fs.existsSync(consoleLogPath)) console.log(`  完整 steamcmd 输出: ${consoleLogPath}`)
 }
 
-async function runSteamcmd(steamcmd, args, { password, guard, collect }) {
+async function runSteamcmd(steamcmd, args, { password, guard, collect, cachedLogin = false }) {
   return await new Promise((resolve) => {
     let child
     try {
       child = spawn(steamcmd, args, {
-        stdio: [password ? 'pipe' : 'inherit', 'pipe', 'pipe'],
+        stdio: [password || cachedLogin ? 'pipe' : 'inherit', 'pipe', 'pipe'],
         windowsHide: process.platform === 'win32'
       })
     } catch (e) {
@@ -422,6 +423,9 @@ async function runSteamcmd(steamcmd, args, { password, guard, collect }) {
       child.stdin.write(password)
       if (guard) child.stdin.write(`\n${guard}`)
       child.stdin.write('\n')
+      child.stdin.end()
+    } else if (cachedLogin) {
+      // 只用缓存登录：立刻给 EOF，缓存失效时也别停在 password: 提示上
       child.stdin.end()
     }
 
@@ -601,6 +605,7 @@ async function main() {
     const args = ['+login', opts.user, '+run_app_build', runVdf, '+quit']
     const password = process.env.STEAMSDK_BUILD_PASSWORD || ''
     const guard = process.env.STEAMSDK_GUARD_CODE || ''
+    const cachedLogin = !password && process.env.STEAMSDK_USE_CACHED_LOGIN === '1'
 
     console.log('')
     console.log(`> steamcmd +login ${opts.user} +run_app_build ${runVdf} +quit`)
@@ -608,6 +613,8 @@ async function main() {
     if (password) {
       console.log('Using password from STEAMSDK_BUILD_PASSWORD.')
       if (guard) console.log('Using Steam Guard code from STEAMSDK_GUARD_CODE.')
+    } else if (cachedLogin) {
+      console.log('Using cached steamcmd login (no password needed).')
     } else {
       console.log('No STEAMSDK_BUILD_PASSWORD set; steamcmd will prompt.')
     }
@@ -615,7 +622,8 @@ async function main() {
     const res = await runSteamcmd(steamcmd, args, {
       password,
       guard,
-      collect: true
+      collect: true,
+      cachedLogin
     })
     const exit = res.code
     if (res.error) {

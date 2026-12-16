@@ -1,4 +1,4 @@
-﻿# steam-sdk-tool:script-version 3
+﻿# steam-sdk-tool:script-version 4
 #Requires -Version 5.1
 <#
     build.ps1 - upload one Steam app build with the single shared SDK.
@@ -362,6 +362,8 @@ try {
     #     根本刷不出来，所以「看到提示再回答」这条路走不通，
     #     只能提前把密码写进它的 stdin，让它自己读走。
     $pw = $env:STEAMSDK_BUILD_PASSWORD
+    # 没有密码但 steamcmd 自己有缓存登录令牌时，工具会设置 STEAMSDK_USE_CACHED_LOGIN=1。
+    # 这时不能让 steamcmd 停在 password: 提示上等用户输入（工具是管道启动的）。
     # 账号绑了手机令牌 / 邮箱令牌时，steamcmd 登完密码还会要一个 Steam Guard 码。
     # 它的提示走 stdout，接管道时是块缓冲的、经常刷不出来，所以不能等提示 ——
     # 直接把码作为 stdin 的第二行写进去（steamcmd 是先读 password: 再读 code:）。
@@ -374,6 +376,14 @@ try {
         } else {
             $pw | & $steamcmd @cmdArgs 2>&1 | ForEach-Object { Write-SteamcmdLine $_ }
         }
+        $exit = $LASTEXITCODE
+        if ($script:consoleLines.Count -gt 0) {
+            try { [IO.File]::WriteAllLines($consoleLogPath, $script:consoleLines, (New-Object Text.UTF8Encoding($false))) } catch { }
+        }
+    } elseif ($env:STEAMSDK_USE_CACHED_LOGIN -eq '1') {
+        Write-Host "Using cached steamcmd login (no password needed)." -ForegroundColor DarkGray
+        # stdin 立即给 EOF：缓存令牌有效就正常登录，失效时也不会卡在 password: 提示
+        $null | & $steamcmd @cmdArgs 2>&1 | ForEach-Object { Write-SteamcmdLine $_ }
         $exit = $LASTEXITCODE
         if ($script:consoleLines.Count -gt 0) {
             try { [IO.File]::WriteAllLines($consoleLogPath, $script:consoleLines, (New-Object Text.UTF8Encoding($false))) } catch { }

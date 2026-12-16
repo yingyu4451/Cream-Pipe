@@ -8,6 +8,7 @@ import { t } from '../i18n.js'
 import { isWindows, isMac } from '../platform.js'
 import { ensureRunScript } from './sdk.js'
 import { currentPassword } from './password-cache.js'
+import { resolveBuildAuth, hasSteamcmdCachedLogin } from '../build-auth.js'
 
 export function register(ctx) {
   const { handleIpc } = ctx
@@ -45,9 +46,14 @@ export function register(ctx) {
 
     const pw = await currentPassword(password, s.account, { allowCache: !!String(guardCode || '').trim() })
 
-    // 这台机器上 steamcmd 没有缓存凭据（日志里明确写 Cached credentials not found），
-    // 所以没有密码就没法构建 —— 直接说清楚，不要让用户对着卡住的进程发呆。
-    if (!pw) {
+    // 没有保存/输入的密码时，只要 steamcmd 自己还有缓存登录令牌就照样能构建；
+    // 两者都没有才让用户补密码。
+    const auth = resolveBuildAuth({
+      password: pw,
+      guardCode,
+      steamcmdCached: hasSteamcmdCachedLogin(s)
+    })
+    if (auth.missing) {
       return {
         ok: false,
         needsPassword: true,
@@ -70,9 +76,10 @@ export function register(ctx) {
       args,
       cwd: p.contentBuilder,
       label: (local ? t('本地服务器') : preview ? 'Preview' : t('正式上传')) + ' ' + dirName,
-      password: pw,
+      password: auth.password,
       env: {
-        STEAMSDK_BUILD_PASSWORD: pw,
+        STEAMSDK_BUILD_PASSWORD: auth.password,
+        STEAMSDK_USE_CACHED_LOGIN: auth.useCachedLogin ? '1' : '',
         STEAMSDK_GUARD_CODE: String(guardCode || '').trim(),
         ...(skipDepots.length ? { STEAMSDK_SKIP_DEPOTS: skipDepots.join(',') } : {})
       },

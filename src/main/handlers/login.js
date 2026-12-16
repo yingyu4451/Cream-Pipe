@@ -4,7 +4,7 @@ import {
   loadSettings,
   savePassword,
   clearPassword,
-  hasPassword
+  readPassword
 } from '../store.js'
 import { getPaths, readSteamLogin } from '../sdk.js'
 import { loginTest } from '../login.js'
@@ -71,10 +71,10 @@ export function register(ctx) {
     return { ok: true }
   })
 
-  handleIpc('login:state', () => {
+  handleIpc('login:state', async () => {
     const s = loadSettings()
     const sc = readSteamLogin(s)
-    const savedPassword = hasPassword()
+    const savedPassword = !!(await readPassword())
     return {
       ok: true,
       steamcmd: sc,
@@ -86,11 +86,11 @@ export function register(ctx) {
 
   /** 「删除登录凭证」：先看有什么，再决定清不清 */
   handleIpc('login:describe', () => describeLogin(loadSettings()))
-  handleIpc('login:forget', () => {
+  handleIpc('login:forget', async () => {
     clearPasswordCache()
     const r = forgetLogin(loadSettings())
     // 清完把界面上的标记同步过去，标题栏那颗「凭据已存」要立刻消失
-    return { ...r, hasPassword: hasPassword() }
+    return { ...r, hasPassword: !!(await readPassword()) }
   })
 
   handleIpc('cred:set', async (_e, password) => {

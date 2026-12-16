@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { KeyOff, LoaderCircle, Check, TriangleAlert } from '../icons.js'
-import { state, openLogin, openForget, testTypedLogin, toast } from '../store.js'
+import { state, openLogin, openForget, testTypedLogin, checkLogin, toast } from '../store.js'
 import { t } from '../i18n/index.js'
 
 /**
@@ -34,6 +34,10 @@ const needGuard = computed(
   () => loginPhase.value === 'fail' && loginResult.value?.reason === 'steam-guard'
 )
 const mobileWaiting = computed(() => loginPhase.value === 'checking' && state.loginWait?.kind === 'mobile')
+const loginWho = computed(() => {
+  const acc = state.login?.steamcmd?.account || ''
+  return acc ? ` · ${acc}` : ''
+})
 const loginMsg = computed(() => {
   if (loginPhase.value === 'checking') {
     return mobileWaiting.value
@@ -104,6 +108,7 @@ async function verifyAndSave() {
       passwordDraft.value = ''
     }
     loginPhase.value = 'ok'
+    await checkLogin()
     await props.reload()
     flash(
       savedPassword
@@ -120,6 +125,7 @@ async function verifyAndSave() {
 
 onMounted(() => {
   accountDraft.value = state.settings?.account || ''
+  checkLogin()
 })
 
 // 「删除登录凭证」会清掉 settings.account；输入框里的旧账号/密码草稿也要跟着清掉
@@ -145,6 +151,12 @@ watch(
         {{ state.hasPassword ? t('已保存') : t('未保存') }}
       </span>
       <span v-if="!state.encryptionAvailable" class="pill pill-bad">{{ t('系统不支持加密存储') }}</span>
+    </div>
+    <div
+      v-if="!state.hasPassword && state.login?.steamcmd?.cached"
+      class="mt-2 text-label text-muted"
+    >
+      {{ t('已登录{who} —— steamcmd 记住了，以后构建不用再输密码', { who: loginWho }) }}
     </div>
 
     <div class="mt-3.5 flex flex-col gap-2.5">

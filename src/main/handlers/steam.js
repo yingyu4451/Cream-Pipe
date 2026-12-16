@@ -34,6 +34,7 @@ import {
 import { fetchAppDepotsViaSteamcmd } from '../steamcmdinfo.js'
 import { createDepotPlatformService } from '../depot-platforms.js'
 import { t } from '../i18n.js'
+import { hasSteamcmdCachedLogin } from '../build-auth.js'
 
 /**
  * `GetPartnerAppListForWebAPIKey` 是一次 20–40 KB 的网络请求，命中 10 分钟缓存。
@@ -124,7 +125,8 @@ async function viaSteamcmd(appId, settings) {
     }
   }
   const password = await readPassword()
-  if (!password) {
+  const cachedLogin = hasSteamcmdCachedLogin(settings)
+  if (!password && !cachedLogin) {
     return {
       ok: false,
       needsPassword: true,
