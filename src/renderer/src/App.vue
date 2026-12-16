@@ -212,23 +212,31 @@ function onLeave(el, done) {
       </div>
     </Transition>
 
-    <Transition
-      enter-active-class="transition duration-200"
-      enter-from-class="opacity-0 -translate-y-2"
-      leave-active-class="transition duration-150"
-      leave-to-class="opacity-0 -translate-y-1"
-    >
-      <div
-        v-if="state.toast"
-        class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-card border text-body shadow-2xl max-w-[80vw] truncate"
-        :class="
-          state.toast.tone === 'bad'
-            ? 'border-danger/30 bg-danger/12 text-danger'
-            : 'border-accent/30 bg-surface-2 text-accent'
-        "
+    <!--
+      提示条必须 Teleport 到 body 并压在其它浮层之上：
+      好几个弹窗（生成版本上线 / 分支管理 / Depot 同步）本身也 Teleport 到了 body，
+      留在 #app 的 z-10 层里会被它们盖住，「再点一次空白处关闭窗口」就会藏在弹窗底下。
+      z-[400] 高于弹窗（≤80）和悬浮说明（300）。
+    -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200"
+        enter-from-class="opacity-0 -translate-y-2"
+        leave-active-class="transition duration-150"
+        leave-to-class="opacity-0 -translate-y-1"
       >
-        {{ state.toast.text }}
-      </div>
-    </Transition>
+        <div
+          v-if="state.toast"
+          class="fixed top-14 left-1/2 -translate-x-1/2 z-[400] px-4 py-2.5 rounded-card border text-body shadow-2xl max-w-[80vw] truncate"
+          :class="
+            state.toast.tone === 'bad'
+              ? 'border-danger/30 bg-danger/12 text-danger'
+              : 'border-accent/30 bg-surface-2 text-accent'
+          "
+        >
+          {{ state.toast.text }}
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
