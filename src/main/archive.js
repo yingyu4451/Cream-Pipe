@@ -86,10 +86,20 @@ export function archiveBaseName(archive) {
 
 /** 7zip-bin 里的 7za 路径；打包进 asar 后必须换成 app.asar.unpacked 才能执行 */
 function sevenZipPath() {
-  const raw = bin7z?.path7za || '7za'
+  let raw = bin7z?.path7za || '7za'
   if (raw.includes('app.asar')) {
     const unpacked = raw.replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2')
-    if (fs.existsSync(unpacked)) return unpacked
+    if (fs.existsSync(unpacked)) raw = unpacked
+  }
+  // npm 包里的 Linux/macOS 7za 默认没有执行位（0644），直接 spawn 会 EACCES。
+  // 安装后在可写位置补一次；只读打包目录（AppImage）由 scripts/after-pack.cjs 提前设置。
+  if (process.platform !== 'win32' && raw !== '7za') {
+    try {
+      const st = fs.statSync(raw)
+      if (st.isFile() && (st.mode & 0o111) === 0) fs.chmodSync(raw, 0o755)
+    } catch {
+      /* 无法修改权限时仍交给 spawn 报错，错误信息会在 run7za 中返回 */
+    }
   }
   return raw
 }
