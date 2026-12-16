@@ -73,6 +73,23 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # pnpm store 已经由上面的 setup-node 缓存；这里再缓存 Electron 与
+      # electron-builder 下载的二进制（Electron 压缩包、NSIS 等），三个平台各存各的，
+      # 依赖版本不变时不必每次打包都重新下载。
+      - name: 缓存 Electron 与 electron-builder
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ runner.os }}-electron-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
       - name: Linux 打包依赖
         if: runner.os == 'Linux'
         run: |
