@@ -10,12 +10,14 @@ defineProps({
   tone: { type: String, default: 'default' },
   /** 自定义图标像素尺寸；0 = 使用默认值 */
   iconSize: { type: Number, default: 0 },
+  /** 不要图标底框：去掉边框和背景色，只保留图标本身 */
+  plain: { type: Boolean, default: false },
 })
 </script>
 
 <template>
   <div class="empty-state" :class="compact?'empty-state-compact':''">
-    <div v-if="icon" class="empty-icon" :class="tone==='danger'?'empty-icon-danger':''">
+    <div v-if="icon" class="empty-icon" :class="[tone==='danger'?'empty-icon-danger':'', plain?'empty-icon-plain':'']">
       <component :is="icon" :size="iconSize || (compact ? 16 : 20)" :stroke-width="1.8" />
     </div>
     <div v-if="title" class="empty-title">{{ title }}</div>

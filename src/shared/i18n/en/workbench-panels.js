@@ -45,7 +45,6 @@ export default {
   '带验证码重试': 'Retry with code',
   '上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。':
     'Uploaded. One step left: publish this build (the target branch comes from the vdf).',
-  '打开构建页': 'Open builds page',
   '知道了': 'Got it',
 
   // —— NewDepotSlideover：头部 / 后台读取 ——
