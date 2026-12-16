@@ -53,5 +53,11 @@ export default {
   '请求失败（HTTP {status}）': "Yêu cầu thất bại (HTTP {status})",
   '上传压缩包失败：{message}': "Tải gói nén lên thất bại: {message}",
   '正在上传压缩包…': "Đang tải gói nén lên...",
+  "选择服务器上的文件夹": "Chọn thư mục trên máy chủ",
+  "上一级": "Thư mục cha",
+  "选择当前文件夹": "Chọn thư mục này",
+  "没有子文件夹": "Không có thư mục con",
+  "正在上传文件夹…": "Đang tải thư mục lên…",
+  "上传文件夹失败：{message}": "Không thể tải thư mục lên: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。': "Bản web không hỗ trợ kéo thả thư mục trực tiếp — hãy nén thư mục thành gói nén được hỗ trợ rồi kéo vào."
 }

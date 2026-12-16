@@ -82,6 +82,12 @@ export default {
   '请求失败（HTTP {status}）': 'Falha na requisição (HTTP {status})',
   '上传压缩包失败：{message}': 'Falha ao enviar o arquivo compactado: {message}',
   '正在上传压缩包…': 'Enviando o arquivo compactado...',
+  "选择服务器上的文件夹": "Escolha uma pasta no servidor",
+  "上一级": "Acima",
+  "选择当前文件夹": "Selecionar esta pasta",
+  "没有子文件夹": "Nenhuma subpasta",
+  "正在上传文件夹…": "Enviando pasta…",
+  "上传文件夹失败：{message}": "Não foi possível enviar a pasta: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'A versão web não aceita pastas diretamente — compacte a pasta em um formato suportado e arraste o arquivo.'
 }

@@ -72,6 +72,12 @@ export default {
   '请求失败（HTTP {status}）': 'Anfrage fehlgeschlagen (HTTP {status})',
   '上传压缩包失败：{message}': 'Archiv-Upload fehlgeschlagen: {message}',
   '正在上传压缩包…': 'Archiv wird hochgeladen…',
+  "选择服务器上的文件夹": "Ordner auf dem Server auswählen",
+  "上一级": "Übergeordnet",
+  "选择当前文件夹": "Diesen Ordner auswählen",
+  "没有子文件夹": "Keine Unterordner",
+  "正在上传文件夹…": "Ordner wird hochgeladen…",
+  "上传文件夹失败：{message}": "Ordner konnte nicht hochgeladen werden: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'Die Webversion akzeptiert keine Ordner direkt – packe sie zuerst in ein unterstütztes Archiv und ziehe dieses hinein.'
 }

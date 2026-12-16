@@ -121,11 +121,8 @@ export async function createWebApi() {
   async function invoke(channel, ...args) {
     /* ---- 只在浏览器里处理的通道 ---- */
     if (channel === 'sdk:pickFolder') {
-      const cur = args[0] || ''
-      const next = window.prompt(t('选择文件夹路径（输入服务器上的绝对路径）'), cur)
-      if (next == null) return { ok: false }
-      const p = String(next).trim()
-      return p ? { ok: true, path: p } : { ok: false }
+      const { pickServerFolder } = await import('./stores/webFolderPicker.js')
+      return pickServerFolder(args[0] || '')
     }
     if (channel === 'shell:openExternal') {
       const url = String(args[0] || '')
@@ -206,12 +203,96 @@ export async function createWebApi() {
     return data
   }
 
+  async function uploadFolder(folder, onProgress) {
+    const name = folder?.name || 'folder'
+    const files = Array.isArray(folder?.files) ? folder.files : []
+    let res
+    try {
+      res = await fetch('/api/drop-folder/start', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      })
+    } catch (e) {
+      return { ok: false, error: t('上传文件夹失败：{message}', { message: e?.message || String(e) }) }
+    }
+    let startData = null
+    try {
+      startData = await res.json()
+    } catch {
+      /* 不是 JSON */
+    }
+    if (!res.ok || !startData?.ok || !startData.id) {
+      return {
+        ok: false,
+        error: t('上传文件夹失败：{message}', { message: startData?.error || 'HTTP ' + res.status })
+      }
+    }
+
+    const uploadId = startData.id
+    const rootPath = startData.path || ''
+    const total = files.length
+    let next = 0
+    let done = 0
+    let uploadedBytes = 0
+    let failure = ''
+
+    async function worker() {
+      while (!failure) {
+        const index = next++
+        if (index >= total) return
+        const item = files[index]
+        let fileRes
+        try {
+          fileRes = await fetch(
+            '/api/drop-folder/file?id=' +
+              encodeURIComponent(uploadId) +
+              '&path=' +
+              // 上传目录里保留根文件夹名，分析后的名字才是用户拖进来的文件夹名
+              encodeURIComponent(`${startData.name || 'folder'}/${item.path || ''}`),
+            {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/octet-stream' },
+              body: item.file
+            }
+          )
+        } catch (e) {
+          failure = e?.message || String(e)
+          return
+        }
+        let data = null
+        try {
+          data = await fileRes.json()
+        } catch {
+          /* 不是 JSON */
+        }
+        if (!fileRes.ok || !data?.ok) {
+          failure = data?.error || 'HTTP ' + fileRes.status
+          return
+        }
+        done++
+        uploadedBytes += item.file?.size || 0
+        onProgress?.({ done, total, bytes: uploadedBytes, name })
+      }
+    }
+
+    const workers = Math.max(1, Math.min(4, total))
+    await Promise.all(Array.from({ length: workers }, () => worker()))
+    if (failure) {
+      return { ok: false, error: t('上传文件夹失败：{message}', { message: failure }) }
+    }
+    return { ok: true, path: rootPath }
+  }
+
   return createApi({
     platform: info.platform || 'win32',
     isWeb: true,
     invoke,
     subscribe,
     pathFor: () => '',
-    uploadDrop
+    uploadDrop,
+    uploadFolder
   })
 }

@@ -88,6 +88,12 @@ export default {
   '请求失败（HTTP {status}）': 'Error en la solicitud (HTTP {status})',
   '上传压缩包失败：{message}': 'No se pudo subir el archivo comprimido: {message}',
   '正在上传压缩包…': 'Subiendo el archivo comprimido...',
+  "选择服务器上的文件夹": "Elige una carpeta en el servidor",
+  "上一级": "Subir",
+  "选择当前文件夹": "Seleccionar esta carpeta",
+  "没有子文件夹": "No hay subcarpetas",
+  "正在上传文件夹…": "Subiendo carpeta…",
+  "上传文件夹失败：{message}": "No se pudo subir la carpeta: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'La versión web no acepta carpetas directamente; comprímela en un formato compatible y arrástrala después.'
 }

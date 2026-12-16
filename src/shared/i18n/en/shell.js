@@ -88,6 +88,12 @@ export default {
   '请求失败（HTTP {status}）': 'Request failed (HTTP {status})',
   '上传压缩包失败：{message}': 'Couldn’t upload the archive: {message}',
   '正在上传压缩包…': 'Uploading archive...',
+  "选择服务器上的文件夹": "Choose a folder on the server",
+  "上一级": "Up",
+  "选择当前文件夹": "Select this folder",
+  "没有子文件夹": "No subfolders",
+  "正在上传文件夹…": "Uploading folder...",
+  "上传文件夹失败：{message}": "Couldn’t upload the folder: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'The web version can’t accept folders directly — compress the folder into a supported archive first.'
 }

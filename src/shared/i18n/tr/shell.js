@@ -53,5 +53,11 @@ export default {
   '请求失败（HTTP {status}）': "İstek başarısız (HTTP {status})",
   '上传压缩包失败：{message}': "Arşiv yüklenemedi: {message}",
   '正在上传压缩包…': "Arşiv yükleniyor…",
+  "选择服务器上的文件夹": "Sunucudaki bir klasörü seçin",
+  "上一级": "Üst klasör",
+  "选择当前文件夹": "Bu klasörü seç",
+  "没有子文件夹": "Alt klasör yok",
+  "正在上传文件夹…": "Klasör yükleniyor…",
+  "上传文件夹失败：{message}": "Klasör yüklenemedi: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。': "Web sürümü klasörleri doğrudan kabul etmez; klasörü desteklenen bir arşive sıkıştırıp öyle sürükleyin.",
 }

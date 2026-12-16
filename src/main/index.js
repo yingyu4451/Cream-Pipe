@@ -244,20 +244,26 @@ async function invokeForWeb(channel, args) {
 
   const result = await fn({ sender }, ...args)
 
-  // 网页拖入的压缩包先上传到服务器暂存目录；导入完成后删掉原始上传文件
-  if (channel === 'drop:apply' && result?.ok && args?.[0]?.kind === 'archive' && webUploadDir) {
+  // 网页拖入的压缩包 / 文件夹先上传到服务器暂存目录；导入完成后删掉原始上传内容
+  if (channel === 'drop:apply' && result?.ok && webUploadDir) {
+    const spec = args?.[0] || {}
+    const target = spec.kind === 'archive' ? spec.archive : spec.kind === 'folder' ? spec.dir : ''
+    const recursive = spec.kind === 'folder'
     try {
-      const archive = path.resolve(String(args[0].archive || ''))
+      if (!target) return result
+      const uploaded = path.resolve(String(target))
       const root = path.resolve(webUploadDir)
-      if (archive.startsWith(root + path.sep)) {
-        fs.rmSync(archive, { force: true })
-        const parent = path.dirname(archive)
-        if (parent.startsWith(root + path.sep)) {
+      if (uploaded.startsWith(root + path.sep)) {
+        fs.rmSync(uploaded, { recursive, force: true })
+        let parent = path.dirname(uploaded)
+        while (parent.startsWith(root + path.sep)) {
           try {
             if (fs.readdirSync(parent).length === 0) fs.rmSync(parent, { recursive: true, force: true })
+            else break
           } catch {
-            /* ignore */
+            break
           }
+          parent = path.dirname(parent)
         }
       }
     } catch {

@@ -121,7 +121,7 @@ Caddy can also reverse-proxy the whole app (`reverse_proxy 127.0.0.1:8787`) and 
 
 ## Configure Steamworks on the server
 
-1. Open the page in a browser, go to Settings and point **SDK path** to the folder containing `tools\ContentBuilder` on the server (the folder picker in web mode asks for an absolute server path).
+1. Open the page in a browser, go to Settings and point **SDK path** to the folder containing `tools\ContentBuilder` on the server (the folder picker in web mode lets you browse and select a folder on the server in a page dialog).
 2. Enter the Publisher-level **Steamworks Web API key**. It stays on the server; the UI only shows its last 4 characters. The Node backend encrypts it at rest with AES-256-GCM; the key comes from `CREAM_PIPE_WEB_SECRET` or `web-storage.key` (mode 600) in the data directory. Protect that directory or set `CREAM_PIPE_WEB_SECRET` explicitly.
 3. Creating Apps, checking/uploading builds and publishing/rolling back in **Publish builds** then all run on the server; the browser only sends same-origin `/api/invoke` and `/api/events` requests.
 
@@ -129,8 +129,8 @@ Caddy can also reverse-proxy the whole app (`reverse_proxy 127.0.0.1:8787`) and 
 
 - Designed for a single admin / trusted users: all browser connections share one server state; it is not multi-tenant.
 - No window controls or auto-update; update the server bundle manually.
-- Server file paths cannot be opened in a browser file manager: path links become copyable text and clicking shows an unsupported message. Folder picking asks for an absolute path on the server.
-- Browsers cannot drop local folders directly, but **archives work** (zip / 7z / rar / tar / tar.gz / tgz / tar.xz / txz / tar.bz2 / tbz2). They are uploaded to a temporary server directory first and deleted after import. Compress folders locally before dropping them.
+- Server file paths cannot be opened in a browser file manager: path links become copyable text and clicking shows an unsupported message. Folder pickers open an in-page browser for folders on the server.
+- Browsers can drop local folders or archives directly (zip / 7z / rar / tar / tar.gz / tgz / tar.xz / txz / tar.bz2 / tbz2). Both are uploaded to a temporary server directory first and deleted after import; folders are uploaded file by file, which is slower than an archive when the content is large.
 - The **Open steamcmd** system-terminal button is hidden; use the built-in login console. The console needs the `node-pty` prebuilt binaries (the bundle ships Windows and macOS x64/arm64 ones); on Linux servers without a compiled `pty.node` the console reports unavailable and you can sign in with the saved account/password instead.
 - The browser CSP is restricted to the same origin, and the page itself never calls `partner.steam-api.com` directly.
 

@@ -86,6 +86,12 @@ export default {
   '请求失败（HTTP {status}）': 'Permintaan gagal (HTTP {status})',
   '上传压缩包失败：{message}': 'Gagal mengunggah arsip: {message}',
   '正在上传压缩包…': 'Mengunggah arsip...',
+  "选择服务器上的文件夹": "Pilih folder di server",
+  "上一级": "Naik satu tingkat",
+  "选择当前文件夹": "Pilih folder ini",
+  "没有子文件夹": "Tidak ada subfolder",
+  "正在上传文件夹…": "Mengunggah folder…",
+  "上传文件夹失败：{message}": "Gagal mengunggah folder: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'Versi web tidak mendukung drag folder langsung. Kompres folder menjadi arsip yang didukung lalu tarik ke sini.'
 }

@@ -85,6 +85,12 @@ export default {
   '请求失败（HTTP {status}）': 'Richiesta non riuscita (HTTP {status})',
   '上传压缩包失败：{message}': "Caricamento dell'archivio non riuscito: {message}",
   '正在上传压缩包…': "Caricamento dell'archivio…",
+  "选择服务器上的文件夹": "Scegli una cartella sul server",
+  "上一级": "Cartella superiore",
+  "选择当前文件夹": "Seleziona questa cartella",
+  "没有子文件夹": "Nessuna sottocartella",
+  "正在上传文件夹…": "Caricamento cartella…",
+  "上传文件夹失败：{message}": "Impossibile caricare la cartella: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'La versione web non accetta cartelle direttamente: comprimi la cartella in un archivio supportato e poi trascinalo qui.'
 }

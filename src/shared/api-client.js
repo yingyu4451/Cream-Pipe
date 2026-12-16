@@ -8,6 +8,7 @@
  *   subscribe(channel, handler): () => void,
  *   pathFor?(file): string,
  *   uploadDrop?(file): Promise<{ok:boolean, path?:string, error?:string}>
+ *   uploadFolder?(folder, onProgress?): Promise<{ok:boolean, path?:string, error?:string}>
  * }
  *
  * 只暴露具体能力，不把底层传输（ipcRenderer / fetch / EventSource）交给页面。
@@ -122,6 +123,7 @@ export function createApi(io) {
     drop: {
       pathFor,
       upload: io.uploadDrop || null,
+      uploadFolder: io.uploadFolder || null,
       analyze: (target) => invoke('drop:analyze', { target }),
       apply: (spec) => invoke('drop:apply', spec),
       cleanup: () => invoke('drop:cleanup'),

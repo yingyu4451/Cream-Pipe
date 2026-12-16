@@ -63,7 +63,7 @@ That Depot's `contentroot` points outside the project folder. If that is intenti
 
 - Clearing achievements is currently Windows-only (it automates the Windows Steam window).
 - On Linux / macOS, auto-update downloads the matching package and opens its location instead of replacing the app automatically; installation is manual.
-- The web edition is intended for a single admin / trusted users: all browser connections share one server state; server paths cannot be opened in the browser and directory selection requires an absolute server path; only archives can be dragged in directly.
+- The web edition is intended for a single admin / trusted users: all browser connections share one server state; a browser still can’t open the server’s file manager, but folder pickers browse the server through an in-page folder browser; folders and archives can be dropped directly, with folders uploaded to a temporary server directory first (slower for large folders — archives are recommended).
 - The built-in login console in the web edition on Linux servers depends on `node-pty` prebuilt binaries (the current bundle has no Linux prebuild); if it is unavailable, sign in with the account and password in Settings instead.
 
 ## Development

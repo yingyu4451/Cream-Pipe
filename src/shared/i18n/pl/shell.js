@@ -87,6 +87,12 @@ export default {
   '请求失败（HTTP {status}）': 'Żądanie nie powiodło się (HTTP {status})',
   '上传压缩包失败：{message}': 'Nie udało się przesłać archiwum: {message}',
   '正在上传压缩包…': 'Przesyłanie archiwum…',
+  "选择服务器上的文件夹": "Wybierz folder na serwerze",
+  "上一级": "W górę",
+  "选择当前文件夹": "Wybierz ten folder",
+  "没有子文件夹": "Brak podfolderów",
+  "正在上传文件夹…": "Wysyłanie folderu…",
+  "上传文件夹失败：{message}": "Nie udało się wysłać folderu: {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'Wersja internetowa nie akceptuje folderów bezpośrednio — najpierw spakuj folder do obsługiwanego archiwum.'
 }

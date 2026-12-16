@@ -9,6 +9,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import os from 'node:os'
 import { pipeline } from 'node:stream/promises'
 
 const MIME = {
@@ -133,6 +134,87 @@ function safeUploadName(raw) {
   return name
 }
 
+function safeFolderName(raw) {
+  let name = String(raw || '').replace(/\\/g, '/')
+  name = name.slice(name.lastIndexOf('/') + 1)
+  name = name.replace(/[\x00-\x1f<>:"|?*]/g, '_').replace(/[. ]+$/g, '').trim()
+  if (!name || name === '.' || name === '..') name = 'folder'
+  if (name.length > 120) name = name.slice(0, 120).replace(/[. ]+$/g, '')
+  return name
+}
+
+function isDirPath(p) {
+  try {
+    return fs.statSync(p).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/** 网页版目录浏览器的根：Windows 列出存在的盘符，其他系统只有 / */
+function serverFsRoots() {
+  if (process.platform === 'win32') {
+    const roots = []
+    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      const p = `${letter}:\\`
+      if (isDirPath(p)) roots.push({ label: `${letter}:\\`, path: p })
+    }
+    if (roots.length) return roots
+  }
+  return [{ label: '/', path: '/' }]
+}
+
+/** 初始路径无效时回退到主目录 / 当前目录，别让目录浏览器一打开就报错 */
+function resolveServerFolder(input) {
+  const raw = String(input || '').trim()
+  const candidates = [raw, os.homedir(), process.cwd(), path.parse(process.cwd()).root]
+  for (const c of candidates) {
+    if (!c) continue
+    let st
+    try {
+      st = fs.statSync(c)
+    } catch {
+      continue
+    }
+    if (st.isDirectory()) return path.resolve(c)
+    if (st.isFile()) return path.dirname(path.resolve(c))
+  }
+  return serverFsRoots()[0]?.path || process.cwd()
+}
+
+/** 只列文件夹，目录浏览器选的就是文件夹 */
+function listServerFolders(input) {
+  const dir = resolveServerFolder(input)
+  let dirents
+  try {
+    dirents = fs.readdirSync(dir, { withFileTypes: true })
+  } catch (e) {
+    return { ok: false, error: e?.message || String(e) }
+  }
+  const entries = []
+  for (const ent of dirents) {
+    let isDir = ent.isDirectory()
+    if (!isDir && ent.isSymbolicLink()) {
+      try {
+        isDir = fs.statSync(path.join(dir, ent.name)).isDirectory()
+      } catch {
+        isDir = false
+      }
+    }
+    if (isDir) entries.push({ name: ent.name, path: path.join(dir, ent.name) })
+  }
+  entries.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+  const root = path.parse(dir).root
+  const parent = dir === root || path.dirname(dir) === dir ? '' : path.dirname(dir)
+  return {
+    ok: true,
+    path: dir,
+    parent,
+    roots: serverFsRoots(),
+    entries: entries.slice(0, 2000)
+  }
+}
+
 /** 清掉上一天遗留在上传暂存目录里的压缩包 */
 export function cleanupOldUploads(uploadDir, maxAgeMs = 24 * 60 * 60 * 1000) {
   try {
@@ -206,6 +288,12 @@ export async function startWebServer({
         return
       }
 
+      // 网页内目录浏览器：列出服务器上的子文件夹
+      if (pathname === '/api/fs/list' && req.method === 'GET') {
+        sendJson(res, 200, listServerFolders(url.searchParams.get('path') || ''))
+        return
+      }
+
       if (pathname === '/api/events' && req.method === 'GET') {
         res.writeHead(200, {
           'Content-Type': 'text/event-stream; charset=utf-8',
@@ -271,6 +359,78 @@ export async function startWebServer({
           throw e
         }
         sendJson(res, 200, { ok: true, path: target })
+        return
+      }
+
+      // 浏览器拖入文件夹：先建一个临时上传目录，随后逐个文件写入保留相对路径
+      if (pathname === '/api/drop-folder/start' && req.method === 'POST') {
+        if (!uploadDir) {
+          sendJson(res, 500, { ok: false, error: 'Upload directory is not configured' })
+          return
+        }
+        let body
+        try {
+          body = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8') || '{}')
+        } catch {
+          sendJson(res, 400, { ok: false, error: 'Invalid JSON body' })
+          return
+        }
+        cleanupOldUploads(uploadDir)
+        const rootName = safeFolderName(body?.name)
+        const uploadId = `f-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
+        const rootDir = path.join(uploadDir, uploadId, rootName)
+        try {
+          fs.mkdirSync(rootDir, { recursive: true })
+        } catch (e) {
+          sendJson(res, 500, { ok: false, error: e?.message || String(e) })
+          return
+        }
+        sendJson(res, 200, { ok: true, id: uploadId, path: rootDir, name: rootName })
+        return
+      }
+
+      if (pathname === '/api/drop-folder/file' && req.method === 'POST') {
+        if (!uploadDir) {
+          sendJson(res, 500, { ok: false, error: 'Upload directory is not configured' })
+          return
+        }
+        const uploadId = String(url.searchParams.get('id') || '')
+        if (!/^f-\d+-[a-f0-9]{8}$/.test(uploadId)) {
+          sendJson(res, 400, { ok: false, error: 'Invalid upload id' })
+          return
+        }
+        const rawRel = String(url.searchParams.get('path') || '').replace(/\\/g, '/').replace(/^\/+/, '')
+        const parts = rawRel.split('/')
+        if (
+          !rawRel ||
+          parts.some((p) => !p || p === '.' || p === '..' || p.includes('\0') || /^[A-Za-z]:$/.test(p))
+        ) {
+          sendJson(res, 400, { ok: false, error: 'Invalid file path' })
+          return
+        }
+        const baseDir = path.join(uploadDir, uploadId)
+        if (!isDirPath(baseDir)) {
+          sendJson(res, 404, { ok: false, error: 'Upload session not found' })
+          return
+        }
+        const target = path.resolve(baseDir, ...parts)
+        if (target !== baseDir && !target.startsWith(baseDir + path.sep)) {
+          sendJson(res, 400, { ok: false, error: 'Invalid file path' })
+          return
+        }
+        try {
+          fs.mkdirSync(path.dirname(target), { recursive: true })
+          await pipeline(req, fs.createWriteStream(target))
+        } catch (e) {
+          try {
+            fs.rmSync(target, { force: true })
+          } catch {
+            /* ignore */
+          }
+          sendJson(res, 500, { ok: false, error: e?.message || String(e) })
+          return
+        }
+        sendJson(res, 200, { ok: true })
         return
       }
 

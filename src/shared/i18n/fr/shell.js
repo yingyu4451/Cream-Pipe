@@ -88,6 +88,12 @@ export default {
   '请求失败（HTTP {status}）': 'Échec de la requête (HTTP {status})',
   '上传压缩包失败：{message}': 'Échec de l’envoi de l’archive : {message}',
   '正在上传压缩包…': 'Envoi de l’archive…',
+  "选择服务器上的文件夹": "Choisir un dossier sur le serveur",
+  "上一级": "Dossier parent",
+  "选择当前文件夹": "Choisir ce dossier",
+  "没有子文件夹": "Aucun sous-dossier",
+  "正在上传文件夹…": "Envoi du dossier…",
+  "上传文件夹失败：{message}": "Échec de l’envoi du dossier : {message}",
   '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
     'La version web n’accepte pas les dossiers directement — compressez le dossier dans une archive prise en charge, puis glissez-la.'
 }
