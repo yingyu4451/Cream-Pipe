@@ -476,7 +476,7 @@ export async function checkLogin() {
 }
 
 /* ------------------------------------------------------------------ *
- *  「忘记账号」—— 清掉工具链上所有登录痕迹
+ *  「删除登录凭证」—— 清掉工具链上所有登录痕迹
  * ------------------------------------------------------------------ */
 
 export async function openForget() {
@@ -504,7 +504,7 @@ export async function doForgetLogin() {
     state.hasPassword = false
     state.settings = { ...(state.settings || {}), account: '' }
     await checkLogin()
-    toast(t('已清掉 {n} 项登录痕迹', { n: r?.removed?.length || 0 }))
+    toast(t('登录凭证已删除'))
   } catch (e) {
     state.forget = { ...state.forget, busy: false, error: String(e?.message || e) }
   }

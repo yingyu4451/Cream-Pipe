@@ -28,6 +28,7 @@ import ClearAchievementsDialog from './components/ClearAchievementsDialog.vue'
 import BuildsDialog from './components/BuildsDialog.vue'
 import SyncDepotDialog from './components/SyncDepotDialog.vue'
 import OnboardGuide from './components/OnboardGuide.vue'
+import TipLayer from './components/TipLayer.vue'
 import { Upload } from '@lucide/vue'
 
 const views = {
@@ -183,6 +184,9 @@ function onLeave(el, done) {
     <BuildsDialog />
     <SyncDepotDialog />
     <OnboardGuide />
+
+    <!-- 悬浮说明：全局唯一，Teleport 到 body，浮在弹窗之上 -->
+    <TipLayer />
 
     <!-- 拖着东西悬在窗口上 -->
     <Transition

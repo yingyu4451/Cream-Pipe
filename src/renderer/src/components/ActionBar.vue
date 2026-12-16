@@ -130,7 +130,7 @@ watch(
     <button
       class="btn no-drag"
       :disabled="disabled"
-      :title="t('检查配置：跑 check.ps1，核对 vdf 里的 AppID / DepotID / 内容目录 / 排除规则，以及 depot 脚本之间对不对得上。不看实际文件。')"
+      v-tip="t('检查配置：跑 check.ps1，核对 vdf 里的 AppID / DepotID / 内容目录 / 排除规则，以及 depot 脚本之间对不对得上。不看实际文件。')"
       @click="doCheck"
     >
       <FileCog :size="16" :stroke-width="1.9" />
@@ -141,7 +141,7 @@ watch(
       class="btn no-drag"
       :disabled="disabled || state.preflight.busy || !state.detail?.depots?.length"
       data-pop="pf"
-      :title="t('检查文件：只检查当前选中的这个 Depot，扫一遍它真正会被上传的文件，找非法字符、超长路径、大小写冲突、符号链接、macOS 的 .app 包。每个 Depot 单独检查、单独记状态。')"
+      v-tip="t('检查文件：只检查当前选中的这个 Depot，扫一遍它真正会被上传的文件，找非法字符、超长路径、大小写冲突、符号链接、macOS 的 .app 包。每个 Depot 单独检查、单独记状态。')"
       :aria-expanded="state.preflight.busy || !!state.preflight.error || !!pf"
       aria-controls="pop-preflight"
       @click="(e) => { clearVerify(); anchorTo('pf', e.currentTarget); runPreflight(undefined, state.activeDepot) }"
@@ -180,7 +180,7 @@ watch(
     <button
       class="btn no-drag"
       :disabled="!appId"
-      :title="t('查看生成版本并上线 / 回滚')"
+      v-tip="t('查看生成版本并上线 / 回滚')"
       @click="openBuildsDialog()"
     >
       <Rocket :size="15" :stroke-width="1.9" />
@@ -190,7 +190,7 @@ watch(
     <button
       class="btn no-drag"
       :disabled="!appId"
-      :title="t('在 Steamworks 后台打开这个 App 的生成版本页面')"
+      v-tip="t('在 Steamworks 后台打开这个 App 的生成版本页面')"
       @click="openExternal(partner('builds'))"
     >
       <SquareArrowOutUpRight :size="15" :stroke-width="1.9" />
@@ -202,7 +202,7 @@ watch(
     <button
       class="btn no-drag"
       :disabled="!appId || state.running || !state.detail || !!state.detail.error || state.clearAchievements?.busy"
-      :title="t('清空本机 Steam 账号在这个 App 下的全部成就（Steam 控制台执行，不联网、不需要密钥）')"
+      v-tip="t('清空本机 Steam 账号在这个 App 下的全部成就（Steam 控制台执行，不联网、不需要密钥）')"
       @click="openClearAchievements()"
     >
       <Trophy :size="15" :stroke-width="1.9" />

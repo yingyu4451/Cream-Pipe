@@ -163,7 +163,7 @@ const STATUS_TEXT = {
           >
             {{ t(STATUS_TEXT[status]) }}
           </span>
-          <button class="link-btn shrink-0" :title="t('关闭控制台')" @click="close">
+          <button class="link-btn shrink-0" v-tip="t('关闭控制台')" @click="close">
             <X :size="16" />
           </button>
         </header>
@@ -192,7 +192,7 @@ const STATUS_TEXT = {
             @keydown.enter.prevent="send"
           />
           <button class="btn" :disabled="!sessionId" @click="send">{{ t('发送') }}</button>
-          <button class="btn" :disabled="!sessionId" :title="t('发送 Ctrl+C 中断当前命令')" @click="sendCtrlC">
+          <button class="btn" :disabled="!sessionId" v-tip="t('发送 Ctrl+C 中断当前命令')" @click="sendCtrlC">
             Ctrl+C
           </button>
           <button class="btn" @click="close">{{ t('关闭') }}</button>

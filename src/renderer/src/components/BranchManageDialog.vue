@@ -240,7 +240,7 @@ watch(appId, () => {
               <div v-for="row in rows" :key="row.id" class="flex items-center gap-3 px-4 py-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-mono text-body font-semibold text-ink break-all leading-snug" :title="rowTitle(row)">
+                    <span class="font-mono text-body font-semibold text-ink break-all leading-snug" v-tip="rowTitle(row)">
                       {{ branchLabel(row.key) }}
                     </span>
                     <span class="pill" :class="rowStatus(row).cls">{{ rowStatus(row).text }}</span>
@@ -260,7 +260,7 @@ watch(appId, () => {
                   class="link-btn is-danger shrink-0"
                   :class="row.isCurrent ? 'opacity-40 cursor-not-allowed' : ''"
                   :disabled="busy || row.isCurrent"
-                  :title="
+                  v-tip="
                     row.isCurrent
                       ? t('先切走当前分支，再删这条本机记录')
                       : t('只删本机记录，不影响后台')

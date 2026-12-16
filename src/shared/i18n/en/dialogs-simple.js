@@ -80,15 +80,15 @@ export default {
   '清空全部成就': 'Clear all achievements',
 
   // —— ForgetDialog ——
-  '忘记账号': 'Forget account',
-  '清掉这台机器上所有的 Steam 登录痕迹，之后构建会重新问你要账号密码。':
-    'Clears every trace of Steam login on this machine; the next build will ask for your account and password again.',
-  '已清掉 {n} 项': 'Removed {n} item|Removed {n} items',
-  '会处理这些：': 'These will be handled:',
+  '删除登录凭证': 'Delete login credentials',
+  '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
+    'Deletes the Steam login credentials saved on this machine; the next build will need to sign in again.',
   '正在检查…': 'Checking...',
-  '再点一次下面那个红色按钮才会真的清。关掉窗口就取消。':
-    'Click the red button below again to really clear. Closing the window cancels this.',
-  '清空登录数据': 'Clear login data',
+  '将删除 {n} 项登录信息': 'Will delete {n} item of login data|Will delete {n} items of login data',
+  '没有可删除的登录凭证。': 'No login credentials to delete.',
+  '再点一次下面那个红色按钮才会真的删除。关掉窗口就取消。':
+    'Click the red button below again to really delete. Closing the window cancels this.',
+  '已删除 {n} 项登录信息': 'Deleted {n} item of login data|Deleted {n} items of login data',
 
   // —— AdoptOrphansDialog ——
   '把游离的 vdf 收进一个 App': 'Adopt orphan vdf files into an app',

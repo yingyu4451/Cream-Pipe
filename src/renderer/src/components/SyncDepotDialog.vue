@@ -118,7 +118,7 @@ const { onBackdropClick } = useBackdropDismiss(close, { isOpen: () => open.value
                 <span class="pill pill-idle">{{ viaLabel }}</span>
                 <span class="text-micro text-faint">{{ t('后台 {n} 个 Depot', { n: steamDepots.length }) }}</span>
                 <span v-if="vd.platformsPending" class="text-micro text-faint">{{ t('部分 Depot 的平台还在识别…') }}</span>
-                <span v-else-if="vd.platformsError" class="text-micro text-amber" :title="vd.platformsError">
+                <span v-else-if="vd.platformsError" class="text-micro text-amber" v-tip="vd.platformsError">
                   {{ t('有 Depot 的平台没认出来') }}
                 </span>
               </div>

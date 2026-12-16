@@ -93,7 +93,7 @@ const win = window.api.win
       <button
         v-if="state.scriptUpdate?.needsUpdate"
         class="pill pill-warn no-drag cursor-pointer border-0"
-        :title="t('SDK 里的构建脚本和工具自带的版本不一致（{files}）。点这里同步成工具自带版本 —— 不更新的话，上传时「关掉某个 Depot」之类的开关可能不生效。', { files: staleNames })"
+        v-tip="t('SDK 里的构建脚本和工具自带的版本不一致（{files}）。点这里同步成工具自带版本 —— 不更新的话，上传时「关掉某个 Depot」之类的开关可能不生效。', { files: staleNames })"
         :disabled="state.running"
         @click="updateBuildScripts()"
       >
@@ -105,7 +105,7 @@ const win = window.api.win
       <button
         v-if="upd?.hasUpdate"
         class="pill pill-warn no-drag cursor-pointer border-0"
-        :title="t('有新版本，点开去设置里更新')"
+        v-tip="t('有新版本，点开去设置里更新')"
         @click="goSettings()"
       >
         <span class="w-1.5 h-1.5 rounded-full bg-amber" />
@@ -115,13 +115,13 @@ const win = window.api.win
 
     <!-- 窗口按钮：和顶栏内容盒同高（44px），宽也 44px，hover 是正方形 -->
     <div class="self-stretch flex items-stretch no-drag">
-      <button :class="WBTN" class="hover:bg-surface-3 hover:text-ink" :title="t('最小化')" @click="win.minimize()">
+      <button :class="WBTN" class="hover:bg-surface-3 hover:text-ink" v-tip="t('最小化')" @click="win.minimize()">
         <Minus :size="15" />
       </button>
       <button
         :class="WBTN"
         class="hover:bg-surface-3 hover:text-ink"
-        :title="maximized ? t('向下还原') : t('最大化')"
+        v-tip="maximized ? t('向下还原') : t('最大化')"
         @click="win.maximize()"
       >
         <Copy v-if="maximized" :size="13" />
@@ -130,7 +130,7 @@ const win = window.api.win
       <button
         :class="WBTN"
         class="hover:bg-close hover:text-white"
-        :title="t('关闭')"
+        v-tip="t('关闭')"
         @click="win.close()"
       >
         <X :size="16" />

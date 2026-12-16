@@ -179,7 +179,7 @@ const exitTone = computed(() => {
 
       <label
         class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap"
-        :title="t('打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要')"
+        v-tip="t('打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要')"
       >
         <input
           type="checkbox"

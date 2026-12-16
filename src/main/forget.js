@@ -1,5 +1,5 @@
 /**
- * 「忘记账号」—— 把工具链上留下的登录痕迹一次清干净。
+ * 「删除登录凭证」—— 把工具链上留下的登录痕迹一次清干净。
  *
  * 登录信息散在两个程序里，缺一个都会「清了个寂寞」：
  *   1) steamcmd 自己缓存的：builder\config\config.vdf 的 ConnectCache（刷新过的登录令牌）
@@ -227,7 +227,7 @@ export function forgetLogin(settings) {
     if (!done) {
       skipped.push(
         t(
-          '构建日志里的账号名没清掉 —— steamcmd 正占着这个日志文件。把它的控制台窗口关掉再点一次「忘记账号」就行。（{reason}）',
+          '构建日志里的账号名没清掉 —— steamcmd 正占着这个日志文件。把它的控制台窗口关掉再点一次「删除登录凭证」就行。（{reason}）',
           { reason: lastErr?.code || lastErr?.message }
         )
       )

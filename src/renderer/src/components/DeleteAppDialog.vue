@@ -161,7 +161,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
               <span
                 v-else-if="!c.deletable"
                 class="text-amber shrink-0"
-                :title="t('不在设置里的 buildsRoot 之内，为安全起见不会删')"
+                v-tip="t('不在设置里的 buildsRoot 之内，为安全起见不会删')"
               >
                 {{ t('跳过（不在 buildsRoot 内）') }}
               </span>

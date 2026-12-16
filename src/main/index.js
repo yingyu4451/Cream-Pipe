@@ -455,7 +455,7 @@ function assertInsideContentBuilder(file) {
 
 /* 「带 Steam Guard 验证码重试」时界面不会重复传密码：把用户在本次运行里手输过的密码
  * （没勾“加密保存”的那种）在内存里按账号留一小段时间，只用于重试，不落盘。
- * 保存/清除密码或忘记账号时立刻作废。 */
+ * 保存/清除密码或删除登录凭证时立刻作废。 */
 const PASSWORD_CACHE_MS = 5 * 60 * 1000
 let passwordCache = null
 
@@ -940,7 +940,7 @@ function registerIpc() {
     }
   })
 
-  /** 「忘记账号」：先看有什么，再决定清不清 */
+  /** 「删除登录凭证」：先看有什么，再决定清不清 */
   ipcMain.handle('login:describe', () => describeLogin(loadSettings()))
   ipcMain.handle('login:forget', () => {
     passwordCache = null

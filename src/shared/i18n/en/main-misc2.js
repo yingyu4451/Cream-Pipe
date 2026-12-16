@@ -20,8 +20,8 @@ export default {
   '用户档案没删掉：{message}': 'Could not delete the user profiles: {message}',
   '设置里记住的账号名': 'Account name remembered in Settings',
   '本地凭据没清掉：{message}': 'Could not remove the local credentials: {message}',
-  '构建日志里的账号名没清掉 —— steamcmd 正占着这个日志文件。把它的控制台窗口关掉再点一次「忘记账号」就行。（{reason}）':
-    'Could not scrub the account name from the build log — steamcmd is holding the log file open. Close its console window and click “Forget account” again. ({reason})',
+  '构建日志里的账号名没清掉 —— steamcmd 正占着这个日志文件。把它的控制台窗口关掉再点一次「删除登录凭证」就行。（{reason}）':
+    'Could not scrub the account name from the build log — steamcmd is holding the log file open. Close its console window and click “Delete login credentials” again. ({reason})',
 
   // --- localserver.js：本地内容服务器状态与报错 ---
   '进程': 'Process',

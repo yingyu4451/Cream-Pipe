@@ -1278,3 +1278,73 @@ input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range
   border-left: 0;
   box-shadow: var(--shadow-drawer);
 }
+
+/* ---------- 悬浮说明（v-tip） ----------
+   Steam 客户端式的深色小气泡：深蓝底 + 冷蓝细边 + 顶部高光，
+   替代系统原生 title 的黑白提示。定位与翻转在 TipLayer 里算，
+   这里只管外观；气泡本身不接收鼠标事件。 */
+.tip-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 300;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 6px 10px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(102, 192, 244, 0.32);
+  background: #0f1924;
+  color: #dbe7f3;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0;
+  text-shadow: none;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease,
+    visibility 0s linear 0.12s;
+}
+.tip-bubble.is-below {
+  transform: translateY(-2px);
+}
+.tip-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+.tip-bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--tip-arrow-x, 50%);
+  width: 8px;
+  height: 8px;
+  background: #0f1924;
+  transform: translateX(-50%) rotate(45deg);
+}
+.tip-bubble.is-top::after {
+  bottom: -5px;
+  border-right: 1px solid rgba(102, 192, 244, 0.32);
+  border-bottom: 1px solid rgba(102, 192, 244, 0.32);
+}
+.tip-bubble.is-below::after {
+  top: -5px;
+  border-left: 1px solid rgba(102, 192, 244, 0.32);
+  border-top: 1px solid rgba(102, 192, 244, 0.32);
+}

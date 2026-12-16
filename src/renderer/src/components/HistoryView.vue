@@ -124,7 +124,7 @@ function openBuildDir() {
         :placeholder="t('筛选文件名')"
         class="h-9 w-50 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
       />
-      <button class="btn no-drag" :disabled="!buildDir" :title="t('在资源管理器里打开构建文件夹')" @click="openBuildDir">
+      <button class="btn no-drag" :disabled="!buildDir" v-tip="t('在资源管理器里打开构建文件夹')" @click="openBuildDir">
         <FolderOpen :size="14" :stroke-width="1.9" />
         {{ t('构建文件夹') }}
       </button>
@@ -195,7 +195,7 @@ function openBuildDir() {
           <span class="text-body font-normal truncate">
             {{ selected?.name || t('选一个日志') }}
           </span>
-          <span v-if="selected" class="text-micro text-faint font-mono break-all ml-auto" :title="selected.file">
+          <span v-if="selected" class="text-micro text-faint font-mono break-all ml-auto" v-tip="selected.file">
             {{ selected.file }}
           </span>
         </header>

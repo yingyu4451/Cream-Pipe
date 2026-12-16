@@ -113,7 +113,7 @@ watch(appId, () => {
       <span
         v-if="branchKey(current) === 'public'"
         class="pill pill-warn"
-        :title="t('分支设为 default 无效：Steam 会把它当作空，不自动发布到任何分支')"
+        v-tip="t('分支设为 default 无效：Steam 会把它当作空，不自动发布到任何分支')"
       >
         {{ t('default 无效，Steam 会改为空') }}
       </span>
@@ -121,7 +121,7 @@ watch(appId, () => {
         <button
           class="btn btn-sm"
           :disabled="!appId"
-          :title="t('管理本机记录的分支；后台分支只读')"
+          v-tip="t('管理本机记录的分支；后台分支只读')"
           @click="manageOpen = true"
         >
           {{ t('管理分支') }}
@@ -130,7 +130,7 @@ watch(appId, () => {
           v-if="hasKey"
           class="btn btn-sm px-2"
           :disabled="backendBusy || !appId"
-          :title="t('从后台刷新分支（Web API GetAppBetas）')"
+          v-tip="t('从后台刷新分支（Web API GetAppBetas）')"
           @click="loadBuildPanel(true)"
         >
           <RefreshCw :size="13" :stroke-width="1.9" :class="backendBusy ? 'animate-spin' : ''" />
@@ -143,7 +143,7 @@ watch(appId, () => {
         class="btn btn-sm no-drag"
         :class="!current ? 'btn-branch-selected' : ''"
         :disabled="busy"
-        :title="t('清空分支：构建只生成，不自动设到任何分支（上传后可在「生成版本上线」面板上线）')"
+        v-tip="t('清空分支：构建只生成，不自动设到任何分支（上传后可在「生成版本上线」面板上线）')"
         @click="apply('')"
       >
         {{ t('不设分支') }}
@@ -154,7 +154,7 @@ watch(appId, () => {
         class="btn btn-sm no-drag"
         :class="b.key === branchKey(current) ? 'btn-branch-selected' : ''"
         :disabled="busy"
-        :title="branchTitle(b)"
+        v-tip="branchTitle(b)"
         @click="apply(b.key)"
       >
         {{ b.label }}

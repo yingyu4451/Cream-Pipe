@@ -312,7 +312,7 @@ onBeforeUnmount(stopPoll)
             <button
               class="btn btn-sm shrink-0"
               :disabled="!appId || !state.hasApiKey || loading || busy"
-              :title="t('从后台刷新构建和分支')"
+              v-tip="t('从后台刷新构建和分支')"
               @click="refresh"
             >
               <RefreshCw :size="13" :stroke-width="1.9" :class="loading ? 'animate-spin' : ''" />
@@ -395,7 +395,7 @@ onBeforeUnmount(stopPoll)
                       v-for="br in liveBranchLabels(b)"
                       :key="br"
                       class="pill pill-ok"
-                      :title="t('这个 build 当前已上线到该分支')"
+                      v-tip="t('这个 build 当前已上线到该分支')"
                     >
                       {{ t('已上线') }} · {{ br }}
                     </span>
@@ -438,7 +438,7 @@ onBeforeUnmount(stopPoll)
                 <div
                   class="text-label truncate"
                   :class="pending.timedOut ? 'text-muted' : 'text-amber'"
-                  :title="pendingText"
+                  v-tip="pendingText"
                 >
                   {{ pendingText }}
                 </div>
@@ -467,7 +467,7 @@ onBeforeUnmount(stopPoll)
               <button
                 class="btn btn-primary btn-sm shrink-0"
                 :disabled="busy || !selectedBranch || alreadyLive"
-                :title="alreadyLive ? t('这个 build 已经上线到该分支') : ''"
+                v-tip="alreadyLive ? t('这个 build 已经上线到该分支') : ''"
                 @click="confirmSetLive"
               >
                 {{ busy ? t('提交中…') : t('上线') }}

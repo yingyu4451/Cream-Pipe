@@ -177,7 +177,7 @@ const rowText = computed(() => {
       case 'ok':
         return res.passwordChecked
           ? t('账号密码没问题 —— steamcmd 已经登录并记住了（{account}）', { account: res.usedAccount })
-          : t('steamcmd 用它以前缓存的令牌登录成功了（{account}）。你这次填的密码没被校验 —— 想真的验一次，先去设置里「忘记账号」', {
+          : t('steamcmd 用它以前缓存的令牌登录成功了（{account}）。你这次填的密码没被校验 —— 想真的验一次，先去设置里「删除登录凭证」', {
               account: res.usedAccount
             })
       case 'bad-password':
@@ -398,7 +398,7 @@ function skip() {
             <button
               class="ml-auto btn px-3 "
               :disabled="o.busy"
-              :title="t('重新扫一遍常见位置')"
+              v-tip="t('重新扫一遍常见位置')"
               @click="onboardDetect"
             >
               <RefreshCw :size="13" class="mr-1.5" :class="o.busy ? 'animate-spin' : ''" />
@@ -467,7 +467,7 @@ function skip() {
           <div class="mt-3">
             <button
               class="btn px-3 "
-              :title="t('打开 Steamworks 官方下载页。要登录有该 App 权限的 Steamworks 账号，没有匿名直链')"
+              v-tip="t('打开 Steamworks 官方下载页。要登录有该 App 权限的 Steamworks 账号，没有匿名直链')"
               @click="openSdkDownload"
             >
               <Download :size="13" class="mr-1.5" /> {{ t('下载 Steamworks SDK') }}

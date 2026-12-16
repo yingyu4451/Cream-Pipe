@@ -169,7 +169,7 @@ onMounted(async () => {
   keyState.value = await window.api.steam.keyState()
 })
 
-// 「忘记账号」会清掉 settings.account；输入框里的旧账号/密码草稿也要跟着清掉
+// 「删除登录凭证」会清掉 settings.account；输入框里的旧账号/密码草稿也要跟着清掉
 watch(
   () => state.settings?.account,
   (acc) => {
@@ -407,7 +407,7 @@ async function openContentBuilder() {
           <div class="mt-2 flex items-center gap-2 flex-wrap">
             <button
               class="btn btn-sm px-2.5  no-drag"
-              :title="t('打开 Steamworks 官方下载页。要登录有该 App 权限的 Steamworks 账号，没有匿名直链')"
+              v-tip="t('打开 Steamworks 官方下载页。要登录有该 App 权限的 Steamworks 账号，没有匿名直链')"
               @click="openExternal(SDK_DOWNLOAD)"
             >
               <Download :size="13" class="mr-1.5" /> {{ t('下载 Steamworks SDK') }}
@@ -415,7 +415,7 @@ async function openContentBuilder() {
             <button
               class="btn btn-sm px-2.5  no-drag"
               :disabled="!state.sdk?.contentBuilderExists"
-              :title="
+              v-tip="
                 state.sdk?.contentBuilderExists
                   ? t('在资源管理器里打开构建目录：{path}', { path: state.sdk.contentBuilder })
                   : t('还没检测到构建目录，先把上面的 SDK 路径指到解压后的 SteamSDK')
@@ -444,7 +444,7 @@ async function openContentBuilder() {
               v-if="scriptState.show && scriptState.canInstall"
               class="btn btn-sm px-2.5  no-drag"
               :disabled="installingScripts"
-              :title="t('把工具自带的 build.ps1 / check.ps1 写进 SDK 的 tools\\ContentBuilder（内容一样的不重写）')"
+              v-tip="t('把工具自带的 build.ps1 / check.ps1 写进 SDK 的 tools\\ContentBuilder（内容一样的不重写）')"
               @click="repairScripts"
             >
               <Wrench :size="13" class="mr-1.5" />
@@ -540,18 +540,18 @@ async function openContentBuilder() {
             </div>
           </div>
 
-          <!-- 三个按钮始终同一行：左边打开 steamcmd/忘记账号，右边登录 Steam -->
+          <!-- 三个按钮始终同一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam -->
           <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-nowrap">
             <button
               class="btn no-drag shrink-0"
-              :title="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
+              v-tip="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
               @click="openLogin"
             >
               {{ t('打开 steamcmd') }}
             </button>
             <button class="btn btn-danger no-drag shrink-0" @click="openForget">
               <ShieldOff :size="14" />
-              {{ t('忘记账号') }}
+              {{ t('删除登录凭证') }}
             </button>
             <button
               class="btn btn-primary no-drag shrink-0 ml-auto px-3"
@@ -634,7 +634,7 @@ async function openContentBuilder() {
             <button
               class="btn btn-square no-drag w-9"
               :aria-label="t('缩小 5%')"
-              :title="t('缩小 5%')"
+              v-tip="t('缩小 5%')"
               :disabled="zoomPct <= 80"
               @click="zoomStep(-1)"
             >
@@ -654,7 +654,7 @@ async function openContentBuilder() {
             <button
               class="btn btn-square no-drag w-9"
               :aria-label="t('放大 5%')"
-              :title="t('放大 5%')"
+              v-tip="t('放大 5%')"
               :disabled="zoomPct >= 150"
               @click="zoomStep(1)"
             >
@@ -717,7 +717,7 @@ async function openContentBuilder() {
                 v-if="!u.ready"
                 class="btn btn-primary px-3  no-drag"
                 :disabled="u.downloading || u.installing || !(u.data.asset || u.incremental)"
-                :title="
+                v-tip="
                   u.data.asset || u.incremental
                     ? t('下载新版安装包；装在系统里的版本会走增量下载')
                     : t('GitHub 这次没返回 release 的资产列表（刚发版时偶尔会这样）。过一会儿再点一次「检查更新」就有了，或者点「在 GitHub 上看」手动下载。')

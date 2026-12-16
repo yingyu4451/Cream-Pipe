@@ -99,7 +99,7 @@ const willCreate = computed(() => {
             <button
               class="ml-auto btn btn-sm px-2.5 no-drag shrink-0"
               :disabled="s.lookupBusy"
-              :title="t('用 steamcmd + 已保存的 Steam 账号读后台这个 App 的 Depot 列表')"
+              v-tip="t('用 steamcmd + 已保存的 Steam 账号读后台这个 App 的 Depot 列表')"
               @click="slideLookupBackend"
             >
               <RefreshCw :size="13" :stroke-width="2" :class="s.lookupBusy ? 'animate-spin' : ''" />

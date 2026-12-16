@@ -74,7 +74,7 @@ export default {
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Open a system command prompt and sign in with steamcmd yourself (use this if the built-in window will not open)',
   '打开 steamcmd': 'Open steamcmd',
-  '忘记账号': 'Forget account',
+  '删除登录凭证': 'Delete login credentials',
   '正在登录…': 'Signing in...',
   '登录 Steam': 'Sign in to Steam',
 

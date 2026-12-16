@@ -253,7 +253,7 @@ async function doApply() {
       <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3">
         <div class="min-w-0">
           <h2 id="drop-dialog-title" class="text-title font-semibold m-0">{{ t('文件导入') }}</h2>
-          <p class="mt-1 mb-0 text-label text-faint font-mono break-all" :title="d.target">
+          <p class="mt-1 mb-0 text-label text-faint font-mono break-all" v-tip="d.target">
             {{ d.target }}
           </p>
         </div>
@@ -352,7 +352,7 @@ async function doApply() {
                 >
                   {{ t('平台一致') }}
                 </span>
-                <span class="ml-auto font-mono text-micro text-faint break-all max-w-60 text-right" :title="dep.contentRoot">
+                <span class="ml-auto font-mono text-micro text-faint break-all max-w-60 text-right" v-tip="dep.contentRoot">
                   {{ dep.contentRoot || t('（没有内容目录）') }}
                 </span>
               </label>
@@ -447,7 +447,7 @@ async function doApply() {
             <!-- 导入只有一种方式：复制进项目文件夹下的平台目录 -->
             <div v-if="destRoot" class="flex items-baseline gap-1.5 pl-3 text-label text-muted">
               <span>{{ t('内容会复制到') }}</span>
-              <span class="font-mono text-micro text-faint break-all" :title="destRoot">{{ destRoot }}</span>
+              <span class="font-mono text-micro text-faint break-all" v-tip="destRoot">{{ destRoot }}</span>
             </div>
             <div v-if="destRoot" class="pl-3 text-label text-amber">
               {{ t('导入前会先清空这个目录里的旧文件。') }}

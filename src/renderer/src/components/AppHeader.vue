@@ -51,7 +51,7 @@ const dup = computed(() => {
           <span v-if="status" class="pill" :class="status.tone">{{ status.text }}</span>
           <button
             class="w-6 h-6 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 border-0 bg-transparent cursor-pointer no-drag"
-            :title="t('改 AppID / 描述 / 项目文件夹 / 构建缓存目录')"
+            v-tip="t('改 AppID / 描述 / 项目文件夹 / 构建缓存目录')"
             :aria-label="t('编辑')"
             @click="openDrawer('app')"
           >
@@ -113,14 +113,14 @@ const dup = computed(() => {
 
           <button
             class="link-btn shrink-0"
-            :title="t('只这一次不提示 —— 重开应用会回来')"
+            v-tip="t('只这一次不提示 —— 重开应用会回来')"
             @click="ignoreProblemThisRun(r.id)"
           >
             {{ t('本次忽略') }}
           </button>
           <button
             class="link-btn is-danger shrink-0"
-            :title="t('写进设置，以后都不再提示（原文完全一样才算同一条，路径变了会重新报）。想恢复去「编辑」里')"
+            v-tip="t('写进设置，以后都不再提示（原文完全一样才算同一条，路径变了会重新报）。想恢复去「编辑」里')"
             @click="ignoreProblem(r.id, true)"
           >
             {{ t('永久忽略') }}

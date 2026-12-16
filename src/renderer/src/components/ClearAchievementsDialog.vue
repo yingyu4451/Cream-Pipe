@@ -21,7 +21,7 @@ const { onBackdropClick } = useBackdropDismiss(closeAch, {
   canClose: () => !c.value?.busy
 })
 
-/* 二次点击才真清 —— 跟删除 App / 忘记账号一个套路，避免手滑把成就清了 */
+/* 二次点击才真清 —— 跟删除 App / 删除登录凭证一个套路，避免手滑把成就清了 */
 const ARMED_MS = 5000
 const armed = ref(false)
 const left = ref(0)

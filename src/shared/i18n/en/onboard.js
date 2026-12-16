@@ -73,8 +73,8 @@ export default {
     'That took too long — a slow network, or the confirmation never came through. You can click “Skip” and try again at build time',
   '账号密码没问题 —— steamcmd 已经登录并记住了（{account}）':
     'Account and password are fine — steamcmd is signed in and remembered ({account})',
-  'steamcmd 用它以前缓存的令牌登录成功了（{account}）。你这次填的密码没被校验 —— 想真的验一次，先去设置里「忘记账号」':
-    'steamcmd signed in with a token cached earlier ({account}). The password you just entered was not verified — to really test it, use “Forget account” in Settings first',
+  'steamcmd 用它以前缓存的令牌登录成功了（{account}）。你这次填的密码没被校验 —— 想真的验一次，先去设置里「删除登录凭证」':
+    'steamcmd signed in with a token cached earlier ({account}). The password you just entered was not verified — to really test it, use “Delete login credentials” in Settings first',
   'Steam 说密码不对（Invalid Password）。检查一下大小写，账号名不是邮箱':
     'Steam rejected the password (Invalid Password). Check the casing, and remember the account name is not an email address',
   '一直在等你手机上确认，没等到。手机上打开 Steam App → 右下角盾牌图标里那条「确认登录」，点了它这就能过':

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import gsap from 'gsap'
-import { ShieldOff, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { state, closeForget, doForgetLogin } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
@@ -17,8 +17,10 @@ function closeF() {
 
 useDialogA11y(el, closeF, { isOpen: () => !!f.value?.open })
 const { onBackdropClick } = useBackdropDismiss(closeF, { isOpen: () => !!f.value?.open })
-const items = computed(() => f.value?.data?.items || [])
 const result = computed(() => f.value?.result || null)
+const foundCount = computed(
+  () => (f.value?.data?.items || []).filter((it) => it.present).length
+)
 
 /* 二次点击才真清 —— 跟删除 App / Depot 一个套路，避免手滑 */
 const ARMED_MS = 5000
@@ -74,23 +76,20 @@ onUnmounted(disarm)
       <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3">
         <TriangleAlert :size="18" class="text-warn shrink-0 mt-0.5" />
         <div class="min-w-0">
-          <h2 id="forget-title" class="text-title font-semibold m-0">{{ t('忘记账号') }}</h2>
+          <h2 id="forget-title" class="text-title font-semibold m-0">{{ t('删除登录凭证') }}</h2>
           <p class="mt-1 mb-0 text-label text-faint leading-relaxed">
-            {{ t('清掉这台机器上所有的 Steam 登录痕迹，之后构建会重新问你要账号密码。') }}
+            {{ t('删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。') }}
           </p>
         </div>
       </header>
 
       <div class="p-5 flex flex-col gap-3">
-        <!-- 清完了 -->
+        <!-- 删完了：只报概要结果，不逐项列明细 -->
         <template v-if="result">
-          <div class="rounded-card border border-success/30 bg-success/[0.07] px-3.5 py-3 flex items-start gap-2">
-            <Check :size="15" class="text-success shrink-0 mt-0.5" />
-            <div class="min-w-0 text-label leading-relaxed">
-              <div class="text-success">{{ t('已清掉 {n} 项', { n: result.removed.length }) }}</div>
-              <ul class="mt-1.5 mb-0 pl-4 text-muted">
-                <li v-for="(r, i) in result.removed" :key="i">{{ r }}</li>
-              </ul>
+          <div class="rounded-card border border-success/30 bg-success/[0.07] px-3.5 py-3 flex items-center gap-2">
+            <Check :size="15" class="text-success shrink-0" />
+            <div class="min-w-0 text-label leading-relaxed text-success">
+              {{ t('已删除 {n} 项登录信息', { n: result.removed?.length || 0 }) }}
             </div>
           </div>
 
@@ -99,30 +98,26 @@ onUnmounted(disarm)
           </div>
         </template>
 
-        <!-- 清之前：列清单 -->
+        <!-- 删之前：只给概要状态，不列每项的明细 -->
         <template v-else>
-          <div class="text-label text-muted">{{ t('会处理这些：') }}</div>
-
-          <div v-if="f.busy && !items.length" class="flex items-center gap-2 text-label text-faint py-2">
+          <div v-if="f.busy && !f.data" class="flex items-center gap-2 text-label text-faint py-1">
             <LoaderCircle :size="14" class="drop-spin-slow" />
             {{ t('正在检查…') }}
           </div>
 
-          <div v-else class="rounded-card border border-line divide-y divide-line">
-            <div v-for="it in items" :key="it.key" class="px-3.5 py-2.5 flex items-start gap-2.5">
-              <component :is="it.present ? ShieldOff : Check" :size="14" class="shrink-0 mt-0.5" :class="it.present ? 'text-warn' : 'text-faint'" />
-              <div class="min-w-0 flex-1">
-                <div class="text-label" :class="it.present ? 'text-ink' : 'text-faint'">{{ it.label }}</div>
-                <div class="text-micro font-mono text-faint break-all">{{ it.detail }}</div>
-              </div>
-            </div>
+          <div v-else-if="!f.data?.any" class="rounded-card border border-line px-3.5 py-2.5 text-label text-faint">
+            {{ t('没有可删除的登录凭证。') }}
+          </div>
+
+          <div v-else class="rounded-card border border-line px-3.5 py-2.5 text-label text-muted">
+            {{ t('将删除 {n} 项登录信息', { n: foundCount }) }}
           </div>
 
           <div
             class="rounded-card border border-amber/30 bg-amber/7 px-3.5 py-2.5 text-label text-warn leading-relaxed"
             :class="armed ? '' : 'hidden'"
           >
-            {{ t('再点一次下面那个红色按钮才会真的清。关掉窗口就取消。') }}
+            {{ t('再点一次下面那个红色按钮才会真的删除。关掉窗口就取消。') }}
           </div>
         </template>
 
@@ -141,7 +136,7 @@ onUnmounted(disarm)
           :disabled="f.busy || !f.data?.any"
           @click="onForgetClick"
         >
-          {{ armed ? t('确认清空（{n}）', { n: left }) : t('清空登录数据') }}
+          {{ f.busy && f.data ? t('删除中…') : armed ? t('确认删除（{n}）', { n: left }) : t('删除登录凭证') }}
         </button>
       </footer>
     </div>

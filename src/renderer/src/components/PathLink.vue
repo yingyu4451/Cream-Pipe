@@ -26,7 +26,7 @@ async function open() {
     v-if="path"
     class="path-link no-drag"
     :class="[exists ? '' : 'opacity-55', singleLine ? 'path-link-single' : '']"
-    :title="
+    v-tip="
       exists
         ? t('在资源管理器里打开：{path}', { path })
         : t('路径不存在，点一下试试：{path}', { path })

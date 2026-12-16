@@ -244,12 +244,12 @@ export function hasPassword() {
   return fs.existsSync(credFile())
 }
 
-/** 给「忘记账号」用：密码文件到底在哪 */
+/** 给「删除登录凭证」用：密码文件到底在哪 */
 export function credentialsPath() {
   return credFile()
 }
 
-/** 给「忘记账号」用：settings.json 所在目录 */
+/** 给「删除登录凭证」用：settings.json 所在目录 */
 export function settingsFileDir() {
   return path.dirname(settingsFile())
 }

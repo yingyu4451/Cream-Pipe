@@ -19,7 +19,7 @@ export default {
   '安装失败': 'Install failed',
   '已经把新版所在的位置打开了 —— 关掉工具，替换掉你那个 exe':
     'Opened the folder with the new version — close the app and replace your exe',
-  '已清掉 {n} 项登录痕迹': 'Cleared {n} sign-in trace|Cleared {n} sign-in traces',
+  '登录凭证已删除': 'Login credentials deleted',
 
   // —— 构建脚本同步 ——
   '先等这次任务跑完再更新脚本': 'Wait for this run to finish before updating the scripts',

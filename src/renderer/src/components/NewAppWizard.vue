@@ -310,12 +310,12 @@ function goExisting() {
                 <button
                   type="button"
                   class="h-7 min-w-7 px-1.5 shrink-0 flex items-center justify-end gap-1 rounded-btn text-faint hover:text-ink hover:bg-surface-3 transition-colors bg-transparent border-0 cursor-pointer"
-                  :title="t('展开已知 App 列表')"
+                  v-tip="t('展开已知 App 列表')"
                   @mousedown.prevent
                   @click="onAppIdFocus()"
                 >
                   <!-- 游戏名和下拉箭头是同一个点击区域，输入框始终占满剩余宽度 -->
-                  <span v-if="resolvedName" class="whitespace-nowrap text-label" :title="resolvedName">
+                  <span v-if="resolvedName" class="whitespace-nowrap text-label" v-tip="resolvedName">
                     {{ resolvedName }}
                   </span>
                   <ChevronDown :size="14" :stroke-width="2" class="shrink-0" />
@@ -339,7 +339,7 @@ function goExisting() {
                 role="option"
                 :aria-selected="i === appPick.active"
                 :disabled="a.local"
-                :title="a.local ? t('本地已有，不能再创建') : undefined"
+                v-tip="a.local ? t('本地已有，不能再创建') : undefined"
                 class="w-full px-3 py-1.5 text-left flex items-center gap-2 min-w-0 border-0 bg-transparent"
                 :class="
                   a.local
@@ -472,7 +472,7 @@ function goExisting() {
               >
                 <span
                   class="cursor-grab active:cursor-grabbing text-faint hover:text-muted select-none grid place-items-center touch-none"
-                  :title="t('拖动排序：从上到下就是 DepotID +1、+2… 的顺序')"
+                  v-tip="t('拖动排序：从上到下就是 DepotID +1、+2… 的顺序')"
                   @pointerdown="startDrag(p.id, $event)"
                 >
                 <GripVertical :size="12" :stroke-width="2" />

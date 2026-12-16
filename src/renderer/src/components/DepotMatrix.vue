@@ -161,7 +161,7 @@ async function openPath(p) {
         <button
           class="btn btn-sm"
           :disabled="!state.detail?.appId || state.verify.busy"
-          :title="t('同步后台已经配好的 Depot 列表')"
+          v-tip="t('同步后台已经配好的 Depot 列表')"
           @click="verifyAgainstSteam()"
         >
           <RefreshCw
@@ -222,7 +222,7 @@ async function openPath(p) {
               ? 'bg-accent/22 text-accent hover:bg-accent/38'
               : 'bg-black/45 text-faint hover:bg-surface-3/80 hover:text-ink'
           "
-          :title="
+          v-tip="
             depotUploadEnabled(state.selectedDir, d.id)
               ? t('这个 Depot 会随构建上传；点击改为不上传')
               : t('这个 Depot 不会上传；点击改为上传')
@@ -244,10 +244,10 @@ async function openPath(p) {
     <div v-if="current" class="border-t border-line">
       <div class="px-5 py-3">
         <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-          <span class="pill" :class="toneCls(depotState(current).tone)" :title="depotStateHint(current)">
+          <span class="pill" :class="toneCls(depotState(current).tone)" v-tip="depotStateHint(current)">
             {{ depotState(current).text }}
           </span>
-          <span class="pill" :class="toneCls(fileState(current).tone)" :title="fileState(current).hint">
+          <span class="pill" :class="toneCls(fileState(current).tone)" v-tip="fileState(current).hint">
             {{ fileState(current).text }}
           </span>
           <span v-if="metaLine.length" class="text-label text-muted truncate">{{ metaLine[0] }}</span>
@@ -289,7 +289,7 @@ async function openPath(p) {
           <div
             v-if="importedInfo"
             class="flex items-center gap-3 text-label min-w-0 py-2.5"
-            :title="
+            v-tip="
               importedInfo.from === 'record'
                 ? t('用「导入文件」导入这个 Depot 时记录的时间')
                 : t('这个 Depot 没有导入记录；显示的是内容目录里最新文件的修改时间')
@@ -337,7 +337,7 @@ async function openPath(p) {
                 :key="i"
                 class="flex items-center gap-3 py-1.5 border-b border-line-soft last:border-b-0"
               >
-                <span class="font-mono text-label text-danger/80 break-all flex-1 min-w-0" :title="f.rel">{{ f.rel }}</span>
+                <span class="font-mono text-label text-danger/80 break-all flex-1 min-w-0" v-tip="f.rel">{{ f.rel }}</span>
                 <span class="num text-micro text-faint shrink-0">{{ fmtSize(f.size) }}</span>
               </div>
             </div>
@@ -373,7 +373,7 @@ async function openPath(p) {
                   v-for="(f, i) in files.slice(0, 30)"
                   :key="i"
                   class="font-mono text-micro text-faint break-all pl-1 py-0.5"
-                  :title="f.rel"
+                  v-tip="f.rel"
                 >
                   {{ f.rel }}
                 </div>

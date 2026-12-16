@@ -334,12 +334,12 @@ watch(
               <div class="flex items-center gap-2 min-w-0">
                 <span
                   class="w-22 shrink-0 text-label text-faint"
-                  :title="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
+                  v-tip="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
                 >{{ t('App 名字') }}</span>
                 <template v-if="editing !== 'name'">
                   <span
                     class="min-w-0 flex-1 text-body truncate"
-                    :title="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
+                    v-tip="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
                   >{{ detail?.dirName }}</span>
                   <button
                     class="link-btn no-drag shrink-0"
@@ -372,12 +372,12 @@ watch(
 
             <div v-for="row in appRows" :key="row.key" class="px-3 py-2.5">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-22 shrink-0 text-label text-faint" :title="row.tip">{{ row.label }}</span>
+                <span class="w-22 shrink-0 text-label text-faint" v-tip="row.tip">{{ row.label }}</span>
                 <template v-if="editing !== row.key">
                   <span
                     class="min-w-0 flex-1 text-body"
                     :class="[row.mono ? 'font-mono break-all' : '', row.value ? 'text-ink' : 'text-faint']"
-                    :title="row.tip"
+                    v-tip="row.tip"
                     >{{ row.value || row.empty }}</span
                   >
                   <button class="link-btn no-drag shrink-0" @click="startEdit(row.key, row.value)">
@@ -423,7 +423,7 @@ watch(
                 </span>
                 <button
                   class="link-btn shrink-0"
-                  :title="t('恢复之后会重新出现在 App 头上的待处理里')"
+                  v-tip="t('恢复之后会重新出现在 App 头上的待处理里')"
                   @click="r.perm ? ignoreProblem(r.id, false) : restoreProblemThisRun(r.id)"
                 >
                   {{ t('恢复提示') }}
@@ -520,7 +520,7 @@ watch(
               </span>
               <span
                 class="pill pill-idle"
-                :title="t('玩家运行时会改的文件：Steam 首次安装时放一份，之后升级不再覆盖')"
+                v-tip="t('玩家运行时会改的文件：Steam 首次安装时放一份，之后升级不再覆盖')"
               >
                 {{ t('保护存档') }}
               </span>

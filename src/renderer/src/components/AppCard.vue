@@ -23,7 +23,7 @@ defineEmits(['pointerdown', 'click'])
       dimmed ? 'opacity-0' : ''
     ]"
     :aria-current="selected ? 'true' : undefined"
-    :title="t('拖动调整顺序/分类；点击切换到 {name}', { name: app.dirName })"
+    v-tip="t('拖动调整顺序/分类；点击切换到 {name}', { name: app.dirName })"
     @pointerdown="$emit('pointerdown', $event)"
     @click="$emit('click', $event)"
   >

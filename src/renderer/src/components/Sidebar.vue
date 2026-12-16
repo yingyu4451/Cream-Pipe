@@ -655,7 +655,7 @@ function onCardClick(app) {
       <span class="num text-micro text-faint">{{ appCount }}</span>
       <button
         class="ml-auto w-7 h-7 grid place-items-center rounded-btn text-faint hover:text-accent hover:bg-surface-2 transition-colors cursor-pointer border-0 bg-transparent"
-        :title="t('新建文件夹（把 App 拖进去分类）')"
+        v-tip="t('新建文件夹（把 App 拖进去分类）')"
         :aria-label="t('新建文件夹')"
         @click="beginCreateFolder"
       >
@@ -663,7 +663,7 @@ function onCardClick(app) {
       </button>
       <button
         class="w-7 h-7 grid place-items-center rounded-btn text-faint hover:text-accent hover:bg-surface-2 transition-colors cursor-pointer border-0 bg-transparent"
-        :title="t('重新扫描 scripts 目录')"
+        v-tip="t('重新扫描 scripts 目录')"
         :aria-label="t('重新扫描 scripts 目录')"
         @click="rescan"
       >
@@ -675,7 +675,7 @@ function onCardClick(app) {
       </button>
       <button
         class="w-7 h-7 grid place-items-center rounded-btn text-faint hover:text-accent hover:bg-surface-2 transition-colors cursor-pointer border-0 bg-transparent"
-        :title="t('新建 App（Demo / 正式版 / 新平台）')"
+        v-tip="t('新建 App（Demo / 正式版 / 新平台）')"
         :aria-label="t('新建 App')"
         @click="openWizard"
       >
@@ -702,7 +702,7 @@ function onCardClick(app) {
         <button
           type="button"
           class="shrink-0 w-7 h-7 grid place-items-center rounded-btn border-0 bg-accent/25 text-ink cursor-pointer hover:bg-accent/40 transition-colors"
-          :title="t('创建')"
+          v-tip="t('创建')"
           :aria-label="t('创建')"
           @mousedown.prevent
           @click="confirmCreateFolder"
@@ -741,7 +741,7 @@ function onCardClick(app) {
               role="button"
               tabindex="0"
               :aria-expanded="!folderLooksCollapsed(row.folder)"
-              :title="t('{action}「{name}」；拖动标题行可排序；把 App 拖到这里分类', { action: row.folder.collapsed ? t('展开') : t('折叠'), name: row.folder.name })"
+              v-tip="t('{action}「{name}」；拖动标题行可排序；把 App 拖到这里分类', { action: row.folder.collapsed ? t('展开') : t('折叠'), name: row.folder.name })"
               @pointerdown="(e) => onFolderPointerDown(e, row.folder)"
               @click="onFolderClick(row.folder.id)"
               @keydown.enter.prevent="toggleFolder(row.folder.id)"
@@ -787,7 +787,7 @@ function onCardClick(app) {
                   </button>
                   <button
                     class="text-micro text-danger hover:text-ink bg-transparent border-0 cursor-pointer px-1 font-semibold"
-                    :title="t('删除文件夹（里面的 App 回到未分类，App 本身不受影响）')"
+                    v-tip="t('删除文件夹（里面的 App 回到未分类，App 本身不受影响）')"
                     @click="doDeleteFolder(row.folder.id)"
                   >
                     {{ t('删除') }}
@@ -799,7 +799,7 @@ function onCardClick(app) {
                 >
                   <button
                     class="w-6 h-6 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 border-0 bg-transparent cursor-pointer"
-                    :title="t('调色：颜色与边框亮度')"
+                    v-tip="t('调色：颜色与边框亮度')"
                     data-color-toggle="1"
                     @click.stop="toggleColorPopover(row.folder.id, $event)"
                   >
@@ -807,14 +807,14 @@ function onCardClick(app) {
                   </button>
                   <button
                     class="w-6 h-6 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 border-0 bg-transparent cursor-pointer"
-                    :title="t('重命名文件夹')"
+                    v-tip="t('重命名文件夹')"
                     @click.stop="beginRenameFolder(row.folder)"
                   >
                     <Pencil :size="12" :stroke-width="2" />
                   </button>
                   <button
                     class="w-6 h-6 grid place-items-center rounded-btn text-faint hover:text-danger hover:bg-danger/14 border-0 bg-transparent cursor-pointer"
-                    :title="t('删除文件夹（会先确认；里面的 App 回到未分类）')"
+                    v-tip="t('删除文件夹（会先确认；里面的 App 回到未分类）')"
                     @click.stop="askDeleteFolder(row.folder.id)"
                   >
                     <Trash2 :size="12" :stroke-width="2" />
