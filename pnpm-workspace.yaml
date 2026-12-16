@@ -9,7 +9,7 @@ allowBuilds:
   # node-pty 自带 win32-x64 预编译（N-API），不需要跑 node-gyp 编译；
   # 显式 false 可避免 pnpm 11 报 ERR_PNPM_IGNORED_BUILDS。
   node-pty: false
-  # Electron 44 的 package.json 里没有 scripts 字段，二进制靠
+  # Electron 的 package.json 里没有 scripts 字段，二进制靠
   # node_modules/electron/index.js 首次调用时惰性下载；CI 里我们显式跑
   # `node node_modules/electron/install.js`，本地也跑一次。
   electron: true
@@ -18,9 +18,6 @@ allowBuilds:
   # electron-builder 的 Squirrel 辅助包。我们只用 NSIS，但它的脚本无害
   electron-winstaller: true
 # pnpm 11 会拦「发布不满一个最小年龄」的新版本（supply-chain 策略）。
-# 这几个是 2026-10 刚发的新版，pnpm 自动记进这里的白名单；删了下次
-# install 还会被它重新加上，所以留着。
+# electron-updater@6.8.11 需要继续豁免；不再使用的旧版本条目已清理。
 minimumReleaseAgeExclude:
-  - '@lucide/vue@1.60.0'
   - electron-updater@6.8.11
-  - electron@44.9.2

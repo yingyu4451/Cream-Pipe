@@ -1,24 +1,19 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Download, ShieldOff, Wrench, Minus, Plus, LoaderCircle, Check, TriangleAlert, FolderOpen, ExternalLink, BookOpen, SquareArrowOutUpRight } from '@lucide/vue'
+import { Download, Wrench, Minus, Plus, FolderOpen } from '@lucide/vue'
 import {
   state,
   rescan,
-  openLogin,
-  openForget,
-  testTypedLogin,
   checkUpdateNow,
-  downloadUpdateNow,
-  installUpdateNow,
-  cancelUpdateDownload,
-  openReleases,
   zoomStep,
   setZoomPercent,
   refreshScriptUpdate,
-  refreshApiKeyState,
   toast
 } from '../store.js'
 import { lang, languagePref, setLanguagePref, t } from '../i18n/index.js'
+import SettingsLoginCard from './SettingsLoginCard.vue'
+import SettingsApiKeyCard from './SettingsApiKeyCard.vue'
+import SettingsAboutCard from './SettingsAboutCard.vue'
 
 /** 语言选择的三个按钮：中文/English 各写各的语言，「跟随系统」跟着界面走 */
 const langOptions = computed(() => [
@@ -62,166 +57,12 @@ const SDK_DOWNLOAD = 'https://partner.steamgames.com/downloads/list'
 const sdkDraft = ref('')
 const buildsDraft = ref('')
 const savingBuilds = ref(false)
-const accountDraft = ref('')
-const passwordDraft = ref('')
 const saving = ref(false)
-const message = ref(null)
-/* ---- 登录凭据：跟教程第三步一样，真的登一次，成功了才存 ----
- * 只把账号密码写进磁盘、不验证是没意义的 —— 密码打错了照样「已保存」，
- * 等到构建时才在 steamcmd 那边炸。 */
-const loginPhase = ref('idle') // idle | checking | ok | fail
-const loginResult = ref(null)
-const guardCode = ref('')
-const needGuard = computed(
-  () => loginPhase.value === 'fail' && loginResult.value?.reason === 'steam-guard'
-)
-const mobileWaiting = computed(() => loginPhase.value === 'checking' && state.loginWait?.kind === 'mobile')
-const loginMsg = computed(() => {
-  if (loginPhase.value === 'checking') {
-    return mobileWaiting.value
-      ? t('等你在手机上点确认 —— 打开 Steam App，点「确认登录」')
-      : t('正在用 steamcmd 登录，第一次要十几秒…')
-  }
-  const r = loginResult.value
-  if (r && loginPhase.value !== 'idle') {
-    if (r.ok && loginPhase.value === 'ok') {
-      return r.passwordChecked ? t('登录验证通过，账号和密码已保存') : t('steamcmd 登录成功，账号已保存（本次没有校验密码，未保存密码）')
-    }
-    switch (r.reason) {
-      case 'bad-password':
-        return t('Steam 说密码不对（Invalid Password）——账号名不是邮箱，检查一下大小写')
-      case 'steam-guard':
-        return t('Steam 要一个 Steam Guard 验证码，填到上面后再点一次「登录 Steam」')
-      case 'mobile-timeout':
-        return t('等手机确认超时了 —— 在 Steam App 右下角盾牌里点「确认登录」后再试')
-      case 'rate-limit':
-        return t('Steam 暂时限制了登录尝试（Rate Limit），等几分钟再试')
-      case 'no-steamcmd':
-        return t('找不到 steamcmd.exe —— 先在上面把 SDK 路径配对')
-      case 'no-account':
-        return t('先填 Steam 账号名')
-      default:
-        return r.error || t('登录没成功，也没认出具体原因')
-    }
-  }
-  return ''
-})
 
-async function verifyAndSave() {
-  const acct = accountDraft.value.trim()
-  if (!acct) return flash(t('先填 Steam 账号名'), 'bad')
-  if (!passwordDraft.value.trim()) return flash(t('先填 Steam 密码'), 'bad')
-  if (loginPhase.value === 'checking') return
-  saving.value = true
-  loginPhase.value = 'checking'
-  loginResult.value = null
-  try {
-    const r = await testTypedLogin(acct, passwordDraft.value, guardCode.value)
-    loginResult.value = r
-    if (!r.ok) {
-      guardCode.value = ''
-      loginPhase.value = 'fail'
-      return
-    }
-    await window.api.settings.save({ account: acct })
-    let savedPassword = false
-    // 只有这次真的走过 password: 提示（steamcmd 缺缓存凭据、实际校验了密码）才保存密码。
-    // 用缓存令牌登录成功时密码根本没被读过，填错也“成功”—— 绝不能把它存下来或声称已验证。
-    if (r.passwordChecked && passwordDraft.value) {
-      const saved = await window.api.settings.setPassword(passwordDraft.value)
-      if (!saved?.ok) {
-        loginResult.value = { ...loginResult.value, ok: false, reason: 'save-password', error: saved?.error || t('密码没存上') }
-        loginPhase.value = 'fail'
-        return flash(saved?.error || t('密码没存上'), 'bad')
-      }
-      savedPassword = true
-      passwordDraft.value = ''
-      state.hasPassword = true
-    } else if (!r.passwordChecked) {
-      // 缓存令牌登录，密码没被校验 —— 草稿也清掉，免得看起来像已经保存
-      passwordDraft.value = ''
-    }
-    loginPhase.value = 'ok'
-    await reloadSettings()
-    flash(
-      savedPassword
-        ? t('登录验证通过，账号和密码已保存')
-        : t('steamcmd 登录成功，账号已保存（本次没有校验密码，未保存密码）')
-    )
-  } catch (e) {
-    loginResult.value = { ok: false, reason: 'error', error: String(e?.message || e) }
-    loginPhase.value = 'fail'
-  } finally {
-    saving.value = false
-  }
-}
-
-/* ---- Web API 密钥 ---- */
-const apiKeyDraft = ref('')
-const keyState = ref({ has: false, tail: '' })
-const keyMsg = ref(null)
-const testingKey = ref(false)
-
-onMounted(async () => {
+onMounted(() => {
   sdkDraft.value = state.settings?.sdkRoot || ''
   buildsDraft.value = state.settings?.buildsRoot || ''
-  accountDraft.value = state.settings?.account || ''
-  keyState.value = await window.api.steam.keyState()
 })
-
-// 「删除登录凭证」会清掉 settings.account；输入框里的旧账号/密码草稿也要跟着清掉
-watch(
-  () => state.settings?.account,
-  (acc) => {
-    if (!acc) {
-      accountDraft.value = ''
-      passwordDraft.value = ''
-    } else if (!accountDraft.value) {
-      accountDraft.value = acc
-    }
-  }
-)
-
-function flashKey(text, tone = 'ok') {
-  keyMsg.value = { text, tone }
-  setTimeout(() => (keyMsg.value = null), 6000)
-}
-
-async function saveKey() {
-  const res = await window.api.steam.setKey(apiKeyDraft.value.trim())
-  if (!res.ok) return flashKey(res.error, 'bad')
-  apiKeyDraft.value = ''
-  keyState.value = await window.api.steam.keyState()
-  await refreshApiKeyState()
-  flashKey(t('密钥已用 DPAPI 加密保存'))
-}
-
-async function clearKey() {
-  await window.api.steam.clearKey()
-  keyState.value = { has: false, tail: '' }
-  await refreshApiKeyState()
-  flashKey(t('已清除密钥'))
-}
-
-async function testKey() {
-  testingKey.value = true
-  try {
-    const res = await window.api.steam.testKey()
-    await refreshApiKeyState()
-    if (!res.ok) {
-      flashKey(
-        res.status === 401 || res.status === 403
-          ? t('密钥无效或权限不够（需要 Publisher 级别）')
-          : res.error,
-        'bad'
-      )
-      return
-    }
-    flashKey(t('密钥可用，能看到 {n} 个 App', { n: res.count }))
-  } finally {
-    testingKey.value = false
-  }
-}
 
 const checks = computed(() => {
   const s = state.sdk || {}
@@ -344,33 +185,7 @@ async function saveBuilds() {
 
 /* ---- 工具自身的更新 ---- */
 
-const u = computed(() => state.update)
 const isWeb = window.api.isWeb === true
-
-const pct = computed(() => {
-  const { got, total } = u.value
-  if (!total) return 0
-  return Math.min(100, Math.round((got / total) * 100))
-})
-
-function fmtSize(n) {
-  const b = Number(n) || 0
-  if (!b) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let i = 0
-  let v = b
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024
-    i++
-  }
-  return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
-}
-
-function fmtDate(iso) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 function openExternal(url) {
   window.api.shell.openExternal(url)
@@ -483,130 +298,14 @@ async function openContentBuilder() {
         </section>
 
         <!-- 凭据 -->
-        <section class="card p-5" v-reveal="{ delay: 0.04 }">
-          <div class="flex items-center gap-2.5">
-            <h2 class="font-semibold m-0">{{ t('登录凭据') }}</h2>
-            <span class="pill" :class="state.hasPassword ? 'pill-ok' : 'pill-idle'">
-              {{ state.hasPassword ? t('已保存') : t('未保存') }}
-            </span>
-            <span v-if="!state.encryptionAvailable" class="pill pill-bad">{{ t('系统不支持加密存储') }}</span>
-          </div>
-
-          <div class="mt-3.5 flex flex-col gap-2.5">
-            <div class="flex flex-wrap gap-2 items-center">
-              <input
-                v-model="accountDraft"
-                class="flex-1 basis-[200px] min-w-[150px] h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"
-                :placeholder="t('Steam 账号名（不是邮箱）')"
-                @keydown.enter="verifyAndSave"
-              />
-              <input
-                v-model="passwordDraft"
-                type="password"
-                class="flex-1 basis-[200px] min-w-[150px] h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45"
-                :placeholder="t('Steam 密码')"
-                @keydown.enter="verifyAndSave"
-              />
-            </div>
-
-            <label v-if="needGuard" class="flex flex-col gap-1.5">
-              <span class="text-label text-muted">{{ t('Steam Guard 验证码') }}</span>
-              <input
-                v-model="guardCode"
-                :placeholder="t('例如 K4F2B')"
-                autocomplete="one-time-code"
-                class="h-9 px-3 rounded-input bg-surface border border-line text-body tracking-[0.18em] num outline-none focus:border-accent/45 placeholder:tracking-normal"
-                @keydown.enter="verifyAndSave"
-              />
-            </label>
-
-            <div
-              v-if="loginPhase !== 'idle' && loginMsg"
-              class="rounded-card border px-3 py-2.5 flex items-start gap-2"
-              :class="{
-                'border-accent/34 bg-accent/7': loginPhase === 'checking',
-                'border-success/30 bg-success/[0.07]': loginPhase === 'ok',
-                'border-amber/28 bg-amber/6': loginPhase === 'fail'
-              }"
-            >
-              <LoaderCircle v-if="loginPhase === 'checking'" :size="14" class="shrink-0 mt-0.5 text-accent drop-spin" />
-              <Check v-else-if="loginPhase === 'ok'" :size="14" class="shrink-0 mt-0.5 text-success" />
-              <TriangleAlert v-else :size="14" class="shrink-0 mt-0.5 text-warn" />
-              <span
-                class="text-label leading-relaxed"
-                :class="loginPhase === 'checking' ? 'text-accent' : loginPhase === 'ok' ? 'text-success' : 'text-warn'"
-              >
-                {{ loginMsg }}
-              </span>
-            </div>
-          </div>
-
-          <!-- 三个按钮始终同一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam -->
-          <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-nowrap">
-            <button
-              v-if="!isWeb"
-              class="btn no-drag shrink-0"
-              v-tip="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
-              @click="openLogin"
-            >
-              {{ t('打开 steamcmd') }}
-            </button>
-            <button class="btn btn-danger no-drag shrink-0" @click="openForget">
-              <ShieldOff :size="14" />
-              {{ t('删除登录凭证') }}
-            </button>
-            <button
-              class="btn btn-primary no-drag shrink-0 ml-auto px-3"
-              :disabled="saving || !accountDraft.trim() || !passwordDraft.trim()"
-              @click="verifyAndSave"
-            >
-              <LoaderCircle v-if="saving" :size="13" class="mr-1.5 drop-spin" />
-              <Check v-else-if="loginPhase === 'ok'" :size="13" class="mr-1.5" />
-              {{ saving ? t('正在登录…') : t('登录 Steam') }}
-            </button>
-          </div>
-        </section>
+        <SettingsLoginCard :is-web="isWeb" :reload="reloadSettings" v-model:saving="saving" />
 
       </div>
 
       <!-- 右栏：Web API 密钥 + 关于 -->
       <div class="flex flex-col gap-4 min-w-0">
         <!-- Steamworks Web API -->
-        <section class="card p-5" v-reveal="{ delay: 0.06 }">
-          <div class="flex items-center gap-2">
-            <h2 class="font-semibold m-0">{{ t('Steamworks Web API 密钥') }}</h2>
-            <span class="pill" :class="keyState.has ? 'pill-idle' : ''">
-              {{ keyState.has ? t('已保存 ····{tail}', { tail: keyState.tail }) : t('未保存') }}
-            </span>
-          </div>
-
-          <div class="mt-3 flex gap-2">
-            <input
-              v-model="apiKeyDraft"
-              type="password"
-              :placeholder="t('32 位十六进制 Publisher 密钥')"
-              class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
-            />
-            <button class="btn no-drag" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
-            <button class="btn no-drag" :disabled="!keyState.has" @click="clearKey">{{ t('清除') }}</button>
-          </div>
-
-          <div class="mt-2.5 flex items-center gap-2 flex-wrap">
-            <button class="btn no-drag" :disabled="!keyState.has || testingKey" @click="testKey">
-              {{ testingKey ? t('测试中…') : t('测试密钥') }}
-            </button>
-            <button
-              class="btn no-drag"
-              @click="openExternal('https://partner.steamgames.com/apps/webapikeys')"
-            >
-              <ExternalLink :size="13" :stroke-width="1.9" />
-              {{ t('获取密钥') }}
-            </button>
-            <span v-if="keyMsg" class="text-label" :class="keyMsg.tone === 'bad' ? 'text-danger' : 'text-accent'">
-              {{ keyMsg.text }}
-            </span>
-          </div>
-        </section>
+        <SettingsApiKeyCard />
 
         <!-- 界面语言 -->
         <section class="card p-5" v-reveal="{ delay: 0.065 }">
@@ -666,118 +365,7 @@ async function openContentBuilder() {
         </section>
 
         <!-- 关于 & 更新 -->
-        <section class="card p-5" v-reveal="{ delay: 0.08 }">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h2 class="font-semibold m-0">{{ t('关于') }}</h2>
-            <span class="pill">{{ u.current ? `v${u.current}` : t('读取版本中…') }}</span>
-            <span v-if="u.data?.hasUpdate" class="pill pill-warn">{{ t('有新版本 v{version}', { version: u.data.latest }) }}</span>
-            <span v-else-if="u.checked && u.data" class="pill pill-ok">{{ t('已是最新') }}</span>
-            <button
-              v-if="!isWeb"
-              class="ml-auto btn btn-sm px-2.5  no-drag"
-              :disabled="u.busy || u.downloading || u.installing"
-              @click="checkUpdateNow()"
-            >
-              {{ u.busy ? t('检查中…') : t('检查更新') }}
-            </button>
-          </div>
-
-          <div v-if="u.error" class="mt-2.5 text-label text-amber">{{ u.error }}</div>
-
-          <div
-            v-if="u.data?.hasUpdate"
-            class="mt-3 rounded-card border border-amber/30 bg-amber/6 p-3"
-          >
-            <div class="text-label text-muted">
-              {{ t('新版本') }} <b>v{{ u.data.latest }}</b>{{ t('（当前 v{current}）', { current: u.current }) }}<template v-if="u.data.publishedAt">
-                · {{ fmtDate(u.data.publishedAt) }}</template
-              >
-            </div>
-
-            <pre
-              v-if="u.data.notes"
-              class="mt-2 mb-0 text-micro text-muted whitespace-pre-wrap max-h-[150px] overflow-y-auto scroll-thin font-sans"
-              >{{ u.data.notes }}</pre
-            >
-
-            <div v-if="u.downloading" class="mt-2.5">
-              <div class="h-1.5 rounded-full bg-surface-2 overflow-hidden">
-                <div class="h-full bg-accent transition-[width] duration-150" :style="{ width: pct + '%' }" />
-              </div>
-              <div class="mt-1.5 text-micro text-faint num">
-                <template v-if="u.viaIncremental && u.estimate && (!u.total || u.total <= u.estimate * 1.2)">
-                  {{ t('增量下载') }} · {{ fmtSize(u.got) }} / {{ fmtSize(u.total || u.estimate)
-                  }}<template v-if="u.fullSize">{{ t('（全量 {size}）', { size: fmtSize(u.fullSize) }) }}</template> · {{ pct }}%
-                </template>
-                <template v-else>
-                  {{ fmtSize(u.got) }} / {{ u.total ? fmtSize(u.total) : t('未知大小') }} · {{ pct }}%
-                </template>
-              </div>
-            </div>
-
-            <div class="mt-2.5 flex items-center gap-2 flex-wrap">
-              <button
-                v-if="!u.ready"
-                class="btn btn-primary px-3  no-drag"
-                :disabled="u.downloading || u.installing || !(u.data.asset || u.incremental)"
-                v-tip="
-                  u.data.asset || u.incremental
-                    ? t('下载新版安装包；装在系统里的版本会走增量下载')
-                    : t('GitHub 这次没返回 release 的资产列表（刚发版时偶尔会这样）。过一会儿再点一次「检查更新」就有了，或者点「在 GitHub 上看」手动下载。')
-                "
-                @click="downloadUpdateNow()"
-              >
-                {{ u.downloading ? t('下载中…') : u.data.asset || u.incremental ? t('下载更新') : t('没读到安装包') }}
-              </button>
-              <button
-                v-if="u.downloading"
-                class="btn px-3  no-drag"
-                @click="cancelUpdateDownload()"
-              >
-                {{ t('取消下载') }}
-              </button>
-              <button
-                v-if="u.ready"
-                class="btn btn-primary px-3  no-drag"
-                :disabled="u.installing || state.running"
-                @click="installUpdateNow()"
-              >
-                {{ u.installing ? t('正在安装…') : u.portable ? t('打开下载位置') : t('重启并安装') }}
-              </button>
-              <button class="btn px-3  no-drag" @click="openReleases()">
-                <ExternalLink :size="13" :stroke-width="1.9" />
-                {{ t('在 GitHub 上看') }}
-              </button>
-            </div>
-
-            <div v-if="!u.ready && !u.data.asset && !u.incremental" class="mt-2 text-micro text-faint">
-              {{ t('这次没读到 release 的安装包列表（刚发版时偶尔会这样）。过一会儿再点「检查更新」，或者点「在 GitHub 上看」手动下载。') }}
-            </div>
-            <div v-if="u.ready && u.portable" class="mt-2 text-micro text-faint">
-              {{ t('便携版没有安装目录，也覆盖不了正在运行的自己。') }}
-              {{ t('点「打开下载位置」，关掉工具，用新版替换掉你那个 exe 就行。') }}
-            </div>
-            <div v-else-if="u.ready" class="mt-2 text-micro text-faint">
-              {{ u.viaIncremental && u.differential ? t('增量包已经下好了（只下了改动的部分）。') : t('安装包已经下好了。') }}
-              {{ t('点「重启并安装」会关掉工具、起安装程序。') }}
-            </div>
-          </div>
-
-          <div class="mt-3.5 flex gap-2 flex-wrap">
-            <button class="btn no-drag" @click="openExternal('https://partner.steamgames.com/doc/sdk/uploading')">
-              <BookOpen :size="13" :stroke-width="1.9" />
-              {{ t('SteamPipe 文档') }}
-            </button>
-            <button class="btn no-drag" @click="openExternal('https://partner.steamgames.com/apps/builds')">
-              <SquareArrowOutUpRight :size="13" :stroke-width="1.9" />
-              {{ t('Steamworks 构建页') }}
-            </button>
-            <button class="btn no-drag" @click="openReleases()">
-              <ExternalLink :size="13" :stroke-width="1.9" />
-              {{ t('GitHub 仓库') }}
-            </button>
-          </div>
-        </section>
+        <SettingsAboutCard :is-web="isWeb" />
       </div>
     </div>
   </div>

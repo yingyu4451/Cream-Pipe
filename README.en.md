@@ -71,6 +71,7 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP, with [Lucide](https://lucide.dev) ico
 ```powershell
 pnpm install
 pnpm dev             # development
+pnpm test            # run unit tests
 pnpm web             # build, then start the plain Node web backend on 127.0.0.1:8787
 pnpm web:bundle      # build the deployable bundle release/Cream-Pipe-web-<version>.tar.gz
 pnpm build           # build to out/

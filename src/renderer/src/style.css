@@ -1,24 +1,18 @@
 @import 'tailwindcss';
 
 /* ==================================================================
-   主题：新版 Steam 商店（2026 store.steampowered.com）的设计语言。
+   主题：Steam 商店深色主题（2026 store.steampowered.com 设计语言）
 
-   实测自 store.steampowered.com 首页 / 搜索 / 游戏页 / 新闻中心：
-     顶部 chrome  #171d25（header 底，白 logo，正文 #c6d4df）
-     内容 canvas  #1b2838
-     卡片 well    #16202d + 金属冷光渐变 linear-gradient(-60deg, rgba(226,244,255,.3), rgba(84,107,115,.3))
-     正文 #c6d4df / 次要 #8f98a0 / 标题 #fff
-     链接蓝 #66c0f4 / 标签蓝 #67c1f5 / 选中亮蓝 #1a9fff
-     提交动作：Steam 绿渐变（to right, #75b022 → #588a1b）
-     标签：rgba(103,193,245,.2) 底 + #67c1f5 字，2px 圆角，11px
-     标题：页面 26px / 区块 21px，600 字重，白色（不再全大写）
-
-   取舍（refactoring-ui 约束）：
-   - 每屏一个主操作（正式上传 = 绿 CTA），其余为次级/文本级按钮。
-   - 字号只用下面 8 档；正文只有 ink/muted/faint 三档 + 语义色。
-   - 卡片用「冷光渐变 + 1px 暗边 + 顶部 1px 亮线」，浮层单独投影。
-   - 圆角 2px 为主（Steam 的锐角签名），卡片 4px，没有全胶囊。
-   - 正文对比度 ≥ 4.5:1（主按钮绿底白字实测 5.1 / 6.9）。
+   结构说明：
+   - @theme 提供全部语义 token（颜色 / 字体 / 圆角 / 投影 / 字号）。
+     --font-sans 英文数字 JetBrains Mono、中文 MiSans。
+   - @layer base 只放基础表单控件与全局交互过渡（低于工具类，
+     可被组件上的 Tailwind 工具类覆盖）。
+   - 其余组件类均为无层规则，已按最终生效值合并为唯一一层：
+     组件上的 bg-surface / border-line 等工具类会被无层样式压过，
+     需要改外观时改这里的规则，而不是在模板里堆工具类。
+   - 页面顶部钢蓝径向光、侧栏/顶栏、卡片半透明薄片、按钮/输入框/
+     浮层/弹窗/工具提示等最终外观都集中在本文件。
    ================================================================== */
 @theme {
   --color-base: #0f1924;
@@ -107,26 +101,20 @@ body,
   margin: 0;
 }
 
+/* 页面底：商店在页面顶部有一道钢蓝径向光，向下淡出；正文色与字体沿用主题 token。 */
 body {
-  background: var(--color-base);
-  color: var(--color-muted);
-  /* 用户要求的字体：英文/数字走 JetBrains Mono，中文走 MiSans（见 :root 的
-     --font-sans）。路径、日志、数字额外显式指定 --font-mono，含义相同。 */
+  background-color: var(--color-base);
+  background-image: radial-gradient(circle at 50% 5%, rgba(94, 174, 255, 0.35) 0%, rgba(94, 174, 255, 0.08) 30%, rgba(94, 174, 255, 0) 70%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #c6d4df;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
-}
-
-/* 背景：新版商店是平铺的深蓝画布，只在最顶部压一点暗，不铺大渐变 */
-#app::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 220px);
-  z-index: 0;
 }
 
 /* ---------- 表单控件的默认外观（新版商店的深色输入框） ---------- */
@@ -160,7 +148,6 @@ body {
   }
 }
 
-
 input,
 textarea {
   user-select: text;
@@ -186,49 +173,83 @@ main {
 }
 
 /* ---------- 卡片 / well ----------
-   新版商店的 well：深色底 + 一层斜向金属冷光 + 1px 暗边 + 顶部 1px 亮线。
-   圆角 4px，不堆投影（只有浮层才有明显投影）。 */
+   新版商店的 well：半透明淡蓝薄片，3px 圆角，无边框无投影；
+   .card-flat 是更暗一档的内嵌块。 */
 .card {
   position: relative;
-  background:
-    linear-gradient(-60deg, rgba(226, 244, 255, 0.06) 5%, rgba(84, 107, 115, 0.06) 95%),
-    var(--color-surface);
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  border-radius: var(--radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: rgba(179, 218, 255, 0.08);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
 }
 
 .card-flat {
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.2);
+  border: 0;
+  border-radius: 3px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* 卡片标题：新版商店的区块标题是「正常大小写、600、白色」，
-   不是全大写小标签。这段覆盖 Tailwind 工具类。 */
+/* 卡片标题：正常大小写、600、白色，覆盖卡片内标题工具类。 */
 .card h2 {
   font-size: var(--text-title);
   font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0.01em;
   color: var(--color-ink);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-/* 输入框统一成新版商店的暗底内嵌样式（组件里的 bg-surface/border-line 工具类
-   会被这里的无层样式压过，所以焦点态也在这里一并定义）。 */
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-textarea,
-select {
+/* ---------- 表单输入框 ----------
+   无层规则会压过组件上的 bg-surface / border-line 等工具类，
+   焦点态与内嵌输入框的例外也在这里一并定义。 */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
   background-color: rgba(0, 0, 0, 0.25);
   border-color: rgba(0, 0, 0, 0.5);
   color: var(--color-ink);
   border-radius: var(--radius-input);
 }
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus,
-textarea:focus,
-select:focus {
+textarea,
+select {
+  background-color: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  color: var(--color-ink);
+  border-radius: var(--radius-input);
+}
+input[type='text'],
+input[type='password'],
+input[type='number'],
+input[type='search'],
+input:not([type]) {
+  border-width: 1px;
+  border-style: solid;
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
   border-color: rgba(102, 192, 244, 0.6);
+  outline: none;
+}
+textarea:focus,
+select:focus,
+input:focus {
+  border-color: rgba(103, 193, 245, 0.7);
+  outline: none;
+}
+
+/* 界面缩放输入框：保持按钮同高的单层输入框，% 叠在框内右侧 */
+.zoom-input {
+  width: 62px;
+  height: 32px;
+  padding: 0 18px 0 6px;
+  text-align: center;
+  box-shadow: none;
+}
+
+/* 嵌在组合输入框（AppID、文件夹内联编辑）里的裸输入框：只保留输入功能，不画自己的边框和底色 */
+input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   outline: none;
 }
 
@@ -485,51 +506,76 @@ select:focus {
 }
 
 /* ---------- 按钮 ----------
-   新版商店的次级按钮：深蓝竖向渐变 + 1px 黑边 + 顶部亮线；
-   悬停换成偏亮的蓝灰，主按钮才是 Steam 绿（提交动作）。 */
+   Steam 商店按钮：默认蓝灰半透明底 + 白字，悬停转深底蓝字；
+   主操作是 Steam 绿渐变，危险操作是低调红，选中态用蓝 / 琥珀描边。 */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 13px;
+  padding: 0 15px;
   height: 32px;
-  border-radius: var(--radius-btn);
-  border: 1px solid rgba(0, 0, 0, 0.5);
-  background: linear-gradient(180deg, #2f4865 5%, #1a293a 95%);
-  color: var(--color-muted);
+  border: 0;
+  border-radius: 2px;
+  background: rgba(102, 192, 244, 0.4);
+  color: #fff;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   font-weight: 400;
   letter-spacing: 0.01em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease,
-    transform 0.08s ease;
+  box-shadow: none;
+  transition: background 0.12s linear, color 0.12s linear;
 }
 .btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #3d5c7d 5%, #22374d 95%);
-  border-color: rgba(0, 0, 0, 0.55);
-  color: var(--color-ink);
+  background: rgba(0, 0, 0, 0.5);
+  color: #67c1f5;
 }
 .btn:active:not(:disabled) {
+  background: rgba(102, 192, 244, 0.2);
+  color: #fff;
   transform: translateY(1px);
 }
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(103, 193, 245, 0.5);
+  text-shadow: none;
 }
 
 /* 小号按钮：面板行 / 浮层里的小动作。高度 26。 */
 .btn-sm {
   height: 26px;
-  padding: 0 8px;
+  padding: 0 12px;
   font-size: var(--text-label);
   gap: 5px;
+}
+
+/* 选中态（分支、平台等“状态”）：蓝底描边，绝不复用 .btn-primary 的提交色 */
+.btn-selected {
+  background: var(--tint-accent);
+  color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px rgba(102, 192, 244, 0.55);
+  text-shadow: none;
+}
+.btn-selected:hover:not(:disabled) {
+  background: rgba(26, 159, 255, 0.28);
+  color: #eaf6ff;
+}
+
+/* 当前 SetLive 分支：琥珀色，和普通蓝色按钮 / 选中态区分开 */
+.btn-branch-selected {
+  background: rgba(240, 169, 46, 0.16);
+  color: #f6c463;
+  box-shadow: inset 0 0 0 1px rgba(240, 169, 46, 0.6);
+  text-shadow: none;
+}
+.btn-branch-selected:hover:not(:disabled) {
+  background: rgba(240, 169, 46, 0.24);
+  color: #ffd98a;
 }
 
 /* 大号按钮：引导页 / 大弹窗底部的主操作。高度 40。 */
@@ -539,75 +585,75 @@ select:focus {
   font-size: var(--text-copy);
 }
 
-/* 主按钮 = 新版商店的 Steam 绿 CTA（正式上传 / 创建 App）。
-   绿色横向渐变 + 白字（实测 5.1 / 6.9），悬停稍微提亮。 */
+/* 界面缩放：加号 / 减号方形按钮只去掉内边距 */
+.btn-square {
+  padding: 0;
+}
+
+/* 主按钮 = Steam 绿 CTA（正式上传 / 创建 App） */
 .btn-primary {
-  background: linear-gradient(90deg, var(--color-cta-top) 5%, var(--color-cta-bottom) 95%);
-  border-color: rgba(0, 0, 0, 0.55);
-  color: #ffffff;
-  font-weight: 600;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(90deg, #4e7a14 5%, #3f6410 95%);
+  border: 0;
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(90deg, #7ba327 5%, #587a22 95%);
-  border-color: rgba(0, 0, 0, 0.6);
-  color: #ffffff;
+  background: linear-gradient(90deg, #547f13 5%, #44700f 95%);
+  color: #fff;
+}
+.btn-primary:active:not(:disabled) {
+  background: linear-gradient(90deg, #4e7a14 5%, #3f6010 95%);
+  color: #fff;
 }
 
-/* 危险动作：低调描边红，不跟主按钮抢 */
+/* 危险动作：红底白字，悬停转深底红字 */
 .btn-danger {
-  border-color: rgba(226, 75, 75, 0.38);
-  background: rgba(226, 75, 75, 0.1);
-  color: #ff9a9a;
+  background: rgba(190, 60, 60, 0.45);
+  border: 0;
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
 }
 .btn-danger:hover:not(:disabled) {
-  background: rgba(226, 75, 75, 0.18);
-  border-color: rgba(226, 75, 75, 0.55);
-  color: #ffb0b0;
+  background: rgba(0, 0, 0, 0.5);
+  color: #ff8a8a;
 }
 
-/* 「上膛」状态：实心红（白字实测 5.85） */
+/* “上膛”状态：实心红 */
 .btn-danger-solid {
-  background: linear-gradient(180deg, #b53838, #9c2f2f);
-  border-color: #b53838;
-  color: #ffffff;
-  font-weight: 600;
+  background: linear-gradient(90deg, #c24b4b 5%, #932a2a 95%);
+  color: #fff;
 }
 .btn-danger-solid:hover:not(:disabled) {
-  background: linear-gradient(180deg, #c94040, #a83030);
-  border-color: #c94040;
-  color: #ffffff;
+  background: linear-gradient(90deg, #a63a3a 5%, #7d1f1f 95%);
+  color: #ffd3d3;
 }
 
-/* 面板里的「不抢戏」文字按钮：新版商店的标签蓝 */
+/* 面板里的“不抢戏”文字按钮：Steam 标签蓝 */
 .link-btn {
   background: transparent;
   border: 0;
   padding: 1px 5px;
-  border-radius: var(--radius-btn);
+  border-radius: 2px;
   font-family: var(--font-sans);
   font-size: var(--text-label);
   line-height: 1.5;
-  color: var(--color-cta-cyan);
+  color: #67c1f5;
+  text-shadow: none;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    color 0.15s,
-    background-color 0.15s;
+  transition: color 0.15s, background-color 0.15s;
 }
 .link-btn:hover {
-  color: #99d4ff;
-  background: rgba(103, 193, 245, 0.12);
+  color: #fff;
+  background: transparent;
 }
 .link-btn.is-danger {
-  color: #ff9a9a;
+  color: #ff8a8a;
 }
 .link-btn.is-danger:hover {
-  color: #ffb0b0;
-  background: rgba(226, 75, 75, 0.14);
+  color: #fff;
+  background: transparent;
 }
 
 /* ---------- 徽标 / 标签 ----------
@@ -638,34 +684,38 @@ select:focus {
 .pill-idle { background: #384959; color: var(--color-accent); }
 
 /* ---------- 筛选标签（构建历史 / 平台切换） ----------
-   新版商店的筛选：未选是暗底细边，选中换成亮蓝底 + 白字（#1a9fff）。 */
+   商店导航 tab 行为：未选透明底，悬停亮蓝薄底，选中蓝薄底 + 标签蓝字。 */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-tag);
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #d9dadd;
   font-family: var(--font-sans);
   font-size: var(--text-label);
-  font-weight: 400;
+  font-weight: 600;
   cursor: pointer;
-  background: rgba(0, 0, 0, 0.2);
-  color: var(--color-muted);
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  transition:
-    background 0.14s,
-    color 0.14s,
-    border-color 0.14s;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 .chip:hover {
-  color: var(--color-ink);
-  border-color: rgba(102, 192, 244, 0.45);
+  background: rgba(26, 159, 255, 0.16);
+  color: #c6e7fb;
 }
 .chip-on {
-  background: var(--color-cta-cyan-mid);
-  color: #ffffff;
-  border-color: var(--color-cta-cyan-mid);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: var(--tint-accent);
+  color: var(--color-accent);
+  box-shadow: none;
+}
+.chip .num {
+  color: inherit;
+}
+.chip-on .num,
+.chip:hover .num {
+  color: inherit;
 }
 
 /* ---------- 目录 / 文件路径 ----------
@@ -678,32 +728,29 @@ select:focus {
   max-width: 100%;
   min-width: 0;
   padding: 2px 8px;
-  border-radius: var(--radius-input);
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  background: rgba(0, 0, 0, 0.22);
-  color: #99d4ff;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #67c1f5;
   font-family: var(--font-mono);
   font-size: var(--text-label);
   line-height: 20px;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.14s,
-    border-color 0.14s,
-    color 0.14s;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 .btn svg,
 .path-link > svg {
   position: relative;
   top: -0.5px;
 }
-.path-link:hover {
-  background: rgba(103, 193, 245, 0.1);
-  border-color: rgba(102, 192, 244, 0.5);
-  color: #c6e7fb;
-}
 .path-link:active {
   background: rgba(102, 192, 244, 0.2);
+}
+.path-link:hover {
+  background: rgba(0, 0, 0, 0.35);
+  border: 0;
+  color: #fff;
 }
 .path-link .path-text {
   min-width: 0;
@@ -711,8 +758,11 @@ select:focus {
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-all;
+  color: inherit;
 }
-.path-link.path-link-single { align-items: center; }
+.path-link.path-link-single {
+  align-items: center;
+}
 .path-link.path-link-single .path-text {
   display: block;
   white-space: nowrap;
@@ -884,7 +934,7 @@ select:focus {
 }
 
 /* ---------- 工具条浮层 ----------
-   绝对定位、不占布局；新版商店的下拉是深色 well + 1px 黑边 + 一道投影。 */
+   绝对定位、不占布局；商店下拉 = #171d25 实底 + 无边框 + 统一浮层投影。 */
 .bar-pop {
   position: absolute;
   top: calc(100% + 10px);
@@ -894,12 +944,10 @@ select:focus {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border-radius: var(--radius-card);
-  border: 1px solid rgba(0, 0, 0, 0.55);
-  background: var(--color-surface);
-  box-shadow:
-    0 18px 40px -14px rgba(0, 0, 0, 0.9),
-    0 4px 12px -4px rgba(0, 0, 0, 0.6);
+  background: #171d25;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: var(--shadow-pop);
 }
 
 .bar-pop-wide {
@@ -1047,27 +1095,6 @@ select:focus {
   overflow: hidden;
 }
 
-/* ---------- 动效不受系统「减少动画」设置影响（产品要求） ---------- */
-
-/* ============================================================
-   照抄 Steam 商店（store.steampowered.com v7）组件层
-   规则来源：home.css / store.css / global.css / buttons.css 实际值
-   （#171d25 header、--light-ctn-bg rgba(179,218,255,.08)、
-     btn_grey_black、btn_green_steamui、app_tag、store nav tab）
-   ============================================================ */
-
-/* 页面底：商店在页面顶部有一道钢蓝（94,174,255）径向光，向下淡出 */
-body {
-  background-color: #0f1924;
-  background-image: radial-gradient(circle at 50% 5%, rgba(94, 174, 255, 0.35) 0%, rgba(94, 174, 255, 0.08) 30%, rgba(94, 174, 255, 0) 70%);
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  color: #c6d4df;
-}
-#app::before { display: none; }
-
 /* 顶栏：Steam 全局 header #171d25；内容盒 44px，让右上角窗口按钮 44×44 正方 */
 .s-header {
   background: #171d25;
@@ -1118,155 +1145,9 @@ body {
   color: #ffffff;
 }
 
-
-/* 面板：商店内容块 = --light-ctn-bg（半透明淡蓝薄片），3px 圆角，无边框无投影 */
-.card {
-  background: rgba(179, 218, 255, 0.08);
-  background-image: none;
-  border: 0;
-  border-radius: 3px;
-  box-shadow: none;
-}
-.card::before { display: none; }
-.card h2 {
-  font-size: var(--text-title);
-  font-weight: 600;
-  color: var(--color-ink);
-  letter-spacing: 0;
-  text-transform: none;
-}
-.card-flat {
-  background: rgba(0, 0, 0, 0.2);
-  border: 0;
-  border-radius: 3px;
-}
-
-/* 按钮：btn_grey_black / btn_green_steamui / btn_red */
-.btn {
-  height: 32px;
-  padding: 0 15px;
-  border: 0;
-  border-radius: 2px;
-  background: rgba(102, 192, 244, 0.4);
-  color: #fff;
-  font-size: var(--text-body);
-  font-weight: 400;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
-  box-shadow: none;
-  transition: background 0.12s linear, color 0.12s linear;
-}
-.btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.5); color: #67c1f5; }
-.btn:active:not(:disabled) { background: rgba(102, 192, 244, 0.2); color: #fff; }
-.btn:disabled { opacity: 0.45; background: rgba(0, 0, 0, 0.3); color: rgba(103, 193, 245, 0.5); text-shadow: none; }
-.btn-sm { height: 26px; padding: 0 12px; font-size: var(--text-label); }
-/* 选中态（分支、平台等“状态”）：蓝底描边，绝不复用 .btn-primary 的提交色 */
-.btn-selected {
-  background: var(--tint-accent);
-  color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px rgba(102, 192, 244, 0.55);
-  text-shadow: none;
-}
-.btn-selected:hover:not(:disabled) { background: rgba(26, 159, 255, 0.28); color: #eaf6ff; }
-
-/* 当前 SetLive 分支：琥珀色，和普通蓝色按钮 / 选中态区分开 */
-.btn-branch-selected {
-  background: rgba(240, 169, 46, 0.16);
-  color: #f6c463;
-  box-shadow: inset 0 0 0 1px rgba(240, 169, 46, 0.6);
-  text-shadow: none;
-}
-.btn-branch-selected:hover:not(:disabled) { background: rgba(240, 169, 46, 0.24); color: #ffd98a; }
-.btn-lg { height: 40px; padding: 0 18px; font-size: var(--text-copy); }
-
-/* 界面缩放：按钮保持默认大小，只把加号/减号图标放大；输入框单层样式，% 叠在框内 */
-.btn-square { padding: 0; }
-.zoom-input {
-  width: 62px;
-  height: 32px;
-  padding: 0 18px 0 6px;
-  text-align: center;
-  box-shadow: none;
-}
-
-.btn-primary {
-  background: linear-gradient(90deg, #4e7a14 5%, #3f6410 95%);
-  color: #fff;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
-  box-shadow: none;
-  border: 0;
-}
-.btn-primary:hover:not(:disabled) { background: linear-gradient(90deg, #547f13 5%, #44700f 95%); color: #fff; }
-.btn-primary:active:not(:disabled) { background: linear-gradient(90deg, #4e7a14 5%, #3f6010 95%); color: #fff; }
-
-.btn-danger { background: rgba(190, 60, 60, 0.45); color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3); border: 0; }
-.btn-danger:hover:not(:disabled) { background: rgba(0, 0, 0, 0.5); color: #ff8a8a; }
-.btn-danger-solid { background: linear-gradient(90deg, #c24b4b 5%, #932a2a 95%); color: #fff; }
-.btn-danger-solid:hover:not(:disabled) { background: linear-gradient(90deg, #a63a3a 5%, #7d1f1f 95%); color: #ffd3d3; }
-
-/* 链接 / 路径 */
-.link-btn { background: transparent; border: 0; color: #67c1f5; text-shadow: none; }
-.link-btn:hover { color: #fff; background: transparent; }
-.link-btn.is-danger { color: #ff8a8a; }
-.link-btn.is-danger:hover { color: #fff; background: transparent; }
-.path-link { background: rgba(0, 0, 0, 0.2); border: 0; border-radius: 2px; color: #67c1f5; }
-.path-link:hover { background: rgba(0, 0, 0, 0.35); border: 0; color: #fff; }
-.path-link .path-text { color: inherit; }
-
-/* 筛选 chip：商店导航 tab 行为 */
-.chip {
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  color: #d9dadd;
-  font-size: var(--text-label);
-  font-weight: 600;
-}
-.chip:hover { background: rgba(26, 159, 255, 0.16); color: #c6e7fb; }
-.chip-on { background: var(--tint-accent); color: var(--color-accent); box-shadow: none; }
-.chip .num { color: inherit; }
-.chip-on .num,
-.chip:hover .num { color: inherit; }
-
-/* 输入框：商店的深色内嵌字段 */
-input[type="text"],
-input[type="password"],
-input[type="number"],
-input[type="search"],
-input:not([type]),
-textarea,
-select {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  border-radius: 2px;
-  color: #fff;
-}
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: rgba(103, 193, 245, 0.7);
-}
-
-/* 嵌在组合输入框（AppID、文件夹内联编辑）里的裸输入框：只保留输入功能，不画自己的边框和底色 */
-input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
-  background-color: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  outline: none;
-}
-
-/* 浮层：商店下拉/弹层 = #171a21 底 + 黑边 + 深投影 */
-.bar-pop {
-  background: #171d25;
-  border: 0;
-  border-radius: 3px;
-  box-shadow: var(--shadow-pop);
-}
-/* 弹窗/抽屉：商店的弹层是实底 #171d25 + 靠投影分层（不叠边框） */
+/* ---------- 弹窗 / 抽屉 ----------
+   商店弹层 = 实底 #171d25 + 无边框 + 统一投影分层；
+   .s-modal 位于 .card 之后，带 card s-modal 的弹窗以这里的外观为准。 */
 .s-modal {
   background: #171d25;
   border: 0;

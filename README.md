@@ -71,6 +71,7 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP，图标使用 [Lucide](https://lucide
 ```powershell
 pnpm install
 pnpm dev             # 开发
+pnpm test            # 运行单元测试
 pnpm web             # 构建后以纯 Node 网页后端启动（127.0.0.1:8787）
 pnpm web:bundle      # 构建可部署的网页版压缩包 release/Cream-Pipe-web-<版本>.tar.gz
 pnpm build           # 构建到 out/
