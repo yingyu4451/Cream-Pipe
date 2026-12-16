@@ -59,7 +59,6 @@ export default {
   '改 DepotID 或平台会自动重命名脚本文件，并同步 app 脚本里的引用。':
     'Changing the DepotID or platform renames the script files and updates the references in the app script.',
   'FileExclusion（{n} 条）': 'FileExclusion ({n} rule)|FileExclusion ({n} rules)',
-  '恢复默认': 'Reset to defaults',
   '没有任何排除规则 —— 内容目录里的日志、符号文件都会被传上去。':
     'No exclusion rules — logs and symbol files in the content folder will be uploaded too.',
   '加一条，例如 *.pdb 或 logs\\*': 'Add one, e.g. *.pdb or logs\\*',
@@ -75,7 +74,7 @@ export default {
     'No files are marked as player data — player saves will be overwritten on updates.',
   '相对内容目录，例如 MyGame_Data/Progress': 'Relative to the content folder, e.g. MyGame_Data/Progress',
   '确认删除 Depot（{n}）': 'Confirm delete depot ({n})',
-  '删除这个 Depot': 'Delete this depot',
+  '删除depot': 'Delete depot',
   '会删掉文件 {file}，并从 app 脚本里移除引用。':
     'Deletes the file {file} and removes its reference from the app script.',
   'Steam 上已经传过的 depot 不受影响。5 秒内再点一次才真删。':

@@ -1,9 +1,10 @@
 import { onBeforeUnmount, watch } from 'vue'
-import { toast } from '../store.js'
+import { state, toast } from '../store.js'
 import { t } from '../i18n/index.js'
 
 /** 第一次点空白处后，等多久之内再点一次才算数 */
 const ARM_MS = 4000
+const hint = () => t('再点一次空白处关闭窗口')
 
 /**
  * 弹窗 / 侧边栏的空白遮罩：双击才关闭。
@@ -29,25 +30,37 @@ export function useBackdropDismiss(close, options = {}) {
     if (canClose && !canClose()) return
     if (!armed) {
       armed = true
-      toast(t('再点一次空白处关闭窗口'))
+      toast(hint())
       clearTimeout(timer)
       timer = setTimeout(reset, armMs)
       return
     }
     reset()
+    clearHint()
     close()
+  }
+
+  /** 关窗后把这条提示立刻收掉；别把别的 toast 一起清了 */
+  function clearHint() {
+    if (state.toast?.text === hint()) state.toast = null
   }
 
   if (isOpen) {
     watch(
       () => !!isOpen(),
       (open) => {
-        if (!open) reset()
+        if (!open) {
+          reset()
+          clearHint()
+        }
       }
     )
   }
 
-  onBeforeUnmount(reset)
+  onBeforeUnmount(() => {
+    reset()
+    clearHint()
+  })
 
   return { onBackdropClick, reset }
 }

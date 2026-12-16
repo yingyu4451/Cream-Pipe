@@ -10,7 +10,6 @@ import {
   renderAppVdf,
   renderDepotVdf,
   refreshAppNotes,
-  defaultExclusionsFor,
   platformById,
   guessPlatform,
   osArchFromPlatform,
@@ -1237,7 +1236,7 @@ export function addDepot(appDirName, spec, settings) {
       platform,
       contentRoot,
       playerName: spec.playerName || '',
-      exclusions: spec.exclusions || defaultExclusionsFor(platform)
+      exclusions: Array.isArray(spec.exclusions) ? spec.exclusions : []
     }),
     'utf8'
   )
@@ -1414,7 +1413,6 @@ export function createApp(spec, settings) {
           platform: d.platform,
           contentRoot: d.contentRoot,
           playerName: spec.playerName || '',
-          exclusions: defaultExclusionsFor(d.platform),
           userConfig: Array.isArray(d.userConfig) ? d.userConfig : []
         }),
         'utf8'

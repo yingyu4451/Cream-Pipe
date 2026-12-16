@@ -74,8 +74,6 @@ import { clearAppAchievements } from './steam-console.js'
 import { localStatus, startLocal, stopLocal, probePort, steamDevCfg, writeSteamDevCfg } from './localserver.js'
 import {
   PLATFORMS,
-  DEFAULT_EXCLUSIONS,
-  defaultExclusionsFor,
   DEPOT_OS,
   DEPOT_ARCH,
   DEPOT_ARCH_BY_OS,
@@ -1016,9 +1014,7 @@ function registerIpc() {
       depotLanguages: DEPOT_LANGUAGES,
       suggestedDepotId: suggestDepotId(appId),
       suggestedContentRoot: defaultContentRoot(name || t('<App名>'), platform, s),
-      buildsRoot: s.buildsRoot,
-      defaultExclusions: defaultExclusionsFor(platform),
-      allDefaultExclusions: DEFAULT_EXCLUSIONS
+      buildsRoot: s.buildsRoot
     }
   })
 

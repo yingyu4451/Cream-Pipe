@@ -185,31 +185,6 @@ export function removeLine(text, line) {
 }
 
 /* ------------------------------------------------------------------ *
- *  默认排除规则（新建 depot 时预填）
- * ------------------------------------------------------------------ */
-
-export const DEFAULT_EXCLUSIONS = [
-  '*.pdb',
-  '*.log',
-  '*.ps1',
-  '*.bat',
-  '*.cmd',
-  'logs\\*',
-  'tools\\*',
-  'steam_appid.txt',
-  '*BurstDebugInformation_DoNotShip\\*'
-]
-
-/** 根据平台给一份更贴合的默认排除列表 */
-export function defaultExclusionsFor(platform = '') {
-  const p = String(platform).toLowerCase()
-  const base = [...DEFAULT_EXCLUSIONS]
-  if (p.includes('macos') || p.includes('osx')) base.push('*.dSYM\\*', '*.sym')
-  if (p.includes('linux')) base.push('*.debug', '*.sym')
-  return base
-}
-
-/* ------------------------------------------------------------------ *
  *  平台
  * ------------------------------------------------------------------ */
 
@@ -438,7 +413,7 @@ export function renderDepotVdf({
   playerName = '',
   platform = 'win64',
   contentRoot = '',
-  exclusions = DEFAULT_EXCLUSIONS,
+  exclusions = [],
   userConfig = []
 }) {
   const uc = userConfig.map((s) => String(s ?? '').trim()).filter(Boolean)

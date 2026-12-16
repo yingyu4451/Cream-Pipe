@@ -85,7 +85,6 @@ const depotForm = ref({ depotId: '', platform: 'win64', contentRoot: '', exclusi
 const newRule = ref('')
 const newUserConfig = ref('')
 const platforms = ref([])
-const defaults = ref([])
 
 function sync() {
   if (!detail.value) return
@@ -188,7 +187,6 @@ async function commitEdit(key) {
 onMounted(async () => {
   const d = await window.api.app.defaults({ platform: 'win64' })
   platforms.value = d.platforms
-  defaults.value = d.allDefaultExclusions
   sync()
   if (el.value) {
     gsap.fromTo(el.value, { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' })
@@ -240,10 +238,6 @@ function addRule() {
 
 function removeRule(i) {
   depotForm.value.exclusions.splice(i, 1)
-}
-
-function resetRules() {
-  depotForm.value.exclusions = [...defaults.value]
 }
 
 function addUserConfig() {
@@ -483,7 +477,6 @@ watch(
           <div class="flex flex-col gap-2">
             <div class="flex items-center gap-2">
               <span class="text-label text-muted">{{ t('FileExclusion（{n} 条）', { n: depotForm.exclusions.length }) }}</span>
-              <button class="ml-auto btn btn-sm px-2.5  no-drag" @click="resetRules">{{ t('恢复默认') }}</button>
             </div>
 
             <div class="card-flat divide-y divide-line max-h-65 overflow-y-auto scroll-thin">
@@ -577,7 +570,7 @@ watch(
               :disabled="busy"
               @click="doDelete"
             >
-              {{ depotArmed ? t('确认删除 Depot（{n}）', { n: depotLeft }) : t('删除这个 Depot') }}
+              {{ depotArmed ? t('确认删除 Depot（{n}）', { n: depotLeft }) : t('删除depot') }}
             </button>
           </div>
           <div v-if="depotArmed" class="mt-2 text-micro text-danger leading-relaxed">
