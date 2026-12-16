@@ -57,7 +57,6 @@ export default {
   '取消': 'Cancel',
   '删除中…': 'Deleting...',
   '确认删除（{n}）': 'Confirm delete ({n})',
-  '删除这个 App': 'Delete this app',
 
   // —— ClearAchievementsDialog ——
   '清空成就': 'Clear achievements',

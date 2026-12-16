@@ -76,13 +76,13 @@ export function setField(text, key, value) {
       })
       mode = 'updated'
     } else {
-      // 置空 = 注释掉，避免留下 "SetLive" "" 这种半吊子状态
-      out = out.replace(activeRe, (...m) => {
-        const comment = /\/\/[^\r\n]*/.exec(m[0])
-        const cr = m[0].endsWith('\r') ? '\r' : ''
-        return `${m[1]}// ${q(key)}${m[2]}""${comment ? ' ' + comment[0] : ''}${cr}`
-      })
-      mode = 'commented'
+      // 置空 = 删除这行，不生成注释，也不留下 "SetLive" "" 这种半吊子状态
+      const removeActiveRe = new RegExp(
+        `^[ \\t]*"${k}"[ \\t]+"[^"\\r\\n]*"[ \\t]*(?://[^\\r\\n]*)?\\r?\\n?`,
+        'im'
+      )
+      out = out.replace(removeActiveRe, '')
+      mode = 'removed'
     }
   } else if (commentRe.test(out)) {
     out = out.replace(commentRe, (...m) =>
@@ -371,7 +371,7 @@ export function setUserConfig(text, list = []) {
 
   if (uc.length) {
     const block =
-      `\n\t// --- 玩家运行时会改的文件：更新时不覆盖玩家那份 ---\n` + // i18n-ignore
+      '\n' +
       uc
         .map(
           (p) =>
@@ -394,28 +394,10 @@ export function setUserConfig(text, list = []) {
 }
 
 export function refreshAppNotes(text, { depotCount = 0, platforms = [] } = {}) {
-  const names = platforms.filter(Boolean)
-  const list = names.length ? `（${names.join(' + ')}）` : ''
-
-  const header =
-    depotCount <= 1
-      ? `//  这个 App 管 1 个 Depot${list}。一次 run_app_build 会构建并上传它。\n` // i18n-ignore
-      : `//  这个 App 管 ${depotCount} 个 Depot${list}：\n//  一次 run_app_build 会把它们全部构建并上传。\n` // i18n-ignore
-
-  const body =
-    depotCount <= 1
-      ? "\t// 这里的 ContentRoot 是项目文件夹；这个 Depot 自己的 contentroot 优先。\n" // i18n-ignore
-      : '\t// 这里的 ContentRoot 是「项目文件夹」—— 各平台构建的父目录。\n' + // i18n-ignore
-        '\t// 每个 Depot 在各自的脚本里用 <项目文件夹>\\<平台> 覆盖它。\n' // i18n-ignore
-
+  // 不再向 VDF 生成注释：只清掉旧版本生成过的说明文字，保留用户自己的注释。
   let out = text.replace(NOTE_HEADER_RE, '')
   for (const re of NOTE_BODY_RES) out = out.replace(re, '')
-
-  // 头注放在 "AppBuild" 之前；体注紧跟 App 层 ContentRoot
-  return out
-    .replace(/^("AppBuild"\s*\{)/m, `\n${header}\n$1`)
-    .replace(/^([ \t]*"ContentRoot"[^\n]*\r?\n)/m, `$1${body}`)
-    .replace(/\n{3,}/g, '\n\n') // 删掉注释留下的空行空洞
+  return out.replace(/\n{3,}/g, '\n\n')
 }
 
 export function renderAppVdf({
@@ -433,69 +415,22 @@ export function renderAppVdf({
     .map((d) => `\t\t${q(d.id)}\t${q(d.file)}`)
     .join('\n')
 
-  const setLiveLine = setLive ? `\t"SetLive"\t\t${q(setLive)}` : `//\t"SetLive"\t"beta_branch_name"`
-  const verboseLine = `\t"verbose"\t\t${q(verbose ? '1' : '0')}`
-
-  // "Local" = 内容放到本地内容服务器（tools\ContentServer），不上传到 Steam。
-  // 平时留成注释：它一旦生效，「正式上传」会静默地什么都传不上去。
-  const localLine = local
-    ? `\t"Local"\t\t${q(local)}`
-    : `//\t"Local"\t\t"..\\..\\ContentServer\\htdocs"`
-
-  // App 层 ContentRoot 在 Valve 的语义里是「自己没写 contentroot 的 depot」的默认值。
-  // 这里把它当成**项目文件夹**用：一个 App 一个项目文件夹（D:\SteamBuilds\MyGame），
-  // 各平台真正要上传的内容在各 depot 的 contentroot（项目文件夹\win64、\macos、\linux）。
-  // 所以这一行**无论几个 Depot 都写**—— 多 Depot 时它的含义是「项目文件夹在哪」，
-  // 不是「内容都从这一个目录传」。留空会让界面上的「项目文件夹」格子看着像坏了。
-  // 安全阀在 collectProblems / build.ps1：某个 depot 直接把项目文件夹当内容目录会被拦下，
-  // 那等于把别的平台的构建一起传上去。
-  const contentRootBlock = `\t"ContentRoot"\t${q(contentRoot)}\n`
-
-  // 下面模板里的说明注释会落盘成 vdf 内容、也要被 refreshAppNotes 按中文匹配，跟界面语言无关。
-  // 模板字符串里写不了行尾注释，所以用求值为空串的 ${/* i18n-ignore */ ''} 把标记带到同一行。
-  const vdf = `// ============================================================================
-//  ${name || 'App ' + appId}  --  AppID ${appId}
-//
-//  由 Cream Pipe 生成。内容目录放在 SDK 外面，一份 SDK 可以管所有${/* i18n-ignore */ ''}
-//  App / Depot / 版本，不需要复制 SDK，也不需要复制文件夹。${/* i18n-ignore */ ''}
-//
-//  这个 App 管 ${depots.length} 个 Depot（${depots.map((d) => d.platform || d.id).join(' + ')}）：${/* i18n-ignore */ ''}
-//  一次 run_app_build 会把它们全部构建并上传。${/* i18n-ignore */ ''}
-// ============================================================================
-
-"AppBuild"
-{
-\t"AppID"\t\t\t${q(appId)}
-\t"Desc"\t\t\t${q(desc)}
-${verboseLine}
-\t// 空跑由界面上的「Preview 空跑」按钮决定（build.ps1 在临时副本里改成 1）。${/* i18n-ignore */ ''}
-\t// 这一行永远是 0 —— 否则「正式上传」会静默地什么都不传。${/* i18n-ignore */ ''}
-\t"preview"\t\t"0"
-
-${contentRootBlock}
-\t// 构建缓存和日志。别删，删了下次要整包重算。${/* i18n-ignore */ ''}
-\t"BuildOutput"\t${q(buildOutput)}
-
-\t// 发布到哪个 beta 分支；留空 = 不设分支（构建只生成，不自动上任何分支）。${/* i18n-ignore */ ''}
-${setLiveLine}
-
-\t// 取消下面这行的注释 = 传进本地内容服务器，不上传 Steam。${/* i18n-ignore */ ''}
-${localLine}
-
-\t"Depots"
-\t{
-\t\t// depot 的文件映射规则在各自的脚本里（同目录）${/* i18n-ignore */ ''}
-${depotLines}
-\t}
-}
-`
-
-  // 注释只有一处来源：refreshAppNotes。这里让它跑一遍，
-  // 免得 renderAppVdf 和自己生成的说明各写一份、越叠越多。
-  return refreshAppNotes(vdf, {
-    depotCount: depots.length,
-    platforms: depots.map((d) => d.platform).filter(Boolean)
-  })
+  const lines = [
+    '"AppBuild"',
+    '{',
+    `\t"AppID"\t\t\t${q(appId)}`,
+    `\t"Desc"\t\t\t${q(desc)}`,
+    `\t"verbose"\t\t${q(verbose ? '1' : '0')}`,
+    `\t"preview"\t\t"0"`,
+    `\t"ContentRoot"\t${q(contentRoot)}`,
+    `\t"BuildOutput"\t${q(buildOutput)}`
+  ]
+  if (setLive) lines.push(`\t"SetLive"\t\t${q(setLive)}`)
+  if (local) lines.push(`\t"Local"\t\t${q(local)}`)
+  lines.push('', '\t"Depots"', '\t{')
+  if (depotLines) lines.push(depotLines)
+  lines.push('\t}', '}')
+  return lines.join('\n') + '\n'
 }
 
 export function renderDepotVdf({
@@ -506,47 +441,35 @@ export function renderDepotVdf({
   exclusions = DEFAULT_EXCLUSIONS,
   userConfig = []
 }) {
-  const plat = platformById(platform)
-  const exLines = exclusions.map((e) => `\t"FileExclusion"\t${q(e)}`).join('\n')
   const uc = userConfig.map((s) => String(s ?? '').trim()).filter(Boolean)
-
-  // FileProperties + userconfig：告诉 Steam 这些文件是「玩家运行时会改的」。
-  // 效果是更新时不会用新构建里的版本覆盖玩家本地那份 —— 存档、进度、设置
-  // 这些跟着 depot 一起传上去的文件就该这么标，否则玩家一更新进度就回档。
-  const ucBlock = uc.length
-    ? `\n\t// --- 玩家运行时会改的文件：更新时不覆盖玩家那份 ---\n` + // i18n-ignore
-      uc
-        .map(
-          (p) =>
-            `\t"FileProperties"\n\t{\n\t\t"LocalPath"\t${q(p)}\n\t\t"Attributes"\t"userconfig"\n\t}\n`
-        )
-        .join('\n')
-    : ''
-
-  return `// ============================================================================
-//  Depot ${depotId}  --  ${plat.label}
-//
-//  FileExclusion 决定哪些东西永远不会被传上去。默认这份是按「Unity 构建输出」${/* i18n-ignore */ ''}
-//  预填的：日志、符号文件、QA 脚本、Burst 调试信息都不应该出现在玩家手里。${/* i18n-ignore */ ''}
-// ============================================================================
-
-"DepotBuildConfig"
-{
-\t"DepotID"\t\t${q(depotId)}
-
-\t// 覆盖 AppBuild 里的 ContentRoot${/* i18n-ignore */ ''}
-\t"contentroot"\t${q(contentRoot)}
-
-\t"FileMapping"
-\t{
-\t\t"LocalPath"\t\t"*"
-\t\t"DepotPath"\t\t"."
-\t\t"recursive"\t\t"1"
-\t}
-${ucBlock}
-\t// --- 调试 / 诊断产物，永远不上传 ---${/* i18n-ignore */ ''}
-${exLines}
-
-}
-`
+  const lines = [
+    '"DepotBuildConfig"',
+    '{',
+    `\t"DepotID"\t\t${q(depotId)}`,
+    '',
+    `\t"contentroot"\t${q(contentRoot)}`,
+    '',
+    '\t"FileMapping"',
+    '\t{',
+    '\t\t"LocalPath"\t\t"*"',
+    '\t\t"DepotPath"\t\t"."',
+    '\t\t"recursive"\t\t"1"',
+    '\t}'
+  ]
+  for (const p of uc) {
+    lines.push(
+      '',
+      '\t"FileProperties"',
+      '\t{',
+      `\t\t"LocalPath"\t${q(p)}`,
+      '\t\t"Attributes"\t"userconfig"',
+      '\t}'
+    )
+  }
+  if (exclusions.length) {
+    lines.push('')
+    for (const e of exclusions) lines.push(`\t"FileExclusion"\t${q(e)}`)
+  }
+  lines.push('}')
+  return lines.join('\n') + '\n'
 }

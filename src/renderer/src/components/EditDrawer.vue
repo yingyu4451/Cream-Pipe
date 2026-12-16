@@ -110,18 +110,43 @@ const appRows = computed(() => {
   const d = detail.value
   if (!d) return []
   return [
-    { key: 'appId', label: 'AppID', value: d.appId || '', empty: t('未设置'), btn: t('修改'), mono: true, num: true },
-    { key: 'desc', label: t('描述'), value: d.desc || '', empty: t('空'), btn: t('修改') },
+    {
+      key: 'appId',
+      label: 'AppID',
+      value: d.appId || '',
+      empty: t('未设置'),
+      btn: t('修改'),
+      tip: t('Steamworks 给这个 App 的唯一数字 ID；上传和读取后台都靠它'),
+      mono: true,
+      num: true
+    },
+    {
+      key: 'desc',
+      label: t('描述'),
+      value: d.desc || '',
+      empty: t('空'),
+      btn: t('修改'),
+      tip: t('构建描述，写在 app vdf 的 Desc 字段里，用来区分不同构建')
+    },
     {
       key: 'contentRoot',
       label: t('项目文件夹'),
       value: d.contentRoot || '',
       empty: t('未设置'),
       btn: t('修改'),
+      tip: t('项目文件夹：这个 App 各平台内容目录的父目录，Depot 默认放在它的平台子目录下'),
       mono: true,
       pick: true
     },
-    { key: 'buildOutput', label: 'BuildOutput', value: d.buildOutput || '', empty: t('默认'), btn: t('修改'), mono: true }
+    {
+      key: 'buildOutput',
+      label: t('构建输出目录'),
+      value: d.buildOutput || '',
+      empty: t('默认'),
+      btn: t('修改'),
+      tip: t('构建输出目录：存放构建日志和分块缓存；每个 App 独立目录'),
+      mono: true
+    }
   ]
 })
 
@@ -146,7 +171,7 @@ async function commitEdit(key) {
   const v = editValue.value.trim()
   if (key === 'appId' && !v) return toast(t('AppID 不能空'), 'bad')
   if (key === 'appId' && !/^\d+$/.test(v)) return toast(t('AppID 必须是数字'), 'bad')
-  if (key === 'buildOutput' && !v) return toast(t('BuildOutput 不能空 —— 日志和构建缓存都放这儿'), 'bad')
+  if (key === 'buildOutput' && !v) return toast(t('构建输出目录不能为空 —— 日志和构建缓存都放这儿'), 'bad')
   busy.value = true
   try {
     const res = await saveApp({ [key]: v })
@@ -311,9 +336,15 @@ watch(
           <div class="card-flat divide-y divide-line">
             <div class="px-3 py-2.5">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-22 shrink-0 text-label text-faint">{{ t('App 名字') }}</span>
+                <span
+                  class="w-22 shrink-0 text-label text-faint"
+                  :title="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
+                >{{ t('App 名字') }}</span>
                 <template v-if="editing !== 'name'">
-                  <span class="min-w-0 flex-1 text-body truncate">{{ detail?.dirName }}</span>
+                  <span
+                    class="min-w-0 flex-1 text-body truncate"
+                    :title="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
+                  >{{ detail?.dirName }}</span>
                   <button
                     class="link-btn no-drag shrink-0"
                     @click="startEdit('name', detail?.dirName)"
@@ -345,12 +376,12 @@ watch(
 
             <div v-for="row in appRows" :key="row.key" class="px-3 py-2.5">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-22 shrink-0 text-label text-faint">{{ row.label }}</span>
+                <span class="w-22 shrink-0 text-label text-faint" :title="row.tip">{{ row.label }}</span>
                 <template v-if="editing !== row.key">
                   <span
                     class="min-w-0 flex-1 text-body"
                     :class="[row.mono ? 'font-mono break-all' : '', row.value ? 'text-ink' : 'text-faint']"
-                    :title="row.value || ''"
+                    :title="row.tip"
                     >{{ row.value || row.empty }}</span
                   >
                   <button class="link-btn no-drag shrink-0" @click="startEdit(row.key, row.value)">
@@ -407,7 +438,7 @@ watch(
 
           <div class="pt-3 border-t border-line flex items-center gap-2 flex-wrap">
             <button class="btn no-drag" @click="openVdf(null)">{{ t('用系统编辑器打开') }}</button>
-            <button class="btn btn-danger no-drag ml-auto" @click="askDeleteApp">{{ t('删除这个 App') }}</button>
+            <button class="btn btn-danger no-drag ml-auto" @click="askDeleteApp">{{ t('删除APP') }}</button>
           </div>
         </template>
 

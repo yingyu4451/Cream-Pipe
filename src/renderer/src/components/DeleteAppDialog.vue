@@ -191,7 +191,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
         >
           <template v-if="d.busy">{{ t('删除中…') }}</template>
           <template v-else-if="armed">{{ t('确认删除（{n}）', { n: left }) }}</template>
-          <template v-else>{{ t('删除这个 App') }}</template>
+          <template v-else>{{ t('删除APP') }}</template>
         </button>
       </footer>
     </div>

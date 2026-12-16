@@ -6,6 +6,7 @@ export default {
   'App 名字': 'App name',
   '描述': 'Description',
   '项目文件夹': 'Project folder',
+  '构建输出目录': 'Build output folder',
   '未设置': 'Not set',
   '空': 'Empty',
   '默认': 'Default',
@@ -15,8 +16,18 @@ export default {
   '确定': 'Confirm',
   '名字没变': 'Name unchanged',
   'AppID 不能空': 'AppID cannot be empty',
-  'BuildOutput 不能空 —— 日志和构建缓存都放这儿':
-    'BuildOutput cannot be empty — logs and the build cache live here',
+  '构建输出目录不能为空 —— 日志和构建缓存都放这儿':
+    'Build output folder cannot be empty — logs and the build cache live here',
+  'Steamworks 给这个 App 的唯一数字 ID；上传和读取后台都靠它':
+    'The unique numeric Steamworks ID for this App; uploads and backend lookups use it',
+  '构建描述，写在 app vdf 的 Desc 字段里，用来区分不同构建':
+    'Build description written to the Desc field of the app vdf to distinguish builds',
+  '项目文件夹：这个 App 各平台内容目录的父目录，Depot 默认放在它的平台子目录下':
+    'Project folder: the parent of this App’s per-platform content folders; each Depot defaults to its platform subfolder',
+  '构建输出目录：存放构建日志和分块缓存；每个 App 独立目录':
+    'Build output folder: stores build logs and chunk caches; each App has its own folder',
+  'App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名':
+    'App name: the folder name under scripts; renaming also renames that folder',
 
   // 改名说明：路径外面套着 font-mono，只能拆成几段翻；拼起来是
   // 「This renames the whole scripts\X folder to scripts\Y, and the script files
@@ -38,7 +49,7 @@ export default {
 
   // —— EditDrawer：脚本 / 删除 ——
   '用系统编辑器打开': 'Open in system editor',
-  '删除这个 App': 'Delete this app',
+  '删除APP': 'Delete App',
   '编辑 App': 'Edit app',
   '编辑 Depot {id}': 'Edit depot {id}',
 
