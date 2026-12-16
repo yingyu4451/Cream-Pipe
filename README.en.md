@@ -1,6 +1,6 @@
 # Cream Pipe
 
-A build and publishing desktop tool for Steam developers: manage all your Apps and Depots with one SteamSDK installation and handle configuration checks, file checks, preview uploads, real uploads, branches and publishing from a graphical interface. Runs on Windows, Linux and macOS.
+A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux, and Web self-hosting. Manage all your Apps and Depots with one SteamSDK installation and handle configuration checks, file checks, preview uploads, real uploads, branches and publishing from a graphical interface.
 
 [中文](README.md)
 
@@ -17,8 +17,8 @@ A build and publishing desktop tool for Steam developers: manage all your Apps a
   - **Preview upload**: runs the full build pipeline without uploading or publishing;
   - **Upload**: starts a real upload after a second confirmation, with cancellation, live logs and per-App build history.
 - **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a Publisher-level Steamworks Web API key, the **Publish builds** panel can read backend builds, set a build live or roll it back.
-- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key are encrypted with the OS secure storage (DPAPI on Windows; on the server in web mode). Without a Web API key, backend Depot lookups fall back to steamcmd.
-- **Self-hosted web edition**: GitHub Actions produces `Cream-Pipe-web-<version>.tar.gz` (plain Node backend + static frontend). nginx can serve the static files and reverse-proxy `/api/` to the Node backend; file operations, steamcmd builds and Steamworks Web API calls run in the server process, and the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for setup and nginx configuration.
+- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key use the OS secure storage in the desktop app and are encrypted on the server in web mode. Without a Web API key, backend Depot lookups fall back to steamcmd.
+- **Self-hosted web edition**: GitHub Actions produces `Cream-Pipe-web-<version>.tar.gz` (plain Node backend + static frontend, no Electron required). nginx can serve the static files and reverse-proxy `/api/` to the Node backend, or the Node backend can serve both the frontend and API directly. File operations, steamcmd builds and Steamworks Web API calls run in the server process, and the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for setup and nginx configuration.
 - **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, an instant Chinese / English switch, and update checks with incremental updates.
 
 ## Quick start
@@ -35,8 +35,8 @@ A build and publishing desktop tool for Steam developers: manage all your Apps a
 |---|---|
 | SDK path | Folder containing `tools\ContentBuilder`, e.g. `D:\SteamSDK`; choose it on first use |
 | Default project folder location | Parent folder for new App project folders; empty by default until you choose one |
-| Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted |
-| Steamworks Web API key | Publisher-level key used for reading builds and publishing / rolling back; stored encrypted locally |
+| Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted (locally in the desktop app, on the server in web mode) |
+| Steamworks Web API key | Publisher-level key used for reading builds and publishing / rolling back; encrypted locally in the desktop app and stored on the server in web mode |
 | Language | Chinese / English / follow system |
 | UI zoom | 80%–150% |
 | Local content server | Uses the SDK's `ContentServer` for local testing; the port is configurable in Settings |
@@ -52,6 +52,9 @@ These scripts ship with Cream Pipe; they are not part of the official SDK. They 
 **Why is there no `default` branch option?**
 Steam's `SetLive` does not accept `default`. To publish a build to the default branch of a released App, use **Publish builds** and confirm it in the Steam mobile app.
 
+**How do I deploy the web edition?**
+Download `Cream-Pipe-web-<version>.tar.gz` from GitHub Actions Artifacts or the latest Release, extract it, and run `node server/web.cjs --host 127.0.0.1 --port 8787`; nginx can also serve the static files and reverse-proxy `/api/` to the backend. Requires Node.js 20+ and a readable/writable SteamSDK / steamcmd on the server. See [web deployment](docs/web-deployment.en.md) for details and environment variables.
+
 **Nothing happens when I drop an archive**
 Supported formats: `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.bz2` / `.tbz2`; password-protected archives are not supported yet. In web mode only archives can be dropped directly (they are uploaded to the server first) — compress folders before dropping them.
 
@@ -63,6 +66,8 @@ That Depot's `contentroot` points outside the project folder. If that is intenti
 - Clearing achievements is currently Windows-only (it automates the Windows Steam window).
 - On Linux / macOS, auto-update downloads the matching package and opens its location instead of replacing the app automatically; installation is manual.
 - Deleting, renaming and similar backend Depot management still has to be done on the Steamworks website.
+- The web edition is intended for a single admin / trusted users: all browser connections share one server state; server paths cannot be opened in the browser and directory selection requires an absolute server path; only archives can be dragged in directly.
+- The built-in login console in the web edition on Linux servers depends on `node-pty` prebuilt binaries (the current bundle has no Linux prebuild); if it is unavailable, sign in with the account and password in Settings instead.
 
 ## Development
 
@@ -94,17 +99,21 @@ Main-process code lives in `src/main/`:
 
 | File | Purpose |
 |---|---|
-| `index.js` | Main entry point and IPC |
+| `index.js` | Main entry point, window lifecycle, IPC dispatch and web backend startup |
+| `handlers/` | Domain-specific IPC handlers (settings, Steam, Apps, login, builds, updates, etc.) |
+| `sdk.js` + `sdk-*.js` | App / Depot CRUD, scanning, paths and problem checks (split into focused modules) |
 | `vdf.js` / `vdf-edit.js` | VDF parsing, line-level edits and templates |
-| `sdk.js` | App / Depot CRUD, scanning, paths and problem checks |
 | `steamapi.js` | Steamworks Web API |
 | `steamcmdinfo.js` | Parsing steamcmd `+app_info_print` output |
 | `preflight.js` | Pre-upload file checks |
-| `dropzone.js` | Folder / zip drag-and-drop import |
+| `archive.js` / `dropzone.js` | Archive extraction and drag-and-drop import |
+| `web-server.js` | Web HTTP / SSE server (static frontend and `/api/`) |
 | `runner.js` | PowerShell / steamcmd process output streaming |
 | `scripts.js` | Installs and checks the bundled `build.ps1` / `check.ps1` |
 | `store.js` | Settings and credential storage |
 | `updater.js` | Update checks and incremental updates |
+
+Renderer code lives in `src/renderer/src/`: components in `components/`, state split into `stores/`, the shared icon entry in `icons.js` (Tabler Icons), and styles in `style.css`. The deployable web bundle is built by `scripts/build-web-bundle.mjs` and the plain Node launcher is `scripts/web-node.cjs`; unit tests live in `test/` and run with `pnpm test`.
 
 Windows uses the bundled `build.ps1` / `check.ps1`; Linux and macOS use `resources/scripts/linux/build.mjs` and `check.mjs` (run by Electron's built-in Node). These scripts can also run standalone from the command line with Node.js 18+; see [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for arguments and environment variables.
 
