@@ -66,9 +66,28 @@ export default {
   '启动失败': 'Startup failed',
   '正在读取 SDK…': 'Reading SDK...',
   '松手就分析': 'Drop to analyze',
-  '文件夹，或者 .zip': 'A folder, or a .zip',
+  '文件夹或压缩包': 'A folder or an archive',
 
   // —— PathLink：路径链接 title ——
   '在资源管理器里打开：{path}': 'Open in File Explorer: {path}',
-  '路径不存在，点一下试试：{path}': 'Path not found — click to try anyway: {path}'
+  '路径不存在，点一下试试：{path}': 'Path not found — click to try anyway: {path}',
+
+  // —— 网页版（web-api.js） ——
+  '选择文件夹路径（输入服务器上的绝对路径）':
+    'Folder path (enter an absolute path on the server)',
+  '网页版无法直接打开服务器上的文件路径，请复制路径后手动访问。':
+    'The web version cannot open file paths on the server directly — copy the path and open it manually.',
+  '网页版无法打开服务器上的浏览器，请手动访问上面的地址。':
+    'The web version cannot open a browser on the server — open the address above manually.',
+  '网页版无法打开服务器上的终端窗口，请使用内置登录控制台。':
+    'The web version cannot open a terminal window on the server — use the built-in login console.',
+  '网页版不支持自动更新，请更新服务器上的程序。':
+    'The web version does not support auto-update — update the app on the server.',
+  '连接服务器失败：{message}': 'Could not connect to the server: {message}',
+  '未授权：请刷新页面重新登录': 'Unauthorized — refresh the page and sign in again',
+  '请求失败（HTTP {status}）': 'Request failed (HTTP {status})',
+  '上传压缩包失败：{message}': 'Could not upload the archive: {message}',
+  '正在上传压缩包…': 'Uploading archive...',
+  '网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。':
+    'The web version cannot accept folders directly — compress the folder into a supported archive first.'
 }

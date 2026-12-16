@@ -10,21 +10,22 @@ A build and publishing desktop tool for Steam developers: manage all your Apps a
 
 - **Multiple Apps and Depots**: one SDK manages every local App. The sidebar supports folders, drag-and-drop ordering and color markers. Creating an App generates `app_*.vdf` and `depot_*.vdf` automatically, with one Depot per platform under the project folder. AppIDs can be picked from known Apps or history; Apps that already exist locally are pushed to the bottom and cannot be selected.
 - **Project folders**: new Apps default to `project folder root\<App name>\<platform>`. The default root is empty until you choose one in Settings; without it, you pick each platform's content folder manually. Individual Depots can also use their own content folder, and paths and scripts open in the file manager with one click.
-- **Drag-and-drop import**: drop a game folder or a `.zip` archive into the window to detect its platform, file count, size and suspicious files, then pick an existing Depot or create a new one. Content is copied into the platform folder under the project folder after that folder is cleared.
+- **Drag-and-drop import**: drop a game folder or archive into the window to detect its platform, file count, size and suspicious files, then pick an existing Depot or create a new one. Supported formats: `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.bz2` / `.tbz2`. Content is copied into the platform folder under the project folder after that folder is cleared.
 - **Checks and uploads**:
   - **Check config**: validates VDFs, Depot references, paths, AppID conflicts and configuration integrity;
   - **Check files**: checks the current Depot for invalid names, long paths, case collisions, symlinks, empty folders, `.DS_Store` and suspicious debug files;
   - **Preview upload**: runs the full build pipeline without uploading or publishing;
   - **Upload**: starts a real upload after a second confirmation, with cancellation, live logs and per-App build history.
 - **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a Publisher-level Steamworks Web API key, the **Publish builds** panel can read backend builds, set a build live or roll it back.
-- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key are encrypted locally with Windows DPAPI. Without a Web API key, backend Depot lookups fall back to steamcmd.
+- **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key are encrypted with the OS secure storage (DPAPI on Windows; on the server in web mode). Without a Web API key, backend Depot lookups fall back to steamcmd.
+- **Self-hosted web mode**: start with `--web` and use the same UI from a browser through your server. File operations, steamcmd builds and Steamworks Web API calls run in the server process; the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for HTTPS reverse-proxy setup.
 - **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, an instant Chinese / English switch, and update checks with incremental updates.
 
 ## Quick start
 
 1. On first launch, follow the guide to choose the **SteamSDK path** (the folder containing `tools\ContentBuilder`) and sign in to Steam, or finish this later in Settings.
 2. Click **＋** at the top of the sidebar to create an App: enter a name and AppID, choose platforms and confirm the content folders. The default project folder root can be changed in Settings.
-3. Drag a game folder or `.zip` into the window to import content, or create a Depot manually.
+3. Drag a game folder or archive into the window to import content, or create a Depot manually.
 4. Run **Check config** → **Check files** → **Preview upload**, then **Upload** once everything looks good.
 5. To publish or roll back, add a Web API key in Settings and open **Publish builds**.
 
@@ -52,7 +53,7 @@ These scripts ship with Cream Pipe; they are not part of the official SDK. They 
 Steam's `SetLive` does not accept `default`. To publish a build to the default branch of a released App, use **Publish builds** and confirm it in the Steam mobile app.
 
 **Nothing happens when I drop an archive**
-Only `.zip` is supported; extract `.7z` / `.rar` first and drag in the folder.
+Supported formats: `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.bz2` / `.tbz2`; password-protected archives are not supported yet. In web mode only archives can be dropped directly (they are uploaded to the server first) — compress folders before dropping them.
 
 **A to-do item says a Depot is outside the project folder**
 That Depot's `contentroot` points outside the project folder. If that is intentional, ignore the item; otherwise edit the Depot's content folder or use "Rearrange Depots by project folder".
@@ -70,6 +71,7 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP, with [Lucide](https://lucide.dev) ico
 ```powershell
 pnpm install
 pnpm dev             # development
+pnpm web             # build, then start in web mode on 127.0.0.1:8787
 pnpm build           # build to out/
 pnpm build:unpacked  # creates release/win-unpacked/Cream Pipe.exe
 pnpm dist            # installer + portable

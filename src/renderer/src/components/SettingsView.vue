@@ -345,6 +345,7 @@ async function saveBuilds() {
 /* ---- 工具自身的更新 ---- */
 
 const u = computed(() => state.update)
+const isWeb = window.api.isWeb === true
 
 const pct = computed(() => {
   const { got, total } = u.value
@@ -543,6 +544,7 @@ async function openContentBuilder() {
           <!-- 三个按钮始终同一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam -->
           <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-nowrap">
             <button
+              v-if="!isWeb"
               class="btn no-drag shrink-0"
               v-tip="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
               @click="openLogin"
@@ -671,6 +673,7 @@ async function openContentBuilder() {
             <span v-if="u.data?.hasUpdate" class="pill pill-warn">{{ t('有新版本 v{version}', { version: u.data.latest }) }}</span>
             <span v-else-if="u.checked && u.data" class="pill pill-ok">{{ t('已是最新') }}</span>
             <button
+              v-if="!isWeb"
               class="ml-auto btn btn-sm px-2.5  no-drag"
               :disabled="u.busy || u.downloading || u.installing"
               @click="checkUpdateNow()"

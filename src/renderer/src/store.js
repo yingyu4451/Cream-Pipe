@@ -275,6 +275,7 @@ export async function boot() {
       ? { ...s.settings.folderMap }
       : {}
     state.zoom = Number(s.settings?.zoomFactor) || 1
+    if (api.isWeb) document.documentElement.style.zoom = String(state.zoom)
     state.hasPassword = s.hasPassword
     state.encryptionAvailable = s.encryptionAvailable
     state.sdk = status
@@ -297,7 +298,9 @@ export async function boot() {
   }
   // 更新检查不挡启动：先让界面出来，再悄悄问一次 GitHub。
   // quiet = true 表示「没网 / 没发布过 release」这种情况不弹错误，只在设置页里留一句话。
-  loadUpdateInfo().then(() => checkUpdateNow(true))
+  loadUpdateInfo().then(() => {
+    if (!api.isWeb) checkUpdateNow(true)
+  })
 }
 
 /* ------------------------------------------------------------------ *
@@ -543,6 +546,8 @@ export async function loadUpdateInfo() {
 }
 
 export async function checkUpdateNow(quiet = false) {
+  // 网页版运行在服务器上，不能在浏览器里触发服务端自更新/重启
+  if (api.isWeb) return
   const u = state.update
   if (u.busy) return
   u.busy = true

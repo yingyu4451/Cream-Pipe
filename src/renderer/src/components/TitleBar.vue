@@ -5,6 +5,7 @@ import { state, goSettings, updateBuildScripts } from '../store.js'
 import { t, listSeparator } from '../i18n/index.js'
 
 const upd = computed(() => state.update?.data || null)
+const isWeb = window.api.isWeb === true
 
 /** 构建脚本哪几个要同步：中文用「、」分隔，英文用逗号 */
 const staleNames = computed(() =>
@@ -18,6 +19,7 @@ const maximized = ref(false)
 let off = null
 
 onMounted(async () => {
+  if (isWeb) return
   const r = await window.api.win.state().catch(() => null)
   if (r?.ok) maximized.value = !!r.maximized
   off = window.api.win.onMaximized((v) => (maximized.value = v))
@@ -71,6 +73,7 @@ const win = window.api.win
     </div>
 
     <div class="ml-auto flex items-center gap-2 no-drag">
+      <span v-if="isWeb" class="pill pill-idle">Web</span>
       <!-- 正在跑 -->
       <Transition
         enter-active-class="transition duration-200"
@@ -103,7 +106,7 @@ const win = window.api.win
 
       <!-- 有新版本就点一下，直接去设置页 -->
       <button
-        v-if="upd?.hasUpdate"
+        v-if="upd?.hasUpdate && !isWeb"
         class="pill pill-warn no-drag cursor-pointer border-0"
         v-tip="t('有新版本，点开去设置里更新')"
         @click="goSettings()"
@@ -114,7 +117,7 @@ const win = window.api.win
     </div>
 
     <!-- 窗口按钮：和顶栏内容盒同高（44px），宽也 44px，hover 是正方形 -->
-    <div class="self-stretch flex items-stretch no-drag">
+    <div v-if="!isWeb" class="self-stretch flex items-stretch no-drag">
       <button :class="WBTN" class="hover:bg-surface-3 hover:text-ink" v-tip="t('最小化')" @click="win.minimize()">
         <Minus :size="15" />
       </button>

@@ -60,16 +60,19 @@ export default {
   'Unity 构建（*_Data 目录）': 'Unity build (*_Data folder)',
   '{n} 个 .app bundle': '{n} .app bundle|{n} .app bundles',
   '文件夹名里有「{name}」': 'Folder name contains “{name}”',
-  '只能自动解 .zip。{ext} 请先用 7-Zip 解开，再把文件夹拖进来。':
-    'Only .zip can be extracted automatically. Unpack {ext} with 7-Zip first, then drag the folder in.',
+  '不支持的压缩格式：{ext}': 'Unsupported archive format: {ext}',
+  'RAR 解压组件不可用': 'RAR extraction component is unavailable',
+  '压缩包里的文件太多，无法导入': 'The archive contains too many files to import',
+  '解压超时': 'Extraction timed out',
   '正在解压…': 'Extracting...',
   '解压失败': 'Extraction failed',
   '没拿到路径': 'No path received',
   '找不到：{path}': 'Not found: {path}',
   '读不了：{message}': 'Cannot read: {message}',
   '正在统计文件…': 'Counting files...',
-  '只能拖文件夹或者 .zip': 'Drag a folder or a .zip only',
-  '{name} 不是压缩包。拖文件夹，或者 .zip。': '{name} is not an archive. Drag a folder, or a .zip.',
+  '只能拖文件夹或者压缩包': 'Drag a folder or a compressed archive',
+  '{name} 不是压缩包。拖文件夹，或者支持的压缩包。':
+    '{name} is not an archive. Drag a folder, or a supported archive.',
   '解压失败：{message}': 'Extraction failed: {message}',
   '没拿到要放进去的项目平台目录 —— 先在界面上选一个项目文件夹':
     'No target platform folder — pick a project folder in the UI first',

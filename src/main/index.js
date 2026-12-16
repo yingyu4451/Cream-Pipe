@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell, dialog, Notification } from 'electron'
 import { spawn } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import path from 'node:path'
 import fs from 'node:fs'
 
@@ -104,8 +105,42 @@ import {
 } from './scripts.js'
 import { setLanguage, currentLanguage, systemLocale, t } from './i18n.js'
 import { isWindows, isMac } from './platform.js'
+import {
+  startWebServer,
+  parseWebArgs,
+  isLoopbackHost,
+  cleanupOldUploads
+} from './web-server.js'
 
 let mainWindow = null
+let webServer = null
+let webBroadcast = null
+let webUploadDir = ''
+const ipcHandlers = new Map()
+/** `--web` 或 CREAM_PIPE_WEB=1：不建窗口，改为启动可远程访问的网页版服务器 */
+const IS_WEB = process.argv.includes('--web') || process.env.CREAM_PIPE_WEB === '1'
+/** 只存在于桌面壳里、网页版由浏览器端处理或直接拒绝的通道 */
+const WEB_BLOCKED_CHANNELS = new Set([
+  'sdk:pickFolder',
+  'shell:openPath',
+  'shell:openExternal',
+  'win:minimize',
+  'win:maximize',
+  'win:close',
+  'win:state',
+  'ui:zoom',
+  'notify',
+  'run:login',
+  'local:open',
+  'app:openVdf',
+  'update:info',
+  'update:check',
+  'update:download',
+  'update:cancelDownload',
+  'update:install',
+  'update:openReleases',
+  'update:cleanup'
+])
 
 /** 窗口标题（任务栏 / Alt+Tab 显示的那个）。中英两种界面都叫这个名字，所以不走 t() */
 function windowTitle() {
@@ -430,6 +465,13 @@ const send = (channel, payload) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload)
   }
+  if (webBroadcast) {
+    try {
+      webBroadcast(channel, payload)
+    } catch {
+      /* 网页客户端断开不影响主流程 */
+    }
+  }
 }
 
 /* 界面缩放：允许 80%–150%。再小字看不清，再大在最小窗口（1120×720）下布局会挤 */
@@ -530,8 +572,13 @@ function ensureRunScript(settings, paths, which) {
  * ------------------------------------------------------------------ */
 
 function registerIpc() {
+  const handleIpc = (channel, fn) => {
+    ipcHandlers.set(channel, fn)
+    ipcMain.handle(channel, fn)
+  }
+
   /* ---- 设置 ---- */
-  ipcMain.handle('settings:get', async () => ({
+  handleIpc('settings:get', async () => ({
     settings: loadSettings(),
     encryptionAvailable: await encryptionAvailable(),
     hasPassword: hasPassword(),
@@ -539,7 +586,7 @@ function registerIpc() {
     systemLocale: systemLocale()
   }))
 
-  ipcMain.handle('settings:save', (_e, patch) => {
+  handleIpc('settings:save', (_e, patch) => {
     const saved = saveSettings(patch || {})
     // 换了 SDK 路径就顺手补一次构建脚本：干净机器上 SDK 里本来就没有这两个
     // 工具自带文件，不补的话换完路径设置页立刻两行红字。
@@ -554,24 +601,24 @@ function registerIpc() {
     }
     return saved
   })
-  ipcMain.handle('settings:onboarded', (_e, on) => setOnboarded(on))
+  handleIpc('settings:onboarded', (_e, on) => setOnboarded(on))
 
   /* ---- Steamworks Web API ---- */
-  ipcMain.handle('api:setKey', async (_e, key) => {
+  handleIpc('api:setKey', async (_e, key) => {
     const res = await saveApiKey(key)
     invalidatePartnerAppsCache()
     return res
   })
-  ipcMain.handle('api:clearKey', () => {
+  handleIpc('api:clearKey', () => {
     invalidatePartnerAppsCache()
     return clearApiKey()
   })
-  ipcMain.handle('api:keyState', async () => {
+  handleIpc('api:keyState', async () => {
     const s = loadSettings()
     const k = await readApiKey()
     return { has: !!k, tail: k ? k.slice(-4) : '' }
   })
-  ipcMain.handle('api:testKey', async () => {
+  handleIpc('api:testKey', async () => {
     const k = await readApiKey()
     if (!k) return { ok: false, error: t('还没有配置 Web API 密钥') }
     try {
@@ -593,7 +640,7 @@ function registerIpc() {
    *   2. steamcmd 的 app_info_print —— 用上传构建的那个账号，合作方普通成员也能用
    * 两条路的结果都过 `summarizeAppDepots()`，所以向导那边看到的形状是一样的。
    */
-  ipcMain.handle('api:appDepots', async (_e, { appId, via, token } = {}) => {
+  handleIpc('api:appDepots', async (_e, { appId, via, token } = {}) => {
     const id = String(appId ?? '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
 
@@ -661,7 +708,7 @@ function registerIpc() {
    * 跟向导里的「读取后台 Depot」一样是两条路：有 Web API 密钥就用密钥，
    * 没有（或密钥被拒）就走 steamcmd + 已保存的 Steam 账号 —— 所以**不需要管理员**。
    */
-  ipcMain.handle('api:verifyApp', async (_e, { dirName, via, token } = {}) => {
+  handleIpc('api:verifyApp', async (_e, { dirName, via, token } = {}) => {
     const s = loadSettings()
     const app = readApp(dirName, s)
     if (app.error) return { ok: false, error: app.error }
@@ -728,7 +775,7 @@ function registerIpc() {
    * 「后台构建 / 分支」面板：最近的构建记录 + 每个分支现在指向的 BuildID。
    * 有 Web API 密钥走密钥；没有（或密钥被拒）退回 steamcmd —— 只能读到分支，没有构建历史。
    */
-  ipcMain.handle('api:builds', async (_e, { appId: rawId, via } = {}) => {
+  handleIpc('api:builds', async (_e, { appId: rawId, via } = {}) => {
     const id = String(rawId ?? '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
 
@@ -784,7 +831,7 @@ function registerIpc() {
   })
 
   /** 轻量分支查询：设 live 后轮询手机确认结果用，不重复拉构建历史 / Depot。 */
-  ipcMain.handle('api:betas', async (_e, { appId: rawId } = {}) => {
+  handleIpc('api:betas', async (_e, { appId: rawId } = {}) => {
     const id = String(rawId ?? '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
     const key = await readApiKey()
@@ -804,7 +851,7 @@ function registerIpc() {
    * （从 steamcmd 的 config.vdf 里读上次登录的账号），该账号会在 Steam 手机 App
    * 收到确认，此时 Steam 返回 201；测试版分支通常直接生效（200）。
    */
-  ipcMain.handle('api:setBuildLive', async (_e, { appId: rawId, buildId: rawBuild, branch: rawBranch } = {}) => {
+  handleIpc('api:setBuildLive', async (_e, { appId: rawId, buildId: rawBuild, branch: rawBranch } = {}) => {
     const id = String(rawId ?? '').trim()
     const buildId = String(rawBuild ?? '').trim()
     const branch = String(rawBranch ?? '').trim()
@@ -846,16 +893,16 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('cred:set', async (_e, password) => {
+  handleIpc('cred:set', async (_e, password) => {
     passwordCache = null
     return savePassword(String(password ?? ''))
   })
-  ipcMain.handle('cred:clear', () => {
+  handleIpc('cred:clear', () => {
     passwordCache = null
     return clearPassword()
   })
 
-  ipcMain.handle('sdk:pickFolder', async (_e, current) => {
+  handleIpc('sdk:pickFolder', async (_e, current) => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: t('选择 SteamSDK 根目录'),
       defaultPath: current || loadSettings().sdkRoot,
@@ -866,7 +913,7 @@ function registerIpc() {
   })
 
   /* ---- SDK ---- */
-  ipcMain.handle('sdk:detect', () => detectSdkRoots())
+  handleIpc('sdk:detect', () => detectSdkRoots())
 
   /**
    * 「登录好了没」——两处都算数：
@@ -877,7 +924,7 @@ function registerIpc() {
    * 拿用户刚填的账号密码真登一次，用来回答「我填的到底对不对」。
    * 跟 login:state 不是一回事：那个只读 config.vdf，只说明「这台机器以前登录过」。
    */
-  ipcMain.handle('login:test', async (e, { account, password, guardCode } = {}) => {
+  handleIpc('login:test', async (e, { account, password, guardCode } = {}) => {
     const wc = e.sender
     const r = await loginTest(account, password, guardCode, loadSettings(), (msg) => {
       if (!wc.isDestroyed()) wc.send('login:progress', msg)
@@ -895,7 +942,7 @@ function registerIpc() {
     if (!wc || wc.isDestroyed()) return
     wc.send(channel, payload)
   }
-  ipcMain.handle('login:consoleOpen', (e, { account } = {}) => {
+  handleIpc('login:consoleOpen', (e, { account } = {}) => {
     const wc = e.sender
     const settings = loadSettings()
     const p = getPaths(settings)
@@ -920,14 +967,14 @@ function registerIpc() {
     }
     return r
   })
-  ipcMain.handle('login:consoleInput', (_e, { id, data } = {}) => ptyconsole.write(id, data))
-  ipcMain.handle('login:consoleResize', (_e, { id, cols, rows } = {}) => ptyconsole.resize(id, cols, rows))
-  ipcMain.handle('login:consoleClose', () => {
+  handleIpc('login:consoleInput', (_e, { id, data } = {}) => ptyconsole.write(id, data))
+  handleIpc('login:consoleResize', (_e, { id, cols, rows } = {}) => ptyconsole.resize(id, cols, rows))
+  handleIpc('login:consoleClose', () => {
     ptyconsole.close()
     return { ok: true }
   })
 
-  ipcMain.handle('login:state', () => {
+  handleIpc('login:state', () => {
     const s = loadSettings()
     const sc = readSteamLogin(s)
     const savedPassword = hasPassword()
@@ -941,18 +988,18 @@ function registerIpc() {
   })
 
   /** 「删除登录凭证」：先看有什么，再决定清不清 */
-  ipcMain.handle('login:describe', () => describeLogin(loadSettings()))
-  ipcMain.handle('login:forget', () => {
+  handleIpc('login:describe', () => describeLogin(loadSettings()))
+  handleIpc('login:forget', () => {
     passwordCache = null
     const r = forgetLogin(loadSettings())
     // 清完把界面上的标记同步过去，标题栏那颗「凭据已存」要立刻消失
     return { ...r, hasPassword: hasPassword() }
   })
-  ipcMain.handle('sdk:status', () => sdkStatus(loadSettings()))
+  handleIpc('sdk:status', () => sdkStatus(loadSettings()))
 
   // 「安装/修复脚本」：把工具自带的 build.ps1 / check.ps1 覆盖回 SDK。
   // 自动流程只在缺失时写，这一颗按钮才允许覆盖内容不一样的版本。
-  ipcMain.handle('sdk:installScripts', () => {
+  handleIpc('sdk:installScripts', () => {
     const s = loadSettings()
     const paths = getPaths(s)
     const result = installScripts(paths.contentBuilder, { force: true })
@@ -961,7 +1008,7 @@ function registerIpc() {
 
   // 顶栏的「构建脚本需更新」提示用：SDK 里那份和工具自带的比，
   // 缺了 / 版本旧了 / 被改过都算需要更新（点提示会强制同步成自带版本）。
-  ipcMain.handle('sdk:scriptsState', () => {
+  handleIpc('sdk:scriptsState', () => {
     const s = loadSettings()
     const paths = getPaths(s)
     if (!paths.contentBuilder) {
@@ -983,11 +1030,11 @@ function registerIpc() {
       return { ok: false, error: e.message }
     }
   })
-  ipcMain.handle('sdk:scan', () => scanApps(loadSettings()))
-  ipcMain.handle('sdk:app', (_e, dirName) => readApp(dirName, loadSettings()))
-  ipcMain.handle('sdk:history', () => listHistory(loadSettings()))
+  handleIpc('sdk:scan', () => scanApps(loadSettings()))
+  handleIpc('sdk:app', (_e, dirName) => readApp(dirName, loadSettings()))
+  handleIpc('sdk:history', () => listHistory(loadSettings()))
 
-  ipcMain.handle('sdk:log', (_e, file) => {
+  handleIpc('sdk:log', (_e, file) => {
     try {
       return { ok: true, text: readLog(assertInsideContentBuilder(file)) }
     } catch (e) {
@@ -996,14 +1043,14 @@ function registerIpc() {
   })
 
   /* ---- 改 vdf ---- */
-  ipcMain.handle('vdf:setBranch', (_e, { dirName, branch }) => {
+  handleIpc('vdf:setBranch', (_e, { dirName, branch }) => {
     const res = setAppBranch(dirName, branch, loadSettings())
     if (res.ok && branch) rememberBranch(readApp(dirName, loadSettings()).appId, branch)
     return res
   })
 
   /* ---- 新建 / 编辑 App 与 Depot ---- */
-  ipcMain.handle('app:defaults', (_e, { appId, name, platform = 'win64' } = {}) => {
+  handleIpc('app:defaults', (_e, { appId, name, platform = 'win64' } = {}) => {
     const s = loadSettings()
     return {
       platforms: PLATFORMS,
@@ -1019,13 +1066,13 @@ function registerIpc() {
   })
 
   /** 存/读后台那几项 Depot 元数据（名称/语言/系统/架构），vdf 里没有这些字段 */
-  ipcMain.handle('meta:setDepot', (_e, { depotId, meta } = {}) =>
+  handleIpc('meta:setDepot', (_e, { depotId, meta } = {}) =>
     setDepotMeta(depotId, meta || {})
   )
-  ipcMain.handle('meta:allDepots', () => readDepotMeta())
+  handleIpc('meta:allDepots', () => readDepotMeta())
 
   /** 记住用过的 AppID，给新建 App 的下拉框用 */
-  ipcMain.handle('meta:rememberAppId', (_e, { appId, name } = {}) =>
+  handleIpc('meta:rememberAppId', (_e, { appId, name } = {}) =>
     rememberAppId(appId, name)
   )
 
@@ -1033,7 +1080,7 @@ function registerIpc() {
    * 公开的 App 名称查询 —— store.steampowered.com 的 appdetails 不需要密钥，
    * 未发布的 App（只要建过商店页）也能查到名字。查不到不算错误。
    */
-  ipcMain.handle('app:publicName', async (_e, { appId } = {}) => {
+  handleIpc('app:publicName', async (_e, { appId } = {}) => {
     const id = String(appId || '').trim()
     if (!/^\d+$/.test(id)) return { ok: false, error: t('AppID 必须是数字') }
     try {
@@ -1057,7 +1104,7 @@ function registerIpc() {
    * 不是 Steam 上的产品名 —— 列在「已知的 App」里只会让人以为后台真有这么一个 App。
    * 本地有对应脚本的，只挂一个 local 标记当装饰。
    */
-  ipcMain.handle('app:knownApps', async () => {
+  handleIpc('app:knownApps', async () => {
     const s = loadSettings()
     const localIds = new Set((scanApps(s).apps || []).map((a) => String(a.appId)))
 
@@ -1100,8 +1147,8 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('app:create', (_e, spec) => createApp(spec || {}, loadSettings()))
-  ipcMain.handle('app:update', (_e, { dirName, patch } = {}) => {
+  handleIpc('app:create', (_e, spec) => createApp(spec || {}, loadSettings()))
+  handleIpc('app:update', (_e, { dirName, patch } = {}) => {
     const p = { ...(patch || {}) }
     // local: true = 用 SDK 自带的本地内容服务器；渲染层不该知道它在哪
     if (p.local === true) {
@@ -1111,18 +1158,18 @@ function registerIpc() {
     }
     return updateAppFields(dirName, p, loadSettings())
   })
-  ipcMain.handle('app:updateDepot', (_e, { dirName, depotFile, patch }) =>
+  handleIpc('app:updateDepot', (_e, { dirName, depotFile, patch }) =>
     updateDepotFields(dirName, depotFile, patch || {}, loadSettings())
   )
-  ipcMain.handle('app:addDepot', (_e, { dirName, spec }) =>
+  handleIpc('app:addDepot', (_e, { dirName, spec }) =>
     addDepot(dirName, spec || {}, loadSettings())
   )
-  ipcMain.handle('app:removeDepot', (_e, { dirName, depotFile }) =>
+  handleIpc('app:removeDepot', (_e, { dirName, depotFile }) =>
     removeDepot(dirName, depotFile, loadSettings())
   )
 
   /** 改 App 名字 = 连 scripts 下的文件夹一起改 */
-  ipcMain.handle('app:rename', (_e, { dirName, newName }) => {
+  handleIpc('app:rename', (_e, { dirName, newName }) => {
     const s = loadSettings()
     const res = renameApp(dirName, newName, s)
     if (res.ok && res.changed) {
@@ -1169,24 +1216,24 @@ function registerIpc() {
   })
 
   /* ---- scripts 根目录下的游离 vdf ---- */
-  ipcMain.handle('app:orphans', () => scanOrphans(loadSettings()))
+  handleIpc('app:orphans', () => scanOrphans(loadSettings()))
 
-  ipcMain.handle('app:adoptOrphans', (_e, { name } = {}) =>
+  handleIpc('app:adoptOrphans', (_e, { name } = {}) =>
     adoptOrphans({ name }, loadSettings())
   )
 
   /** 给早先建的 App 补建内容目录 */
-  ipcMain.handle('app:ensureContentDir', (_e, { dirName, depotFile }) =>
+  handleIpc('app:ensureContentDir', (_e, { dirName, depotFile }) =>
     ensureDepotContentDir(dirName, depotFile, loadSettings())
   )
 
   /** 各 Depot 的内容目录按项目文件夹重排（项目文件夹\win64、\macos …） */
-  ipcMain.handle('app:syncDepotRoots', (_e, { dirName, projectDir } = {}) =>
+  handleIpc('app:syncDepotRoots', (_e, { dirName, projectDir } = {}) =>
     syncDepotRoots(dirName, projectDir, loadSettings())
   )
 
   /* ---- 待处理清单里「本次忽略」 ---- */
-  ipcMain.handle('app:ignoreProblem', (_e, { dirName, text, on } = {}) => {
+  handleIpc('app:ignoreProblem', (_e, { dirName, text, on } = {}) => {
     const res = setIgnoredProblem(dirName, text, on !== false)
     if (!res.ok) return res
     return { ...res, app: readApp(dirName, loadSettings()) }
@@ -1195,7 +1242,7 @@ function registerIpc() {
   /* ---- 单个 Depot 是否参与上传 ---- */
   // 不改 vdf（不动用户脚本），工具侧记一份「不上传清单」，构建时通过
   // STEAMSDK_SKIP_DEPOTS 传给 build.ps1，由它在临时 app vdf 里注释掉这些 depot。
-  ipcMain.handle('app:setDepotUpload', (_e, { dirName, depotId, enabled } = {}) => {
+  handleIpc('app:setDepotUpload', (_e, { dirName, depotId, enabled } = {}) => {
     const dir = String(dirName || '').trim()
     const id = String(depotId || '').trim()
     if (!dir || !/^\d+$/.test(id)) return { ok: false, error: t('参数不对') }
@@ -1212,8 +1259,8 @@ function registerIpc() {
   })
 
   /* ---- 删除 App ---- */
-  ipcMain.handle('app:previewDelete', (_e, { dirName }) => describeDelete(dirName, loadSettings()))
-  ipcMain.handle('app:delete', (_e, { dirName, deleteContent } = {}) => {
+  handleIpc('app:previewDelete', (_e, { dirName }) => describeDelete(dirName, loadSettings()))
+  handleIpc('app:delete', (_e, { dirName, deleteContent } = {}) => {
     const s = loadSettings()
     // depotMeta 是按 depotId 存的，删完脚本就读不到了 —— 先把 id 记下来
     const depotIds = (readApp(dirName, s)?.depots || []).map((d) => String(d.id))
@@ -1249,7 +1296,7 @@ function registerIpc() {
   })
 
   /** 用系统默认编辑器打开 vdf（想手改的时候一步到位） */
-  ipcMain.handle('app:openVdf', async (_e, { dirName, depotFile } = {}) => {
+  handleIpc('app:openVdf', async (_e, { dirName, depotFile } = {}) => {
     try {
       const app = readApp(dirName, loadSettings())
       if (app.error) return { ok: false, error: app.error }
@@ -1262,7 +1309,7 @@ function registerIpc() {
   })
 
   /* ---- 上传前预检（按 Depot 单独检查） ---- */
-  ipcMain.handle('app:preflight', (_e, { dirName, depotId } = {}) => {
+  handleIpc('app:preflight', (_e, { dirName, depotId } = {}) => {
     try {
       return preflightApp(dirName, loadSettings(), { depotId })
     } catch (e) {
@@ -1271,7 +1318,7 @@ function registerIpc() {
   })
 
   /* ---- 拖进来的文件夹 / 压缩包 ---- */
-  ipcMain.handle('drop:analyze', (e, { target } = {}) => {
+  handleIpc('drop:analyze', (e, { target } = {}) => {
     try {
       return analyzeTarget(target, loadSettings(), (msg) => {
         if (!e.sender.isDestroyed()) e.sender.send('drop:progress', msg)
@@ -1280,7 +1327,7 @@ function registerIpc() {
       return { ok: false, error: e2.message }
     }
   })
-  ipcMain.handle('drop:apply', async (_e, spec = {}) => {
+  handleIpc('drop:apply', async (_e, spec = {}) => {
     try {
       return await applyDrop(spec, loadSettings())
     } catch (e) {
@@ -1288,28 +1335,28 @@ function registerIpc() {
     }
   })
   // 导入窗口关掉时清掉 .drop-probe：解压缓存不该长期留在 buildsRoot 里
-  ipcMain.handle('drop:cleanup', () => cleanupProbe(loadSettings()))
+  handleIpc('drop:cleanup', () => cleanupProbe(loadSettings()))
 
   /* ---- 本地内容服务器 ---- */
-  ipcMain.handle('local:status', async () => {
+  handleIpc('local:status', async () => {
     const st = localStatus(loadSettings())
     // 「在跑」和「真的能访问」是两件事，状态里必须分开报
     st.serving = st.running ? await probePort(st.port) : false
     return st
   })
-  ipcMain.handle('local:start', (_e, { port } = {}) => startLocal(loadSettings(), port || 80))
-  ipcMain.handle('local:stop', () => stopLocal())
-  ipcMain.handle('local:devcfg', (_e, { port } = {}) => steamDevCfg(loadSettings(), port || 80))
-  ipcMain.handle('local:enableDevcfg', (_e, { port } = {}) =>
+  handleIpc('local:start', (_e, { port } = {}) => startLocal(loadSettings(), port || 80))
+  handleIpc('local:stop', () => stopLocal())
+  handleIpc('local:devcfg', (_e, { port } = {}) => steamDevCfg(loadSettings(), port || 80))
+  handleIpc('local:enableDevcfg', (_e, { port } = {}) =>
     writeSteamDevCfg(loadSettings(), port || 80)
   )
-  ipcMain.handle('update:info', () =>
+  handleIpc('update:info', () =>
     ({ ok: true, current: currentVersion(), repo: repoUrl(), portable: isPortable(), incremental: canIncremental() })
   )
 
-  ipcMain.handle('update:check', () => checkUpdate())
+  handleIpc('update:check', () => checkUpdate())
 
-  ipcMain.handle('update:download', async (e, { url, name } = {}) => {
+  handleIpc('update:download', async (e, { url, name } = {}) => {
     const send = (m) => {
       if (!e.sender.isDestroyed()) e.sender.send('update:progress', m)
     }
@@ -1358,9 +1405,9 @@ function registerIpc() {
     return downloadUpdate({ url, name, onProgress: throttle })
   })
 
-  ipcMain.handle('update:cancelDownload', () => cancelUpdateDownload())
+  handleIpc('update:cancelDownload', () => cancelUpdateDownload())
 
-  ipcMain.handle('update:install', async (_e, { path: filePath } = {}) => {
+  handleIpc('update:install', async (_e, { path: filePath } = {}) => {
     // 还有构建/检查在跑时不能直接退出安装：先让任务结束或用户中止
     if (listRuns().length) {
       return { ok: false, error: t('还有任务在运行，等它结束或中止后再安装更新') }
@@ -1376,11 +1423,11 @@ function registerIpc() {
     return await installUpdate(filePath)
   })
 
-  ipcMain.handle('update:openReleases', () => openReleases())
+  handleIpc('update:openReleases', () => openReleases())
 
-  ipcMain.handle('update:cleanup', () => cleanupDownloads())
+  handleIpc('update:cleanup', () => cleanupDownloads())
 
-  ipcMain.handle('local:open', async () => {
+  handleIpc('local:open', async () => {
     const st = localStatus(loadSettings())
     if (!st.running) return { ok: false, error: t('服务器没在跑，先点「启动」。') }
     if (!(await probePort(st.port))) {
@@ -1397,7 +1444,7 @@ function registerIpc() {
   })
 
   /* ---- 系统通知 ---- */
-  ipcMain.handle('notify', (_e, { title, body } = {}) => {
+  handleIpc('notify', (_e, { title, body } = {}) => {
     try {
       if (!Notification.isSupported()) return { ok: false, error: t('系统不支持通知') }
       const n = new Notification({ title: String(title || 'SteamSDK'), body: String(body || '') })
@@ -1416,7 +1463,7 @@ function registerIpc() {
   })
 
   /* ---- 清空成就：走本机 Steam 客户端控制台，不联网、不需要 Web API 密钥 ---- */
-  ipcMain.handle('achievements:clear', async (_e, { dirName } = {}) => {
+  handleIpc('achievements:clear', async (_e, { dirName } = {}) => {
     if (!isWindows) return { ok: false, error: t('清空成就目前只支持 Windows。') }
     const s = loadSettings()
     const app = dirName ? readApp(dirName, s) : null
@@ -1456,7 +1503,7 @@ function registerIpc() {
   })
 
   /* ---- 执行 ---- */
-  ipcMain.handle('run:check', (_e, { dirName } = {}) => {
+  handleIpc('run:check', (_e, { dirName } = {}) => {
     const s = loadSettings()
     const p = getPaths(s)
     const missing = ensureRunScript(s, p, 'check')
@@ -1473,7 +1520,7 @@ function registerIpc() {
     return handle ? { ok: true, ...handle } : { ok: false, error: missing || t('check.ps1 启动失败') }
   })
 
-  ipcMain.handle('run:build', async (_e, { dirName, preview = true, password, local = false, guardCode } = {}) => {
+  handleIpc('run:build', async (_e, { dirName, preview = true, password, local = false, guardCode } = {}) => {
     const s = loadSettings()
     const p = getPaths(s)
 
@@ -1535,7 +1582,7 @@ function registerIpc() {
    * 打开一个真正的控制台窗口跑 steamcmd，让用户交互登录一次。
    * 登录成功后 steamcmd 会自己保存凭据，之后构建就不需要密码了。
    */
-  ipcMain.handle('run:login', () => {
+  handleIpc('run:login', () => {
     const p = getPaths(loadSettings())
     if (!p.steamcmd) return { ok: false, error: t('还没设置 SDK 路径') }
     if (!fs.existsSync(p.steamcmd)) return { ok: false, error: t('找不到 {path}', { path: p.steamcmd }) }
@@ -1580,29 +1627,29 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('run:cancel', (_e, runId) => killRun(runId))
-  ipcMain.handle('run:input', (_e, { runId, text }) => sendInput(runId, text))
-  ipcMain.handle('run:list', () => listRuns())
+  handleIpc('run:cancel', (_e, runId) => killRun(runId))
+  handleIpc('run:input', (_e, { runId, text }) => sendInput(runId, text))
+  handleIpc('run:list', () => listRuns())
 
   /* ---- 窗口按钮（自己画的，不是系统那三个） ---- */
-  ipcMain.handle('win:minimize', () => {
+  handleIpc('win:minimize', () => {
     mainWindow?.minimize()
     return { ok: true }
   })
-  ipcMain.handle('win:maximize', () => {
+  handleIpc('win:maximize', () => {
     if (!mainWindow) return { ok: false }
     if (mainWindow.isMaximized()) mainWindow.unmaximize()
     else mainWindow.maximize()
     return { ok: true, maximized: mainWindow.isMaximized() }
   })
-  ipcMain.handle('win:close', () => {
+  handleIpc('win:close', () => {
     mainWindow?.close()
     return { ok: true }
   })
-  ipcMain.handle('win:state', () => ({ ok: true, maximized: !!mainWindow?.isMaximized() }))
+  handleIpc('win:state', () => ({ ok: true, maximized: !!mainWindow?.isMaximized() }))
 
   /* ---- 界面缩放（设置页 + Ctrl +/-/0） ---- */
-  ipcMain.handle('ui:zoom', (_e, factor) => {
+  handleIpc('ui:zoom', (_e, factor) => {
     const zoom = clampZoom(factor)
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setZoomFactor(zoom)
     saveSettings({ zoomFactor: zoom })
@@ -1610,18 +1657,105 @@ function registerIpc() {
   })
 
   /* ---- 系统 ---- */
-  ipcMain.handle('shell:openPath', async (_e, target) => {
+  handleIpc('shell:openPath', async (_e, target) => {
     if (!target) return { ok: false, error: t('路径为空') }
     if (!fs.existsSync(target)) return { ok: false, error: t('路径不存在：{path}', { path: target }) }
     const err = await shell.openPath(target)
     return err ? { ok: false, error: err } : { ok: true }
   })
 
-  ipcMain.handle('shell:openExternal', async (_e, url) => {
+  handleIpc('shell:openExternal', async (_e, url) => {
     if (!/^https?:\/\//i.test(String(url))) return { ok: false, error: t('只允许打开 http/https') }
     await shell.openExternal(url)
     return { ok: true }
   })
+}
+
+/* ------------------------------------------------------------------ *
+ *  网页版：复用上面注册的同一套处理器，经 HTTP/SSE 暴露给浏览器
+ * ------------------------------------------------------------------ */
+
+async function invokeForWeb(channel, args) {
+  if (WEB_BLOCKED_CHANNELS.has(channel)) {
+    throw new Error('Not available in web mode: ' + channel)
+  }
+  const fn = ipcHandlers.get(channel)
+  if (!fn) throw new Error('Unknown channel: ' + channel)
+
+  // 模拟 IPC 的 event.sender：登录控制台等处理器会 send 事件或注册 once('destroyed')
+  const sender = new EventEmitter()
+  sender.send = (ch, payload) => {
+    try {
+      webBroadcast?.(ch, payload)
+    } catch {
+      /* 客户端断开不影响主流程 */
+    }
+  }
+  sender.isDestroyed = () => false
+
+  const result = await fn({ sender }, ...args)
+
+  // 网页拖入的压缩包先上传到服务器暂存目录；导入完成后删掉原始上传文件
+  if (channel === 'drop:apply' && result?.ok && args?.[0]?.kind === 'archive' && webUploadDir) {
+    try {
+      const archive = path.resolve(String(args[0].archive || ''))
+      const root = path.resolve(webUploadDir)
+      if (archive.startsWith(root + path.sep)) {
+        fs.rmSync(archive, { force: true })
+        const parent = path.dirname(archive)
+        if (parent.startsWith(root + path.sep)) {
+          try {
+            if (fs.readdirSync(parent).length === 0) fs.rmSync(parent, { recursive: true, force: true })
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } catch {
+      /* 删不掉就留给下次启动清理 */
+    }
+  }
+  return result
+}
+
+async function startWebMode() {
+  const opt = parseWebArgs(process.argv)
+  if (!opt.ok) {
+    console.error('[web] ' + opt.error)
+    app.exit(1)
+    return
+  }
+  // 非本机回环地址必须设置密码：网页版能改服务器上的 SDK 文件并执行构建
+  if (!isLoopbackHost(opt.host) && !opt.password) {
+    console.error(
+      '[web] Refusing to listen on ' +
+        opt.host +
+        ' without a password. Set CREAM_PIPE_WEB_PASSWORD (or pass --password).'
+    )
+    app.exit(1)
+    return
+  }
+  webUploadDir = path.join(app.getPath('userData'), 'web-uploads')
+  cleanupOldUploads(webUploadDir)
+  try {
+    webServer = await startWebServer({
+      host: opt.host,
+      port: opt.port,
+      username: opt.username,
+      password: opt.password,
+      rendererDir: path.join(__dirname, '../renderer'),
+      uploadDir: webUploadDir,
+      version: app.getVersion(),
+      invoke: invokeForWeb
+    })
+    webBroadcast = webServer.broadcast
+    console.log(`[web] Cream Pipe web server listening on ${webServer.url}`)
+    if (opt.password) console.log(`[web] Basic auth user: ${opt.username}`)
+    else console.log('[web] No password configured; loopback access only.')
+  } catch (e) {
+    console.error('[web] Failed to start: ' + (e?.message || e))
+    app.exit(1)
+  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -1648,17 +1782,19 @@ function migrateLegacyUserData() {
   }
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!IS_WEB && !app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-    }
-  })
+  if (!IS_WEB) {
+    app.on('second-instance', () => {
+      if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.focus()
+      }
+    })
+  }
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     migrateLegacyUserData()
     // 任务栏 / 开始菜单靠这个 ID 认「这是哪个应用」。
     //
@@ -1696,15 +1832,18 @@ if (!app.requestSingleInstanceLock()) {
     // 先把界面语言定下来（auto 时看系统语言），否则建窗口时的标题还是默认中文
     setLanguage(loadSettings().language)
     registerIpc()
-    createWindow()
-
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
-    })
+    if (IS_WEB) {
+      await startWebMode()
+    } else {
+      createWindow()
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      })
+    }
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    if (!IS_WEB && process.platform !== 'darwin') app.quit()
   })
 
   app.on('before-quit', () => {
@@ -1712,6 +1851,11 @@ if (!app.requestSingleInstanceLock()) {
       killAllRuns()
     } catch {
       /* 尽力而为 */
+    }
+    try {
+      if (webServer) void webServer.close()
+    } catch {
+      /* ignore */
     }
   })
 }

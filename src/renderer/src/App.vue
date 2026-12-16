@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import gsap from 'gsap'
 import {
   boot,
@@ -9,7 +9,8 @@ import {
   setDropOver,
   dropAnalyze,
   zoomStep,
-  zoomReset
+  zoomReset,
+  toast
 } from './store.js'
 import { t } from './i18n/index.js'
 import TitleBar from './components/TitleBar.vue'
@@ -42,6 +43,8 @@ const current = computed(() => views[state.view] || WorkbenchView)
  * 只认「从资源管理器拖进来的文件」（dataTransfer.types 里有 Files），
  * 不然后台那个平台行拖拽排序（text/plain）也会把这层浮层点亮。 */
 let dragDepth = 0
+/** 网页版拖入压缩包时，先上传到服务器再分析 */
+const webUploading = ref(false)
 
 function hasFiles(e) {
   const t = e.dataTransfer?.types
@@ -66,15 +69,35 @@ function onDragLeave(e) {
   if (dragDepth === 0) setDropOver(false)
 }
 
-function onDrop(e) {
+async function onDrop(e) {
   if (!hasFiles(e)) return
   e.preventDefault()
   dragDepth = 0
   setDropOver(false)
+  const item = e.dataTransfer?.items?.[0]
+  const entry = item && typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null
+  if (window.api?.isWeb && entry?.isDirectory) {
+    toast(t('网页版不支持直接拖入文件夹，请压缩成支持的压缩包后再拖入。'), 'bad')
+    return
+  }
   const file = e.dataTransfer?.files?.[0]
   if (!file) return
   // Electron 32 之后 File.path 没了
-  const p = window.api?.drop?.pathFor(file) || ''
+  let p = window.api?.drop?.pathFor(file) || ''
+  // 浏览器拿不到本地绝对路径：把压缩包上传到服务器拿到服务器路径
+  if (!p && typeof window.api?.drop?.upload === 'function') {
+    webUploading.value = true
+    try {
+      const r = await window.api.drop.upload(file)
+      if (!r?.ok) {
+        toast(r?.error || t('上传压缩包失败：{message}', { message: '' }), 'bad')
+        return
+      }
+      p = r.path || ''
+    } finally {
+      webUploading.value = false
+    }
+  }
   if (!p) {
     setDropOver(false)
     return
@@ -206,7 +229,28 @@ function onLeave(el, done) {
             {{ t('松手就分析') }}
           </div>
           <div class="text-label text-muted">
-            {{ t('文件夹，或者 .zip') }}
+            {{ t('文件夹或压缩包') }}
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- 网页版：压缩包上传到服务器 -->
+    <Transition
+      enter-active-class="transition duration-150"
+      enter-from-class="opacity-0"
+      leave-active-class="transition duration-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="webUploading"
+        class="fixed inset-0 z-[58] grid place-items-center pointer-events-none"
+      >
+        <div class="absolute inset-3 rounded-card border-2 border-dashed border-accent/50 bg-black/70 backdrop-blur-sm" />
+        <div class="relative flex flex-col items-center gap-2 text-accent pointer-events-none">
+          <Upload :size="32" :stroke-width="1.8" class="animate-pulse" />
+          <div class="text-body font-semibold">
+            {{ t('正在上传压缩包…') }}
           </div>
         </div>
       </div>

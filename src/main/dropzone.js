@@ -8,15 +8,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
+import bin7z from '7zip-bin'
+import unrarNs from 'node-unrar-js'
 import { platformById, platformFromOsArch } from './vdf-edit.js'
 import { addDepot, updateDepotFields, readAppProjectDir, precheckDropDepot } from './sdk.js'
 import { setDepotMeta } from './store.js'
 import { t } from './i18n.js'
 import { replaceDirContents, samePath } from './content-dir.mjs'
-import { isWindows } from './platform.js'
 
-const ZIP_EXT = ['.zip']
-const ARCHIVE_EXT = ['.zip', '.7z', '.rar', '.tar', '.gz', '.xz', '.tar.gz']
+/** 支持的压缩包格式：zip/7z/tar 系用随包的 7za，rar 用 node-unrar-js（unrar 的 WASM 版） */
+const ARCHIVE_EXT = ['.zip', '.7z', '.rar', '.tar', '.tar.gz', '.tgz', '.tar.bz2', '.tbz2', '.tar.xz', '.txz']
+/** 这些是「压缩过的 tar」：7za 只能先剥外层压缩，再按 tar 解一遍 */
+const TAR_COMPRESSED_EXT = ['.tar.gz', '.tgz', '.tar.bz2', '.tbz2', '.tar.xz', '.txz']
 
 /** 走目录时最多看这么多项 —— 一个 Unity 包一万多个文件，全统计会很慢 */
 const MAX_ENTRIES = 30000
@@ -33,7 +36,9 @@ const JUNK = [
 
 function extOf(p) {
   const b = path.basename(p).toLowerCase()
-  if (b.endsWith('.tar.gz')) return '.tar.gz'
+  for (const ext of ['.tar.gz', '.tar.bz2', '.tar.xz']) {
+    if (b.endsWith(ext)) return ext
+  }
   return path.extname(b)
 }
 
@@ -245,17 +250,141 @@ function quickStats(dir, cap = 200000) {
   return { files, bytes }
 }
 
-/** 压缩包：先解出来再看。Windows 用 .NET ZipFile（PS 5.1/7 都能用），Unix 用 unzip；其它格式得装 7-Zip */
+/** 去掉压缩包扩展名后的目录名（`.tar.gz` 这种双扩展名要整体去掉） */
+function archiveBaseName(archive) {
+  const name = path.basename(archive)
+  const lower = name.toLowerCase()
+  let base = name
+  for (const ext of ARCHIVE_EXT) {
+    if (lower.endsWith(ext)) {
+      base = name.slice(0, name.length - ext.length)
+      break
+    }
+  }
+  return base.replace(/[\\/:*?"<>|]/g, '_').trim() || 'archive'
+}
+
+/** 7zip-bin 里的 7za 路径；打包进 asar 后必须换成 app.asar.unpacked 才能执行 */
+function sevenZipPath() {
+  const raw = bin7z?.path7za || '7za'
+  if (raw.includes('app.asar')) {
+    const unpacked = raw.replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2')
+    if (fs.existsSync(unpacked)) return unpacked
+  }
+  return raw
+}
+
+function run7za(archive, dest, extraArgs = []) {
+  return new Promise((resolve) => {
+    let child
+    try {
+      // 用异步 spawn 而不是 spawnSync：同步版本会把主进程整段堵死，进度也送不出去
+      child = spawn(sevenZipPath(), ['x', '-y', '-bd', '-sccUTF-8', ...extraArgs, `-o${dest}`, archive], {
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } catch (e) {
+      resolve({ ok: false, error: t('解压失败：{message}', { message: e?.message || String(e) }) })
+      return
+    }
+    let spawnError = null
+    const outChunks = []
+    let outBytes = 0
+    const pushOut = (b) => {
+      outChunks.push(b)
+      outBytes += b.length
+      while (outBytes > 32768 && outChunks.length > 1) outBytes -= outChunks.shift().length
+    }
+    child.on('error', (e) => {
+      spawnError = e
+    })
+    child.stdout.on('data', pushOut)
+    child.stderr.on('data', pushOut)
+
+    let timedOut = false
+    const killTimer = setTimeout(() => {
+      timedOut = true
+      try {
+        child.kill()
+      } catch {
+        /* 已经退了 */
+      }
+    }, 20 * 60 * 1000)
+
+    child.on('close', (code) => {
+      clearTimeout(killTimer)
+      // 按完整字节流统一解码，避免多字节 UTF-8 中文被 chunk 边界截断
+      const text = Buffer.concat(outChunks).toString('utf8')
+      if (spawnError) {
+        resolve({ ok: false, error: t('解压失败：{message}', { message: spawnError.message }) })
+        return
+      }
+      if (timedOut) {
+        resolve({ ok: false, error: t('解压超时') })
+        return
+      }
+      if (code !== 0) {
+        const tail = text.trim().split(/\r?\n/).filter(Boolean).slice(-4).join('\n')
+        resolve({ ok: false, error: tail || t('解压失败') })
+        return
+      }
+      resolve({ ok: true })
+    })
+  })
+}
+
+/** RAR 条目路径只保留安全的相对段，防止 ../ 或绝对路径写到目标目录之外 */
+function safeRarPath(name) {
+  const parts = String(name ?? '')
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((seg) => seg && seg !== '.' && seg !== '..' && !/^[a-zA-Z]:$/.test(seg))
+    .map((seg) => seg.replace(/[<>:"|?*\x00-\x1f]/g, '_'))
+  return parts.join(path.sep) || '_'
+}
+
+async function extractRar(archive, dest) {
+  const createExtractorFromFile =
+    unrarNs?.createExtractorFromFile || unrarNs?.default?.createExtractorFromFile
+  if (typeof createExtractorFromFile !== 'function') {
+    return { ok: false, error: t('RAR 解压组件不可用') }
+  }
+  try {
+    const extractor = await createExtractorFromFile({
+      filepath: archive,
+      targetPath: dest,
+      filenameTransform: safeRarPath
+    })
+    let count = 0
+    for (const _h of extractor.getFileList().fileHeaders) {
+      count += 1
+      if (count > 200000) return { ok: false, error: t('压缩包里的文件太多，无法导入') }
+    }
+    // unrar 的 WASM 解压是同步的：每处理一些条目让出一次事件循环，
+    // 定时器才能把 quickStats 的进度送出去，界面不会全程卡住。
+    let n = 0
+    for (const _f of extractor.extract().files) {
+      n += 1
+      if (n % 25 === 0) await new Promise((r) => setImmediate(r))
+    }
+    return { ok: true }
+  } catch (e) {
+    return {
+      ok: false,
+      error: t('解压失败：{message}', { message: e?.message || String(e) })
+    }
+  }
+}
+
+/** 压缩包：先解出来再看。zip/7z/tar 系走随包的 7za，rar 走 unrar（WASM）。 */
 async function extractArchive(archive, destRoot, onProgress) {
   const ext = extOf(archive)
-  if (!ZIP_EXT.includes(ext)) {
-    return { ok: false, error: t('只能自动解 .zip。{ext} 请先用 7-Zip 解开，再把文件夹拖进来。', { ext }) }
+  if (!ARCHIVE_EXT.includes(ext)) {
+    return { ok: false, error: t('不支持的压缩格式：{ext}', { ext: ext || path.basename(archive) }) }
   }
-  const base = path.basename(archive, path.extname(archive)).replace(/[\\/:*?"<>|]/g, '_').trim()
-  const dest = path.join(destRoot, base)
+  const dest = path.join(destRoot, archiveBaseName(archive))
   if (fs.existsSync(dest)) {
-    // 上一次拖同一个包留下的探测目录。那是我们自己的暂存区，直接清掉重来 ——
-    // 不清的话第二次拖同一个包会报「已经存在而且不是空的」，很莫名其妙。
+    // 上一次拖同一个包留下的探测目录。那是我们自己的暂存区，直接清掉重来
     try {
       fs.rmSync(dest, { recursive: true, force: true })
     } catch {
@@ -263,46 +392,6 @@ async function extractArchive(archive, destRoot, onProgress) {
     }
   }
   fs.mkdirSync(dest, { recursive: true })
-
-  // 用异步 spawn 而不是 spawnSync：同步版本会把主进程整段堵死，
-  // 那样连「解压到哪儿了」这种进度都送不出去，界面只能干等。
-  let child
-  let spawnError = null
-  if (isWindows) {
-    // 用 PowerShell 单引号字符串（单引号写成两个）：双引号里 $ 会被展开、
-    // 反引号会被当转义符，路径含这些字符时会找错文件。
-    // 注意不能再用 Expand-Archive -Force：Windows PowerShell 5.1 调用的
-    // ExtractToDirectory 三参数重载在 .NET Framework 下不存在，会直接报
-    // “Cannot find an overload ... argument count: 3”。ZipFile 的两参数版本最稳。
-    const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'"
-    const ps = [
-      '$ErrorActionPreference = "Stop"',
-      // Windows PowerShell 5.1 默认按系统 ANSI 输出，错误信息里有中文路径时会乱码
-      '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
-      '$OutputEncoding = [Text.Encoding]::UTF8',
-      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
-      `[System.IO.Compression.ZipFile]::ExtractToDirectory(${psq(archive)}, ${psq(dest)})`
-    ].join('\n')
-    child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
-  } else {
-    // Linux / macOS 自带 unzip；文件用 argv 传，不经过 shell 转义
-    child = spawn('unzip', ['-q', '-o', archive, '-d', dest], {
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
-  }
-  child.on('error', (e) => {
-    spawnError = e
-  })
-  const outChunks = []
-  child.stdout.on('data', (b) => {
-    outChunks.push(b)
-  })
-  child.stderr.on('data', (b) => {
-    outChunks.push(b)
-  })
 
   const poll = setInterval(() => {
     try {
@@ -312,30 +401,32 @@ async function extractArchive(archive, destRoot, onProgress) {
     }
   }, 700)
 
-  const killTimer = setTimeout(() => {
-    try {
-      child.kill()
-    } catch {
-      /* 已经退了 */
+  try {
+    if (ext === '.rar') {
+      const r = await extractRar(archive, dest)
+      if (!r.ok) return { ok: false, error: r.error }
+      return { ok: true, dir: dest, extracted: true }
     }
-  }, 20 * 60 * 1000)
-
-  const code = await new Promise((resolve) => {
-    child.on('close', resolve)
-    child.on('error', () => resolve(-1))
-  })
-  clearInterval(poll)
-  clearTimeout(killTimer)
-  // 按完整字节流统一解码，避免多字节 UTF-8 中文字符被 chunk 边界截断
-  const out = Buffer.concat(outChunks).toString('utf8')
-
-  if (spawnError) {
-    return { ok: false, error: t('解压失败：{message}', { message: spawnError.message }) }
+    let r = await run7za(archive, dest)
+    if (!r.ok) return { ok: false, error: r.error }
+    if (TAR_COMPRESSED_EXT.includes(ext)) {
+      // 7za 对 .tar.gz/.tar.xz/.tar.bz2 只剥外层，落下一个中间 .tar；再按 tar 解一次
+      const entries = fs.readdirSync(dest, { withFileTypes: true })
+      if (entries.length === 1 && entries[0].isFile()) {
+        const innerTar = path.join(dest, entries[0].name)
+        r = await run7za(innerTar, dest, ['-ttar'])
+        if (!r.ok) return { ok: false, error: r.error }
+        try {
+          fs.rmSync(innerTar, { force: true })
+        } catch {
+          /* 中间 tar 删不掉不影响已解出来的内容 */
+        }
+      }
+    }
+    return { ok: true, dir: dest, extracted: true }
+  } finally {
+    clearInterval(poll)
   }
-  if (code !== 0) {
-    return { ok: false, error: out.trim().split('\n').slice(-4).join('\n') || t('解压失败') }
-  }
-  return { ok: true, dir: dest, extracted: true }
 }
 
 /** 解压出来的如果是「一个文件夹套着所有东西」，就往下钻一层 */
@@ -410,10 +501,10 @@ export async function analyzeTarget(target, settings, onProgress) {
     }
   }
 
-  if (!st.isFile()) return { ok: false, error: t('只能拖文件夹或者 .zip') }
+  if (!st.isFile()) return { ok: false, error: t('只能拖文件夹或者压缩包') }
 
   if (!isArchive(p)) {
-    return { ok: false, error: t('{name} 不是压缩包。拖文件夹，或者 .zip。', { name }) }
+    return { ok: false, error: t('{name} 不是压缩包。拖文件夹，或者支持的压缩包。', { name }) }
   }
 
   // 先解到临时目录看，apply 的时候再决定最终落在哪
