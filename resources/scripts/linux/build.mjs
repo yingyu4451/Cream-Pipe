@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// steam-sdk-tool:script-version 1
+// steam-sdk-tool:script-version 2
 /**
  * build.mjs — Linux 版 SteamPipe 构建/上传脚本（独立于 Windows 的 build.ps1）
  *
@@ -292,19 +292,61 @@ function buildPreparation({ appText, appId, buildOutput, preview, local, htdocs,
 
 function failureRules(text) {
   if (!text) return []
+  // 与 resources/scripts/build.ps1 的 Get-FailureReasons 逐条一致；
+  // 改这里时必须同步改那边（test/failure-diagnosis.test.mjs 会校验）。
   const rules = [
-    ['App build file does not exist', 'app 构建脚本不存在（路径写错，或文件被改名/移动）'],
-    ['Depot config file does not exist', 'depot 构建脚本不存在（Depots 里写的文件名要相对 app 脚本目录）'],
-    ['Content root folder does not exist', '内容目录不存在（先构建游戏内容，或检查 Depot/App 的 ContentRoot）'],
-    ['has invalid format|KeyValues Error', 'app/depot 的 vdf 格式坏了（语法被改坏，或编码不对）'],
-    ['Failed to initialize build on server \\(Access Denied\\)', '没有该 App 的构建权限，或 AppID 与 DepotID 不属于同一个 App'],
-    ['Failed to initialize build on server \\(Invalid Parameter\\)', 'AppID / DepotID 无效或不匹配（核对 Steamworks 后台的 ID）'],
-    ['Not logged on', '没登录成功（账号 / 密码 / 令牌）'],
-    ['Invalid Password|two-factor|Steam Guard|Password check', '登录失败：密码或 Steam Guard 令牌不对'],
-    ['Rate Limit|rate limit', '被 Steam 限流（登录/上传太频繁），等几分钟再试'],
-    ['No subscription', '登录账号没有这个 App 的授权'],
-    ['No space|disk space|disk quota', '磁盘空间不足'],
-    ['No connection|handshake|timed out|Failed to upload|Upload failed|0x402|0x606', '网络/连接 Steam 失败（或上传中断）：重试，并检查代理和防火墙']
+    [String.raw`App build file does not exist`, 'app 构建脚本不存在（脚本被移动/改名，或 App 文件夹里没有 app_*.vdf）'],
+    [String.raw`has invalid format|KeyValues Error|Error while parsing text KeyValues|LoadFromBuffer: missing \{`, 'app/depot 的 VDF 格式错误（括号或引号不配对、字段缺失、编码不对）'],
+    [String.raw`App build file.*has invalid appid|no AppID in|Missing AppID in build config`, 'App 构建脚本的 AppID 缺失或无效（应为 Steamworks 后台里的数字 AppID）'],
+    [String.raw`App build file.*has no depots section|Empty depot section for app|No depots defined for appID|No valid depot specified for AppID|no depots listed`, '没有可构建的 Depot（App 脚本缺少 Depots 段，或没有填写有效的 Depot）'],
+    [String.raw`Invalid depot ID:`, 'DepotID 格式无效（必须是 Steamworks 后台里的数字 ID）'],
+    [String.raw`Found multiple entries for depot ID`, 'App 脚本里同一个 DepotID 配置了多次，删掉重复项'],
+    [String.raw`Depot config root folder does not exist`, 'Depot 配置目录不存在（检查 scripts 下的 App 文件夹是否还在）'],
+    [String.raw`Depot config file does not exist`, 'Depot 构建脚本不存在（Depots 里写的文件名要放在 app 脚本同目录下）'],
+    [String.raw`Depot config file specifies wrong DepotID`, 'Depot 脚本里的 DepotID 与 App 脚本引用的 DepotID 不一致'],
+    [String.raw`Content root folder does not exist|Missing content root for depot|Invalid content root for depot`, 'ContentRoot 不存在或没有配置（检查 Depot/App 的 ContentRoot，先构建出游戏内容）'],
+    [String.raw`Invalid FileMapping for depot|Invalid FileExclusion for depot|Invalid InstallScript for depot|Invalid FileProperties for depot`, 'FileMapping / FileExclusion / FileProperties 配置无效（LocalPath 要填且为相对 ContentRoot 的路径）'],
+    [String.raw`Invalid or duplicate file name|Colliding file mapping`, '文件名无效或重复，或多个文件被映射到了同一个 Depot 路径'],
+    [String.raw`Build need at least one file to be merged`, 'Depot 里没有可上传的文件（内容目录为空，或 FileMapping 没匹配到文件）'],
+    [String.raw`Failed to build file list(ing)?|Failed building file list`, '构建文件列表失败（源文件读不了或被占用，或路径非法）'],
+    [String.raw`Failed building depots chunks|Failed to get chunk info in|Chunks out of order for|Failed to find all chunks for|Failed to process chunk|Failed finding (info|source file) for chunk|Failed posting read file for chunk|Failed to read chunk from file|Failed to read symlink`, '读取/分块源文件失败（文件被占用、删改、无权限，或符号链接坏了）；关闭占用程序后重试'],
+    [String.raw`CEG file.*(already has been customized|was not post-processed)|Failed to check CEG files|Failed checking CEG files`, 'CEG 可执行文件处理异常（标记了 CEG 但没经过 CEG 后处理，或文件被改动）'],
+    [String.raw`Failed to merge baseline manifest|Failed to finalize manifest|Failed writing manifest on local CS|Failed to parse manifest|Can't decode content manifest public key`, '生成/写入 depot manifest 失败（增量基线或本地构建缓存异常）；先重试，仍失败就清空该 App 的构建缓存'],
+    [String.raw`Failed to open install script|Failed to sign install script|Failed to save signed install script|Failed to parse install script`, 'installscript 安装脚本处理失败（脚本缺失、格式不对，或 Steam 签名服务异常）'],
+    [String.raw`Failed writing local CS file|Failed to open local CS file|Failed to write local CS file|Failed to create LCS folder|Failed downloading manifest file|Failed copy manifest file|Failed to decrypt manifest file`, '本地 ContentBuilder 缓存/输出目录写入失败（目录不可写、磁盘满、文件被占用，或本地内容服务器目录异常）'],
+    [String.raw`Failed to initialize build on server.*Invalid Parameter`, 'AppID / DepotID 无效或不匹配（Steam 返回 Invalid Parameter，核对 Steamworks 后台里的 ID）'],
+    [String.raw`Access Denied`, 'Steam 返回 Access Denied：没有该 App/Depot 的构建权限，或 AppID 与 DepotID 不属于同一个 App'],
+    [String.raw`Failed to initialize build on server(?!.*(?:Access Denied|Invalid Parameter|Timeout))`, 'Steam 没有完成构建初始化（看括号里的 Steam 错误；稍后重试，持续失败就检查权限和 App/Depot ID）'],
+    [String.raw`Failed to (get|parse) application info for app|Unknown app`, '拿不到 App 信息：AppID 不存在、账号没有该 App 的授权，或 Steam 暂时没返回'],
+    [String.raw`Failed to get (list of )?missing chunks`, '查询待上传分块失败（Steam 服务超时或网络断开）：稍等重试，并检查网络/代理'],
+    [String.raw`Failed starting to upload|No connection to upload depotID|Failed to get CDN auth token from Steam`, '开始上传 Depot 失败（拿不到上传服务器或 CDN 授权，或连接断开）：检查登录状态、网络和代理后重试'],
+    [String.raw`Timeout uploading manifest`, '上传 depot manifest 超时（Steam 没在时限内确认清单）：通常是上传链路或 Steam 服务端暂时超时；等一会儿重试，已传分块会复用，失败不会上线'],
+    [String.raw`Failed uploading manifest`, '上传 depot manifest 失败（连接中断或 HTTP 错误）：重试，并检查网络、代理和防火墙'],
+    [String.raw`No progress while uploading chunks`, '上传分块长时间没有进度（连接卡住）：重试，并检查网络稳定性（必要时换网络或代理）'],
+    [String.raw`No (manifest|chunk) upload host set|Empty serialized manifest`, 'Steam 没返回上传服务器，或生成的 manifest 为空（登录/网络/服务端异常）：重试并更新 steamcmd'],
+    [String.raw`Failed finishing upload|No connection to finish`, '完成 Depot 上传失败（最后提交时连接断开或传输错误）：重试'],
+    [String.raw`Failed uploading depot|Failed uploading content|Failed to upload|Upload failed`, '上传 Depot 内容失败（上传中断或 Steam 服务端异常）：重试，并检查网络/代理/防火墙'],
+    [String.raw`Failed to commit build for app`, '提交构建失败（Steam 没接受最终构建）：看冒号后面的具体错误（常见是上传超时或权限问题）；稍后重试'],
+    [String.raw`Failed to download manifest`, '下载旧的基线 manifest 失败（网络或权限问题）：重试'],
+    [String.raw`Failed to open chunk store|Chunk offset gap|Failed to unpack chunk|SHA mismatch for chunk|Failed to verify chunk store`, '本地分块缓存异常（打不开、解包失败或校验不一致）：重试，必要时清空构建缓存'],
+    [String.raw`No Connection|No connection|Connection Failed|Connection timeout|Connection closed|Connect failed|Connect timed out|Timed out connecting|Timed out waiting|Request Timeout|\(Timeout\)|\(Timed out\)|Timed out|timed out|Handshake|Disconnected By Remote Host|Invalid Protocol|dns_failed|steamcmd has been disconnected|Network.*(?:error|failed|unreachable)|Failed to connect|Could not connect|Unable to connect|0x402|0x606|0x602`, '连接 Steam 失败、超时或断开（网络/代理/防火墙问题，或 Steam 服务暂时不可用）：检查网络和代理后重试'],
+    [String.raw`Invalid Password|Invalid Email|Illegal password|Password is not set|Cannot Use Old Password|Password reentry required`, 'Steam 账号或密码不对（确认账号登录名和密码；改过密码要重新登录 steamcmd）'],
+    [String.raw`That Steam Guard code was invalid|Steam Guard code was invalid|Steam Guard code.*(?:invalid|incorrect|expired)|Invalid Login Auth Code|Expired Login Auth Code|Account Logon Denied|Account logon denied|two-factor|Two-factor|TwoFactor|SMS code failed|Verified Email Required|This computer has not been authenticated`, 'Steam Guard / 两步验证未通过（验证码错误、过期、没提供，或需要在邮箱/手机确认）；重新登录 steamcmd 并输入最新验证码'],
+    [String.raw`Rate Limit|Too many accounts access this resource|Too many changes to this account`, '被 Steam 限流（登录/上传太频繁）：等几分钟再试'],
+    [String.raw`No cached credentials|Cached credential is invalid|invalid cached credentials`, 'steamcmd 缓存凭据不可用（需要输入账号密码，或先退出/重新登录一次 steamcmd）'],
+    [String.raw`Not logged on|Not Logged On|not logged in`, 'steamcmd 没有登录成功（看上面的登录输出：账号/密码/令牌/网络）'],
+    [String.raw`No subscription|No site licenses found|Site License locked|missing license for depot|License expired`, '当前账号没有这个 App 的授权/许可（或登录账号不对）；确认账号拥有该 App 的构建权限'],
+    [String.raw`Account Disabled|Account Locked|Account Locked Down|Banned|IP Login Restriction Failed|Limited user account|Account Not Featured|Account has been deleted|Account Not Found|Account associated with multiple players|Invalid Steam ID`, 'Steam 账号不存在或受限（被禁用/锁定/封禁）：需要先在 Steam 处理账号状态'],
+    [String.raw`Logged In Elsewhere|Already Logged In Elsewhere`, '账号在别处保持登录：先退出其他 Steam 客户端或会话，再重试'],
+    [String.raw`Steam client out of date`, 'steamcmd 版本过旧：运行 steamcmd 让它自更新，或换用最新 SDK 的 ContentBuilder'],
+    [String.raw`The current Steam realm does not match`, '登录账号或网络的 Steam 区域与 App 区域不一致：换用对应区域的账号或网络后重试'],
+    [String.raw`Failed to load platform info`, 'steamcmd 加载平台信息失败（安装不完整或目录损坏）：重新运行 steamcmd 自更新，或重新下载 SDK'],
+    [String.raw`Invalid platform|Invalid OS Type`, '平台无效或当前系统不受支持（检查 Depot 的平台设置和 SDK 的 builder 是否匹配）'],
+    [String.raw`Failed to parse parameters|Invalid number of parameters|Invalid parameters|Missing parameters`, 'steamcmd 参数解析失败（检查路径是否含特殊字符或引号问题）'],
+    [String.raw`Unexpected error|Internal Server Error|Remote call failed|Corrupted or unrecoverable data error|I/O Operation Failed|Persistence Failed|Locking Failed|Invalid State|Feature Disabled`, 'Steam 服务端或 steamcmd 返回临时错误：稍后重试；持续失败就更新 steamcmd 并检查网络'],
+    [String.raw`No space|disk space|disk quota|Not enough space|There is not enough space|The disk is full|ENOSPC|Insufficient disk`, '磁盘空间不足：清理磁盘后重试'],
+    [String.raw`Access is denied|Permission denied|permission denied|EACCES|EPERM|being used by another process|sharing violation|The process cannot access the file`, '文件被占用或没有读写权限（关闭占用文件的程序，检查内容目录和 BuildOutput 的权限）'],
+    [String.raw`path is too long|filename or extension is too long|The specified path is invalid|The filename, directory name, or volume label syntax is incorrect|The system cannot find the path specified|The system cannot find the file specified`, '路径或文件名有问题（路径过长、含非法字符，或文件被移动/删除）'],
   ]
   const reasons = []
   for (const [pattern, reason] of rules) {
@@ -325,11 +367,11 @@ function writeFailureDiagnosis(text, exitCode, consoleLogPath) {
     const rawLines = String(text)
       .split(/\r?\n/)
       .filter((l) =>
-        /ERROR!|failed : Failure|Invalid Password|Not logged on|KeyValues Error|Content root|Depot config|App build file/i.test(l)
+        /error|fail|timeout|timed out|invalid|access denied|not logged|no connection|no subscription|rate limit|keyvalues|does not exist|no space|no progress|missing|denied|cannot/i.test(l)
       )
       .map((l) => l.trim())
       .filter(Boolean)
-      .slice(-4)
+      .slice(-6)
     for (const l of rawLines) console.log(`  原文: ${l}`)
   }
   if (exitCode !== null && exitCode !== undefined) console.log(`  steamcmd exit code: ${exitCode}`)
