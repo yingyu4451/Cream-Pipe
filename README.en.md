@@ -27,7 +27,6 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
 2. Click **＋** at the top of the sidebar to create an App: enter a name and AppID, choose platforms and confirm the content folders. The default project folder root can be changed in Settings.
 3. Drag a game folder or archive into the window to import content, or create a Depot manually.
 4. Run **Check config** → **Check files** → **Preview upload**, then **Upload** once everything looks good.
-5. To publish or roll back, add a Web API key in Settings and open **Publish builds**.
 
 ## Settings
 
@@ -55,9 +54,6 @@ Steam's `SetLive` does not accept `default`. To publish a build to the default b
 **How do I deploy the web edition?**
 Download `Cream-Pipe-web-<version>.tar.gz` from GitHub Actions Artifacts or the latest Release, extract it, and run `node server/web.cjs --host 127.0.0.1 --port 8787`; nginx can also serve the static files and reverse-proxy `/api/` to the backend. Requires Node.js 20+ and a readable/writable SteamSDK / steamcmd on the server. See [web deployment](docs/web-deployment.en.md) for details and environment variables.
 
-**Nothing happens when I drop an archive**
-Supported formats: `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.bz2` / `.tbz2`; password-protected archives are not supported yet. In web mode only archives can be dropped directly (they are uploaded to the server first) — compress folders before dropping them.
-
 **A to-do item says a Depot is outside the project folder**
 That Depot's `contentroot` points outside the project folder. If that is intentional, ignore the item; otherwise edit the Depot's content folder or use "Rearrange Depots by project folder".
 
@@ -65,7 +61,6 @@ That Depot's `contentroot` points outside the project folder. If that is intenti
 
 - Clearing achievements is currently Windows-only (it automates the Windows Steam window).
 - On Linux / macOS, auto-update downloads the matching package and opens its location instead of replacing the app automatically; installation is manual.
-- Deleting, renaming and similar backend Depot management still has to be done on the Steamworks website.
 - The web edition is intended for a single admin / trusted users: all browser connections share one server state; server paths cannot be opened in the browser and directory selection requires an absolute server path; only archives can be dragged in directly.
 - The built-in login console in the web edition on Linux servers depends on `node-pty` prebuilt binaries (the current bundle has no Linux prebuild); if it is unavailable, sign in with the account and password in Settings instead.
 
