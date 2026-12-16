@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { Check, LoaderCircle, TriangleAlert } from '../icons.js'
 import { t } from '../i18n/index.js'
 
 /**

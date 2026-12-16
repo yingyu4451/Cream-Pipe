@@ -15,7 +15,7 @@ import {
   openBuildsDialog
 } from '../store.js'
 import { t } from '../i18n/index.js'
-import { CheckCircle2, Eye, FileCog, Lock, Rocket, ShieldCheck, SquareArrowOutUpRight, Trophy, Upload } from '@lucide/vue'
+import { CheckCircle2, Eye, FileCheck, FileCog, Lock, Rocket, SquareArrowOutUpRight, TrophyOff, Upload } from '../icons.js'
 
 const confirming = ref(false)
 const pwDraft = ref('')
@@ -146,7 +146,7 @@ watch(
       aria-controls="pop-preflight"
       @click="(e) => { clearVerify(); anchorTo('pf', e.currentTarget); runPreflight(undefined, state.activeDepot) }"
     >
-      <ShieldCheck :size="16" :stroke-width="1.8" />
+          <FileCheck :size="16" :stroke-width="1.8" />
       {{ state.preflight.busy ? t('检查中…') : t('检查文件') }}
     </button>
 
@@ -205,7 +205,7 @@ watch(
       v-tip="t('清空本机 Steam 账号在这个 App 下的全部成就（Steam 控制台执行，不联网、不需要密钥）')"
       @click="openClearAchievements()"
     >
-      <Trophy :size="15" :stroke-width="1.9" />
+          <TrophyOff :size="15" :stroke-width="1.9" />
       {{ t('清空成就') }}
     </button>
 

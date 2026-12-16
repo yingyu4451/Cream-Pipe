@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { RefreshCw, LoaderCircle, X, Lock, Rocket, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, LoaderCircle, X, Lock, Rocket, TriangleAlert } from '../icons.js'
 import {
   state,
   selectedApp,

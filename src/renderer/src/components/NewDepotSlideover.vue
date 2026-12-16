@@ -10,7 +10,7 @@ import {
   slideDepotHint,
   archOptionsFor
 } from '../store.js'
-import { X, RefreshCw } from '@lucide/vue'
+import { X, RefreshCw } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'

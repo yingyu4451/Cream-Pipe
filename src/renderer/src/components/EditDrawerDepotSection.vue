@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { state, saveDepot, deleteDepot, openVdf, toast } from '../store.js'
-import { X } from '@lucide/vue'
+import { X } from '../icons.js'
 import { t } from '../i18n/index.js'
 
 /**

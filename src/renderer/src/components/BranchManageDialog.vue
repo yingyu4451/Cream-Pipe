@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { GitBranch } from '@lucide/vue'
+import { GitBranch } from '../icons.js'
 import { state, selectedApp, loadBuildPanel } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'

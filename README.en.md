@@ -66,12 +66,13 @@ That Depot's `contentroot` points outside the project folder. If that is intenti
 
 ## Development
 
-Vue 3 + Electron + Tailwind CSS v4 + GSAP, with [Lucide](https://lucide.dev) icons, electron-vite for building and electron-builder for packaging.
+Vue 3 + Electron + Tailwind CSS v4 + GSAP, with icons from Iconify (Tabler Icons and Material Design Icons), electron-vite for building and electron-builder for packaging.
 
 ```powershell
 pnpm install
 pnpm dev             # development
 pnpm test            # run unit tests
+pnpm icons           # regenerate the offline Iconify icon subset after editing icons.json
 pnpm web             # build, then start the plain Node web backend on 127.0.0.1:8787
 pnpm web:bundle      # build the deployable bundle release/Cream-Pipe-web-<version>.tar.gz
 pnpm build           # build to out/

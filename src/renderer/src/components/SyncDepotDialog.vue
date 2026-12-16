@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { X, LoaderCircle, PackageSearch, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { X, LoaderCircle, PackageSearch, RefreshCw, TriangleAlert } from '../icons.js'
 import {
   state,
   verifyAgainstSteam,

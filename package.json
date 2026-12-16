@@ -13,6 +13,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "test": "node --test test",
+    "icons": "node scripts/update-icons.mjs",
     "web": "electron-vite build && node scripts/web-node.cjs --port 8787",
     "web:bundle": "electron-vite build && node scripts/build-web-bundle.mjs",
     "preview": "electron-vite preview",
@@ -26,7 +27,9 @@
     "dist:portable": "electron-vite build && electron-builder --win portable --publish never"
   },
   "devDependencies": {
-    "@lucide/vue": "^1.92.0",
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/tabler": "^1.2.51",
+    "@iconify/vue": "^5.0.6",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.1.1",
     "electron": "^45.7.0",

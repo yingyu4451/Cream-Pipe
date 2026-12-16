@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { ExternalLink } from '@lucide/vue'
+import { ExternalLink } from '../icons.js'
 import { refreshApiKeyState } from '../store.js'
 import { t } from '../i18n/index.js'
 

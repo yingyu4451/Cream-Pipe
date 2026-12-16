@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import gsap from 'gsap'
 import { state, closeDrawer } from '../store.js'
-import { X } from '@lucide/vue'
+import { X } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'

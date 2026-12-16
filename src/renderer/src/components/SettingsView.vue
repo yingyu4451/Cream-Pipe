@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Download, Wrench, Minus, Plus, FolderOpen } from '@lucide/vue'
+import { Download, Wrench, Minus, Plus, FolderOpen } from '../icons.js'
 import {
   state,
   rescan,

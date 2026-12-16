@@ -18,7 +18,7 @@ import {
   selectedPicks,
   publicName
 } from '../store.js'
-import { ExternalLink, GripVertical, ListFilter, LoaderCircle, X, ChevronDown } from '@lucide/vue'
+import { ExternalLink, GripVertical, BackendDepot, LoaderCircle, X, ChevronDown } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, listSeparator } from '../i18n/index.js'
@@ -413,7 +413,7 @@ function goExisting() {
                 :stroke-width="1.9"
                 class="mr-1.5 animate-spin"
               />
-              <ListFilter v-else :size="14" :stroke-width="1.8" class="mr-1.5" />
+              <BackendDepot v-else :size="14" :stroke-width="1.8" class="mr-1.5" />
               {{ lk?.busy ? t('读取中…') : t('读后台 Depot') }}
             </button>
           </div>

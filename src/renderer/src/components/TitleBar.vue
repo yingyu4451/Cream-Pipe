@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { Minus, Square, Copy, X } from '@lucide/vue'
+import { WindowClose, WindowMaximize, WindowMinimize, WindowRestore } from '../icons.js'
 import { state, goSettings, updateBuildScripts } from '../store.js'
 import { t, listSeparator } from '../i18n/index.js'
 
@@ -119,7 +119,7 @@ const win = window.api.win
     <!-- 窗口按钮：和顶栏内容盒同高（44px），宽也 44px，hover 是正方形 -->
     <div v-if="!isWeb" class="self-stretch flex items-stretch no-drag">
       <button :class="WBTN" class="hover:bg-surface-3 hover:text-ink" v-tip="t('最小化')" @click="win.minimize()">
-        <Minus :size="15" />
+          <WindowMinimize :size="15" />
       </button>
       <button
         :class="WBTN"
@@ -127,8 +127,8 @@ const win = window.api.win
         v-tip="maximized ? t('向下还原') : t('最大化')"
         @click="win.maximize()"
       >
-        <Copy v-if="maximized" :size="13" />
-        <Square v-else :size="12" />
+          <WindowRestore v-if="maximized" :size="13" />
+          <WindowMaximize v-else :size="12" />
       </button>
       <button
         :class="WBTN"
@@ -136,7 +136,7 @@ const win = window.api.win
         v-tip="t('关闭')"
         @click="win.close()"
       >
-        <X :size="16" />
+          <WindowClose :size="16" />
       </button>
     </div>
   </header>

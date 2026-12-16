@@ -7,7 +7,7 @@ import {
   loadBuildPanel,
   toast
 } from '../store.js'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw } from '../icons.js'
 import { t } from '../i18n/index.js'
 import BranchManageDialog from './BranchManageDialog.vue'
 import { branchLabel, branchKey } from '../branches.js'

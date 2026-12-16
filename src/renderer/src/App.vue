@@ -30,7 +30,7 @@ import BuildsDialog from './components/BuildsDialog.vue'
 import SyncDepotDialog from './components/SyncDepotDialog.vue'
 import OnboardGuide from './components/OnboardGuide.vue'
 import TipLayer from './components/TipLayer.vue'
-import { Upload } from '@lucide/vue'
+import { Upload } from './icons.js'
 
 const views = {
   workbench: WorkbenchView,

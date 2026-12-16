@@ -1,5 +1,5 @@
 <script setup>
-import { GripVertical } from '@lucide/vue'
+import { GripVertical } from '../icons.js'
 import { t } from '../i18n/index.js'
 
 defineProps({

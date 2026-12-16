@@ -1,6 +1,6 @@
 <script setup>
 defineProps({
-  /** lucide 图标组件（如 Terminal），可空 */
+  /** 图标组件（如 Terminal），可空 */
   icon: { type: [Object, Function], default: null },
   title: { type: String, default: '' },
   hint: { type: String, default: '' },

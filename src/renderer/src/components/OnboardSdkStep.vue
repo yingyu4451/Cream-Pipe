@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Download, RefreshCw, Check } from '@lucide/vue'
+import { Download, RefreshCw, Check } from '../icons.js'
 import { state, onboardDetect, onboardPickFolder, onboardApplySdk, onboardMode } from '../store.js'
 import { t } from '../i18n/index.js'
 

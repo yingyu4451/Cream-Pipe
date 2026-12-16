@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { state, loadHistory } from '../store.js'
 import { fmtSize, fmtTime } from '../format.js'
-import { FolderOpen, FileClock, FileSearch } from '@lucide/vue'
+import { FolderOpen, FileClock, FileSearch } from '../icons.js'
 import EmptyState from './EmptyState.vue'
 import { t } from '../i18n/index.js'
 

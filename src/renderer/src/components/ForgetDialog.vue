@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import gsap from 'gsap'
-import { ShieldOff, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { ShieldOff, Check, LoaderCircle, TriangleAlert } from '../icons.js'
 import { state, closeForget, doForgetLogin } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'

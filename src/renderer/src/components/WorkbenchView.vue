@@ -8,7 +8,7 @@ import DepotMatrix from './DepotMatrix.vue'
 import BranchPanel from './BranchPanel.vue'
 import ConsoleLog from './ConsoleLog.vue'
 import EmptyState from './EmptyState.vue'
-import { MousePointerClick, TriangleAlert } from '@lucide/vue'
+import { MousePointerClick, TriangleAlert } from '../icons.js'
 
 const detail = computed(() => state.detail)
 

@@ -12,7 +12,7 @@ import {
   openBuildsDialog
 } from '../store.js'
 import { fmtClock } from '../format.js'
-import { Check, TriangleAlert, ShieldAlert, LoaderCircle, Terminal } from '@lucide/vue'
+import { Check, TriangleAlert, ShieldAlert, LoaderCircle, Terminal } from '../icons.js'
 import EmptyState from './EmptyState.vue'
 import { t, num } from '../i18n/index.js'
 

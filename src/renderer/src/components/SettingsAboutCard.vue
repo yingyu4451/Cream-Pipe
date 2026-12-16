@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { ExternalLink, BookOpen, SquareArrowOutUpRight } from '@lucide/vue'
+import { ExternalLink, BookOpen, SquareArrowOutUpRight } from '../icons.js'
 import {
   state,
   checkUpdateNow,

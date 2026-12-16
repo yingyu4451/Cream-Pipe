@@ -14,7 +14,7 @@ import {
   Palette,
   GripVertical,
   Check
-} from '@lucide/vue'
+} from '../icons.js'
 import {
   state,
   rescan,

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { state, openDrawer, ignoreProblem, ignoreProblemThisRun } from '../store.js'
 import { t, num, listSeparator, problemId, problemLabel, isEnglish } from '../i18n/index.js'
 import PathLink from './PathLink.vue'
-import { Pencil } from '@lucide/vue'
+import { Pencil } from '../icons.js'
 
 const app = computed(() => state.detail)
 

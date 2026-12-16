@@ -15,7 +15,7 @@ import {
   verifyAgainstSteam
 } from '../store.js'
 import PathLink from './PathLink.vue'
-import { ChevronRight, Package, CloudUpload, CloudOff, RefreshCw } from '@lucide/vue'
+import { ChevronRight, Package, CloudUpload, CloudOff, RefreshCw } from '../icons.js'
 
 const props = defineProps({ depots: { type: Array, default: () => [] } })
 

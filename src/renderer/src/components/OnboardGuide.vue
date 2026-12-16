@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import gsap from 'gsap'
-import { Check, LoaderCircle } from '@lucide/vue'
+import { Check, LoaderCircle } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { useOnboardFlow } from '../composables/useOnboardFlow.js'
