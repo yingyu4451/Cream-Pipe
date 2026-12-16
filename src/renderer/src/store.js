@@ -1086,7 +1086,7 @@ export function openWizard() {
   const picks = {}
   for (const p of WIZARD_PLATFORMS_FALLBACK) {
     picks[p.id] = {
-      on: p.id === 'win64',
+      on: false,
       depotId: '',
       contentRoot: '',
       autoDepot: true,
@@ -1193,11 +1193,6 @@ export function wizardTogglePlatform(platform) {
   const k = w.picks[platform]
   if (!k) return
   k.on = !k.on
-  // 全关掉就没意义了，至少留一个
-  if (!w.platforms.some((p) => w.picks[p.id].on)) {
-    k.on = true
-    return
-  }
   autoAssign(w)
 }
 

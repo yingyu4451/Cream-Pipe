@@ -117,13 +117,6 @@ const filteredKnownApps = computed(() => {
   )
 })
 
-const knownStatus = computed(() => {
-  if (state.knownAppsLoading) return t('正在从密钥拉取权限内的 App…')
-  if (state.hasApiKey && state.partnerAppCount) return t('已拉取 {n} 个 App（Web API 密钥）', { n: state.partnerAppCount })
-  if (knownApps.value.length) return t('用过的 App {n} 个', { n: knownApps.value.length })
-  return t('还没有记录')
-})
-
 function pickKnownApp(a) {
   if (!a || a.local) return
   wizardAppIdChanged(String(a.appId ?? ''))
@@ -357,7 +350,7 @@ function goExisting() {
                 <span v-if="a.local" class="ml-auto shrink-0 text-micro text-faint">{{ t('本地已有') }}</span>
               </button>
               <div class="px-3 py-1.5 mt-1 border-t border-line-soft text-micro text-faint">
-                {{ knownStatus }} · {{ t('↑↓ 选择，Enter 填入') }}
+                {{ t('↑↓ 选择，Enter 填入') }}
               </div>
               </div>
             </div>

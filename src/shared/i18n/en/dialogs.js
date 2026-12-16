@@ -132,10 +132,6 @@ export default {
   // —— NewAppWizard：顶部字段与已知 App ——
   '<App名>': '<App name>',
   '（未填）': '(not set)',
-  '正在从密钥拉取权限内的 App…': 'Fetching apps allowed by the API key...',
-  '已拉取 {n} 个 App（Web API 密钥）': '{n} app fetched (Web API key)|{n} apps fetched (Web API key)',
-  '用过的 App {n} 个': '{n} app used before|{n} apps used before',
-  '还没有记录': 'No records yet',
   '↑↓ 选择，Enter 填入': '↑↓ to choose, Enter to fill in',
   '（没有名字）': '(no name)',
   '本地已有': 'Local',

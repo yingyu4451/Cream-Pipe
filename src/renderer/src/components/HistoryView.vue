@@ -52,23 +52,61 @@ async function open(item) {
   selected.value = item
   loading.value = true
   const res = await window.api.sdk.log(item.file)
+  if (selected.value !== item) return
   content.value = res.ok ? res.text : t('读取失败：{error}', { error: res.error })
   loading.value = false
 }
 
 async function refresh() {
   await loadHistory()
-  if (selected.value) open(selected.value)
+  const current = selected.value && state.history.find((h) => h.file === selected.value.file)
+  if (current) {
+    open(current)
+  } else {
+    selected.value = null
+    content.value = ''
+    loading.value = false
+  }
 }
 
-/** 选中那条日志所在的文件夹；没选就用最新那条 */
-const logDir = computed(() => {
-  const f = selected.value?.file || state.history[0]?.file || ''
-  return f ? f.replace(/[\\/][^\\/]*$/, '') : ''
+/** 切换分组时清掉不属于当前分组的选中日志，右侧内容与文件夹按钮跟着分组走 */
+function setAppFilter(group) {
+  if (appFilter.value === group) return
+  appFilter.value = group
+  if (group !== '__all__' && selected.value && selected.value.group !== group) {
+    selected.value = null
+    content.value = ''
+    loading.value = false
+  }
+}
+
+function dirOf(file) {
+  return file ? String(file).replace(/[\\/][^\\/]*$/, '') : ''
+}
+
+/**
+ * 「构建文件夹」跟随当前选中日志；没选日志时跟随当前分组，
+ * 「全部」则打开 output 根目录 —— 不再固定落到最新一条日志所在的 App。
+ */
+const buildDir = computed(() => {
+  const activeSelected =
+    selected.value && (appFilter.value === '__all__' || selected.value.group === appFilter.value)
+      ? selected.value
+      : null
+  if (activeSelected) return dirOf(activeSelected.file)
+  if (appFilter.value !== '__all__') {
+    const hit = state.history.find((h) => h.group === appFilter.value)
+    return hit ? dirOf(hit.file) : ''
+  }
+  const any = state.history[0]
+  if (!any) return ''
+  const dir = dirOf(any.file)
+  // 「最近」的日志直接在 output 根目录；其余在 output\<分组> 下，再向上一级
+  return any.group === RECENT_GROUP ? dir : dirOf(dir)
 })
 
-function openLogDir() {
-  if (logDir.value) window.api.shell.openPath(logDir.value)
+function openBuildDir() {
+  if (buildDir.value) window.api.shell.openPath(buildDir.value)
 }
 
 </script>
@@ -86,9 +124,9 @@ function openLogDir() {
         :placeholder="t('筛选文件名')"
         class="h-9 w-50 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
       />
-      <button class="btn no-drag" :disabled="!logDir" :title="t('在资源管理器里打开日志所在文件夹')" @click="openLogDir">
+      <button class="btn no-drag" :disabled="!buildDir" :title="t('在资源管理器里打开构建文件夹')" @click="openBuildDir">
         <FolderOpen :size="14" :stroke-width="1.9" />
-        {{ t('打开文件夹') }}
+        {{ t('构建文件夹') }}
       </button>
       <button class="btn no-drag" @click="refresh">{{ t('刷新') }}</button>
     </div>
@@ -98,7 +136,7 @@ function openLogDir() {
       <button
         class="chip"
         :class="appFilter === '__all__' ? 'chip-on' : ''"
-        @click="appFilter = '__all__'"
+        @click="setAppFilter('__all__')"
       >
         {{ t('全部') }}
         <span class="num text-faint">{{ state.history.length }}</span>
@@ -108,7 +146,7 @@ function openLogDir() {
         :key="group"
         class="chip"
         :class="appFilter === group ? 'chip-on' : ''"
-        @click="appFilter = group"
+        @click="setAppFilter(group)"
       >
         {{ groupLabel(group) }}
         <span class="num text-faint">{{ items.length }}</span>
