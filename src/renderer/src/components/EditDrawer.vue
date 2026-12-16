@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import gsap from 'gsap'
 import {
   state,
@@ -10,16 +10,13 @@ import {
   openVdf,
   openDeleteDialog,
   renameApp,
-  rescan,
-  reloadDetail,
   toast,
   ignoreProblem,
   restoreProblemThisRun
 } from '../store.js'
-import PathLink from './PathLink.vue'
 import { X } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
-import { t, listSeparator, problemId, problemLabel } from '../i18n/index.js'
+import { t, problemId, problemLabel } from '../i18n/index.js'
 
 /**
  * 已忽略的待处理提示 —— 从 App 头上搬到这里。
@@ -38,10 +35,6 @@ const ignoredRows = computed(() => {
     })
     .filter((r) => r.perm || r.sess)
 })
-
-/** 「各 Depot 按项目文件夹重排」的状态 */
-const syncingRoots = ref(false)
-const syncMsg = ref(null)
 
 /** 删除整个 App 走单独的确认弹窗（二次点击确认） */
 function askDeleteApp() {
@@ -128,16 +121,7 @@ const appRows = computed(() => {
       mono: true,
       pick: true
     },
-    { key: 'buildOutput', label: 'BuildOutput', value: d.buildOutput || '', empty: t('默认'), btn: t('修改'), mono: true },
-    {
-      key: 'setLive',
-      label: t('分支'),
-      value: d.setLive || '',
-      empty: t('未设置'),
-      btn: t('修改'),
-      mono: true,
-      placeholder: t('qa / internal（留空 = 不设分支，构建只生成）')
-    }
+    { key: 'buildOutput', label: 'BuildOutput', value: d.buildOutput || '', empty: t('默认'), btn: t('修改'), mono: true }
   ]
 })
 
@@ -195,39 +179,6 @@ async function pickRoot() {
   if (!res.ok) return
   if (isDepot.value) depotForm.value.contentRoot = res.path
   else editValue.value = res.path
-}
-
-/**
- * 把每个 Depot 的内容目录重排成「项目文件夹\平台」。
- * 一个 App 一个项目文件夹、下面按平台分子目录，是 Steam 的原生玩法 ——
- * 换了项目文件夹之后，各 Depot 的路径要跟着走，否则会指到旧地方。
- */
-async function syncDepotRoots() {
-  const dir = detail.value?.dirName
-  if (!dir) return
-  const base = String(detail.value?.contentRoot || '').trim()
-  if (!base) return toast(t('先把项目文件夹填上'), 'bad')
-  syncingRoots.value = true
-  syncMsg.value = null
-  const res = await window.api.app.syncDepotRoots(dir, base)
-  syncingRoots.value = false
-  if (!res?.ok) {
-    syncMsg.value = { ok: false, text: res?.error || t('重排失败') }
-    return
-  }
-  syncMsg.value = {
-    ok: true,
-    text: res.changed.length
-      ? t('已重排 {n} 个 Depot：{ids}', {
-          n: res.changed.length,
-          ids: res.changed.map((c) => c.depotId).join(listSeparator())
-        })
-      : t('各 Depot 已经就是这个结构，没有改动')
-  }
-  // 主进程已经改了 vdf；不刷新 detail 的话抽屉/Depot 矩阵还显示旧路径
-  await reloadDetail()
-  sync()
-  await rescan()
 }
 
 async function submit() {
@@ -364,7 +315,7 @@ watch(
                 <template v-if="editing !== 'name'">
                   <span class="min-w-0 flex-1 text-body truncate">{{ detail?.dirName }}</span>
                   <button
-                    class="btn btn-sm px-2.5  no-drag shrink-0"
+                    class="link-btn no-drag shrink-0"
                     @click="startEdit('name', detail?.dirName)"
                   >
                     {{ t('改名') }}
@@ -428,29 +379,6 @@ watch(
                 </template>
               </div>
 
-              <template v-if="row.key === 'contentRoot' && editing !== 'contentRoot'">
-                <div v-if="detail?.depots?.length" class="mt-2 pl-24 flex flex-col gap-1">
-                  <div v-for="d in detail.depots" :key="'pd' + d.id" class="flex items-center gap-2 min-w-0">
-                    <span class="w-[74px] shrink-0 text-micro text-faint">{{ d.platform || d.id }}</span>
-                    <PathLink :path="d.contentRoot" kind="folder" class="min-w-0 flex-1" />
-                  </div>
-                </div>
-                <button
-                  v-if="detail?.depots?.length && detail.contentRoot"
-                  class="btn btn-sm px-2.5  no-drag mt-2 ml-[96px]"
-                  :disabled="syncingRoots"
-                  @click="syncDepotRoots"
-                >
-                  {{ syncingRoots ? t('重排中…') : t('各 Depot 按项目文件夹重排') }}
-                </button>
-                <div
-                  v-if="syncMsg"
-                  class="mt-1.5 pl-24 text-micro"
-                  :class="syncMsg.ok ? 'text-accent/90' : 'text-danger'"
-                >
-                  {{ syncMsg.text }}
-                </div>
-              </template>
             </div>
           </div>
 

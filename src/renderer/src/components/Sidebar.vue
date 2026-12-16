@@ -632,7 +632,7 @@ function onCardClick(app) {
 </script>
 
 <template>
-  <aside class="w-59 shrink-0 s-sidebar flex flex-col min-h-0">
+    <aside class="w-66 shrink-0 s-sidebar flex flex-col min-h-0">
     <!-- 视图切换 -->
     <nav class="p-3 flex flex-col gap-1" v-stagger="{ each: 0.04 }">
       <button

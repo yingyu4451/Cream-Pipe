@@ -17,7 +17,6 @@ export default {
   'AppID 不能空': 'AppID cannot be empty',
   'BuildOutput 不能空 —— 日志和构建缓存都放这儿':
     'BuildOutput cannot be empty — logs and the build cache live here',
-  'qa / internal（留空 = 不设分支，构建只生成）': 'qa / internal (leave empty = no branch, build only)',
 
   // 改名说明：路径外面套着 font-mono，只能拆成几段翻；拼起来是
   // 「This renames the whole scripts\X folder to scripts\Y, and the script files
@@ -27,14 +26,6 @@ export default {
   '，脚本文件跟着重命名。内容目录': ', and the script files are renamed with it. The content folder',
   '不动': ' stays the same',
   '。': '.',
-
-  // —— EditDrawer：各 Depot 按项目文件夹重排 ——
-  '先把项目文件夹填上': 'Set the project folder first',
-  '重排失败': 'Rearrange failed',
-  '已重排 {n} 个 Depot：{ids}': '{n} depot rearranged: {ids}|{n} depots rearranged: {ids}',
-  '各 Depot 已经就是这个结构，没有改动': 'Every depot already uses this structure — nothing changed',
-  '重排中…': 'Rearranging...',
-  '各 Depot 按项目文件夹重排': 'Rearrange depots by project folder',
 
   // —— EditDrawer：已忽略的提示 ——
   '已忽略的提示': 'Ignored notices',
