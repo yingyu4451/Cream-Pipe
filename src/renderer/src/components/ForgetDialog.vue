@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ShieldOff, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { state, closeForget, doForgetLogin } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const el = ref(null)
@@ -15,6 +16,7 @@ function closeF() {
 }
 
 useDialogA11y(el, closeF, { isOpen: () => !!f.value?.open })
+const { onBackdropClick } = useBackdropDismiss(closeF, { isOpen: () => !!f.value?.open })
 const items = computed(() => f.value?.data?.items || [])
 const result = computed(() => f.value?.result || null)
 
@@ -66,7 +68,7 @@ onUnmounted(disarm)
 <template>
   <Transition name="overlay">
   <div v-if="f.open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="forget-title" class="relative card s-modal w-full max-w-135 max-h-[86vh] overflow-y-auto scroll-thin">
       <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3">

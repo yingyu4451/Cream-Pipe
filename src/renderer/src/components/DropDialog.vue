@@ -6,6 +6,7 @@ import { PLATFORM_LABEL } from '../store.js'
 import { fmtSize } from '../format.js'
 import { X } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, num } from '../i18n/index.js'
 
 const el = ref(null)
@@ -13,6 +14,10 @@ const el = ref(null)
 const d = computed(() => state.drop.data)
 
 useDialogA11y(el, closeDrop, { isOpen: () => !!d.value })
+const { onBackdropClick } = useBackdropDismiss(closeDrop, {
+  isOpen: () => !!d.value,
+  canClose: () => !state.drop.busy
+})
 
 /** 已经等了多少秒 —— 秒数一直在跳，就是在告诉用户「没死，还在动」 */
 const elapsed = ref(0)
@@ -242,7 +247,7 @@ async function doApply() {
 <template>
   <Transition name="overlay">
   <div v-if="d" class="fixed inset-0 z-[55] grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="drop-dialog-title" class="relative card s-modal w-full max-w-170 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-5 pt-4 pb-3 border-b border-line flex items-start gap-3">

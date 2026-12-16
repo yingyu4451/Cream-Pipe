@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { state, closeOrphanDialog, submitOrphanDialog } from '../store.js'
 import { X } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const el = ref(null)
@@ -26,6 +27,10 @@ const apps = computed(() => orphans.value.filter((o) => o.kind === 'app'))
 const depots = computed(() => orphans.value.filter((o) => o.kind === 'depot'))
 
 useDialogA11y(el, closeOrphanDialog, { isOpen: () => !!d.value })
+const { onBackdropClick } = useBackdropDismiss(closeOrphanDialog, {
+  isOpen: () => !!d.value,
+  canClose: () => !d.value?.busy
+})
 
 const canSubmit = computed(() => !!d.value && !!d.value.name.trim() && !d.value.busy)
 </script>
@@ -33,7 +38,7 @@ const canSubmit = computed(() => !!d.value && !!d.value.name.trim() && !d.value.
 <template>
   <Transition name="overlay">
   <div v-if="d" class="fixed inset-0 z-50 grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="adopt-title" class="relative card s-modal w-full max-w-140 max-h-[86vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-6 pt-5 pb-4 border-b border-line flex items-start gap-3">

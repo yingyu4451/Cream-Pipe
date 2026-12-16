@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { GitBranch } from '@lucide/vue'
 import { state, selectedApp, loadBuildPanel } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 import { branchLabel, branchKey } from '../branches.js'
 
@@ -97,6 +98,7 @@ function close() {
 }
 
 useDialogA11y(el, close, { isOpen: () => props.open })
+const { onBackdropClick } = useBackdropDismiss(close, { isOpen: () => props.open })
 
 /** 打开时补拉一次后台分支；构建面板已经在读（或别的 App 在读）就不抢 */
 function ensureBackend() {
@@ -193,7 +195,7 @@ watch(appId, () => {
   <Teleport to="body">
     <Transition name="overlay">
       <div v-if="open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-        <div class="absolute inset-0 bg-black/25" />
+        <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
         <div
           ref="el"

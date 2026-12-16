@@ -12,6 +12,7 @@ import {
   openDepotSlide
 } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import EmptyState from './EmptyState.vue'
 import { t } from '../i18n/index.js'
 import { fmtSize } from '../format.js'
@@ -47,13 +48,14 @@ function addUnknownDepot() {
 }
 
 useDialogA11y(el, close, { isOpen: () => open.value })
+const { onBackdropClick } = useBackdropDismiss(close, { isOpen: () => open.value })
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="overlay">
       <div v-if="open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-        <div class="absolute inset-0 bg-black/25" />
+        <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
         <div
           ref="el"

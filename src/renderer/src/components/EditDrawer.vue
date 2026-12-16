@@ -16,6 +16,7 @@ import {
 } from '../store.js'
 import { X } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, problemId, problemLabel } from '../i18n/index.js'
 
 /**
@@ -71,6 +72,7 @@ const detail = computed(() => state.detail)
 const drawer = computed(() => state.drawer)
 
 useDialogA11y(el, closeDrawer, { isOpen: () => !!drawer.value })
+const { onBackdropClick } = useBackdropDismiss(closeDrawer, { isOpen: () => !!drawer.value })
 const isDepot = computed(() => drawer.value?.kind === 'depot')
 
 const depot = computed(() =>
@@ -303,7 +305,7 @@ watch(
 <template>
   <Transition name="overlay">
   <div v-if="drawer" class="fixed inset-0 z-40 flex justify-end">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <aside
       ref="el"

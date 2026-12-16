@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { Trophy, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { state, closeClearAchievements, clearAchievementsNow } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const el = ref(null)
@@ -15,6 +16,10 @@ function closeAch() {
 }
 
 useDialogA11y(el, closeAch, { isOpen: () => !!c.value?.open })
+const { onBackdropClick } = useBackdropDismiss(closeAch, {
+  isOpen: () => !!c.value?.open,
+  canClose: () => !c.value?.busy
+})
 
 /* 二次点击才真清 —— 跟删除 App / 忘记账号一个套路，避免手滑把成就清了 */
 const ARMED_MS = 5000
@@ -73,7 +78,7 @@ onUnmounted(disarm)
 <template>
   <Transition name="overlay">
     <div v-if="c?.open" class="fixed inset-0 z-[60] grid place-items-center p-6 no-drag">
-      <div class="absolute inset-0 bg-black/25" />
+      <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
       <div
         ref="el"

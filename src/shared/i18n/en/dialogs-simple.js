@@ -97,5 +97,8 @@ export default {
   '会被搬走的文件': 'Files that will be moved',
   '只搬文件，不动磁盘上的游戏内容': 'Moves files only — game content on disk is untouched',
   '搬运中…': 'Moving...',
-  '收拢': 'Adopt'
+  '收拢': 'Adopt',
+
+  // —— 通用：空白处双击关闭 ——
+  '再点一次空白处关闭窗口': 'Click the blank area again to close the window'
 }

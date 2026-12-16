@@ -12,6 +12,7 @@ import {
 } from '../store.js'
 import { X, RefreshCw } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const el = ref(null)
@@ -24,6 +25,10 @@ onMounted(() => nextTick(() => idInput.value?.focus()))
 const s = computed(() => state.depotSlide)
 
 useDialogA11y(el, closeDepotSlide, { isOpen: () => !!s.value })
+const { onBackdropClick } = useBackdropDismiss(closeDepotSlide, {
+  isOpen: () => !!s.value,
+  canClose: () => !s.value?.busy
+})
 
 /** 正在填的 DepotID 在本地 / 后台是什么情况 */
 const idHint = computed(() => slideDepotHint())
@@ -65,7 +70,7 @@ const willCreate = computed(() => {
 <template>
   <Transition name="slideover">
     <div v-if="s" class="fixed inset-0 z-50 flex justify-end">
-      <div class="absolute inset-0 bg-black/25" />
+      <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
       <aside
         ref="el"

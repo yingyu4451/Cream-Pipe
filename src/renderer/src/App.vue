@@ -216,7 +216,7 @@ function onLeave(el, done) {
     >
       <div
         v-if="state.toast"
-        class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-card border text-body shadow-2xl max-w-[80vw] truncate"
+        class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-card border text-body shadow-2xl max-w-[80vw] truncate"
         :class="
           state.toast.tone === 'bad'
             ? 'border-danger/30 bg-danger/12 text-danger'

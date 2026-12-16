@@ -3,6 +3,7 @@ import { computed, onMounted, ref, nextTick, watch } from 'vue'
 import gsap from 'gsap'
 import { Download, RefreshCw, Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import {
   state,
   onboardGo,
@@ -77,6 +78,12 @@ onMounted(async () => {
 
 /** 点「完成」之后的验证过程：idle → checking → ok / fail */
 const checkPhase = ref('idle')
+const { onBackdropClick } = useBackdropDismiss(
+  () => {
+    if (checkPhase.value !== 'checking') finishOnboard()
+  },
+  { isOpen: () => !!o.value?.open, canClose: () => checkPhase.value !== 'checking' }
+)
 
 /** 填了账号密码时那次真登录的结果（没填就是 null，只查机器状态） */
 const testResult = ref(null)
@@ -299,7 +306,7 @@ function skip() {
 <template>
   <Transition name="overlay">
   <div v-if="o.open" class="fixed inset-0 z-[70] grid place-items-center p-6 no-drag">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div ref="el" role="dialog" aria-modal="true" :aria-label="t('新手教程')" class="relative card s-modal w-full max-w-155 overflow-hidden">
       <!-- 步骤条 -->

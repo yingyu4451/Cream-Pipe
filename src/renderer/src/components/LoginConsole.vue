@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal, X } from '@lucide/vue'
 import { toast } from '../store.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const props = defineProps({
@@ -90,6 +91,7 @@ function close() {
 }
 
 useDialogA11y(el, close, { isOpen: () => props.open })
+const { onBackdropClick } = useBackdropDismiss(close, { isOpen: () => props.open })
 
 watch(
   () => props.open,
@@ -130,7 +132,7 @@ const STATUS_TEXT = {
 <template>
   <Transition name="overlay">
     <div v-if="open" class="fixed inset-0 z-[80] grid place-items-center p-6 no-drag">
-      <div class="absolute inset-0 bg-black/25" />
+      <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
       <div
         ref="el"

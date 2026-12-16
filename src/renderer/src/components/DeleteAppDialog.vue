@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { state, closeDeleteDialog, confirmDelete } from '../store.js'
 import { fmtSize, fmtInt } from '../format.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t } from '../i18n/index.js'
 
 const el = ref(null)
@@ -12,6 +13,10 @@ const btn = ref(null)
 const d = computed(() => state.deleteDialog)
 
 useDialogA11y(el, closeDeleteDialog, { isOpen: () => !!d.value })
+const { onBackdropClick } = useBackdropDismiss(closeDeleteDialog, {
+  isOpen: () => !!d.value,
+  canClose: () => !d.value?.busy
+})
 
 /* ── 二次点击确认 ───────────────────────────────────────────────
    第一次点只是「上膛」，5 秒内再点一次才真删。
@@ -88,7 +93,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
 <template>
   <Transition name="overlay">
   <div v-if="d" class="fixed inset-0 z-[55] grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div
       ref="el"

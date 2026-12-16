@@ -20,6 +20,7 @@ import {
 } from '../store.js'
 import { ExternalLink, GripVertical, ListFilter, LoaderCircle, X, ChevronDown } from '@lucide/vue'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
+import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, listSeparator } from '../i18n/index.js'
 
 const el = ref(null)
@@ -51,6 +52,10 @@ useDialogA11y(
   },
   { isOpen: () => !!w.value }
 )
+const { onBackdropClick } = useBackdropDismiss(requestClose, {
+  isOpen: () => !!w.value,
+  canClose: () => !w.value?.busy
+})
 const appIdOk = computed(() => /^\d+$/.test(String(w.value?.appId || '').trim()))
 const picked = computed(() => (w.value ? selectedPicks(w.value) : []))
 
@@ -264,7 +269,7 @@ function goExisting() {
 <template>
   <Transition name="overlay">
   <div v-if="w" class="fixed inset-0 z-50 grid place-items-center p-6">
-    <div class="absolute inset-0 bg-black/25" />
+    <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
     <div ref="el" role="dialog" aria-modal="true" aria-labelledby="new-app-title" class="relative card s-modal w-full max-w-165 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-6 h-14 border-b border-line flex items-center gap-3">
