@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { KeyRemove, LoaderCircle, Check, TriangleAlert } from '../icons.js'
+import { KeyOff, LoaderCircle, Check, TriangleAlert } from '../icons.js'
 import { state, openLogin, openForget, testTypedLogin, toast } from '../store.js'
 import { t } from '../i18n/index.js'
 
@@ -208,7 +208,7 @@ watch(
         {{ t('打开 steamcmd') }}
       </button>
       <button class="btn btn-danger no-drag shrink-0" @click="openForget">
-        <KeyRemove :size="14" />
+        <KeyOff :size="14" />
         {{ t('删除登录凭证') }}
       </button>
       <button

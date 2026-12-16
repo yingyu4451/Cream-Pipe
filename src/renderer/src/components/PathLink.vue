@@ -1,7 +1,7 @@
 <script setup>
 import { state } from '../store.js'
 import { t } from '../i18n/index.js'
-import { OpenInApp, File, Folder } from '../icons.js'
+import { ExternalLink, File, Folder } from '../icons.js'
 
 const props = defineProps({
   path: { type: String, default: '' },
@@ -40,7 +40,7 @@ async function open() {
       class="shrink-0"
     />
     <span class="path-text">{{ path }}</span>
-          <OpenInApp :size="12" :stroke-width="2" class="shrink-0 opacity-55" />
+          <ExternalLink :size="12" :stroke-width="2" class="shrink-0 opacity-55" />
   </button>
   <span v-else class="text-label text-faint">—</span>
 </template>

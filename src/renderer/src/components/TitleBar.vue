@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { WindowClose, WindowMaximize, WindowMinimize, WindowRestore } from '../icons.js'
 import { state, goSettings, updateBuildScripts } from '../store.js'
 import { t, listSeparator } from '../i18n/index.js'
 
@@ -119,7 +118,10 @@ const win = window.api.win
     <!-- 窗口按钮：和顶栏内容盒同高（44px），宽也 44px，hover 是正方形 -->
     <div v-if="!isWeb" class="self-stretch flex items-stretch no-drag">
       <button :class="WBTN" class="hover:bg-surface-3 hover:text-ink" v-tip="t('最小化')" @click="win.minimize()">
-          <WindowMinimize :size="15" />
+        <!-- 窗口控制保持 Windows 标准字形；Tabler 没有对应的窗口还原/关闭组合，这里内联最小 SVG。 -->
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M20 14H4v-4h16" />
+        </svg>
       </button>
       <button
         :class="WBTN"
@@ -127,8 +129,12 @@ const win = window.api.win
         v-tip="maximized ? t('向下还原') : t('最大化')"
         @click="win.maximize()"
       >
-          <WindowRestore v-if="maximized" :size="13" />
-          <WindowMaximize v-else :size="12" />
+          <svg v-if="maximized" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+            <path d="M4 8h4V4h12v12h-4v4H4zm12 0v6h2V6h-8v2zM6 12v6h8v-6z" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+            <path d="M4 4h16v16H4zm2 4v10h12V8z" />
+          </svg>
       </button>
       <button
         :class="WBTN"
@@ -136,7 +142,9 @@ const win = window.api.win
         v-tip="t('关闭')"
         @click="win.close()"
       >
-          <WindowClose :size="16" />
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M13.46 12L19 17.54V19h-1.46L12 13.46L6.46 19H5v-1.46L10.54 12L5 6.46V5h1.46L12 10.54L17.54 5H19v1.46z" />
+        </svg>
       </button>
     </div>
   </header>

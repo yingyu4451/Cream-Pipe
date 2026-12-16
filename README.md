@@ -66,13 +66,12 @@ Steam 的 `SetLive` 不接受 `default`；上线已发布 App 的默认分支请
 
 ## 开发
 
-Vue 3 + Electron + Tailwind CSS v4 + GSAP，图标使用 Iconify（Tabler Icons、Material Design Icons），构建用 electron-vite，打包用 electron-builder。
+Vue 3 + Electron + Tailwind CSS v4 + GSAP，图标使用 Tabler Icons，构建用 electron-vite，打包用 electron-builder。
 
 ```powershell
 pnpm install
 pnpm dev             # 开发
 pnpm test            # 运行单元测试
-pnpm icons           # 修改 icons.json 后重新生成 Iconify 离线图标子集
 pnpm web             # 构建后以纯 Node 网页后端启动（127.0.0.1:8787）
 pnpm web:bundle      # 构建可部署的网页版压缩包 release/Cream-Pipe-web-<版本>.tar.gz
 pnpm build           # 构建到 out/
