@@ -49,9 +49,13 @@ const dup = computed(() => {
         <div class="flex items-center gap-2.5 flex-wrap min-w-0">
           <h1 class="text-display font-semibold tracking-tight m-0 break-words min-w-0 text-ink">{{ app.dirName }}</h1>
           <span v-if="status" class="pill" :class="status.tone">{{ status.text }}</span>
-          <button class="btn btn-sm no-drag" :title="t('改 AppID / 描述 / 项目文件夹 / 构建缓存目录')" @click="openDrawer('app')">
+          <button
+            class="w-6 h-6 grid place-items-center rounded-btn text-faint hover:text-ink hover:bg-surface-3 border-0 bg-transparent cursor-pointer no-drag"
+            :title="t('改 AppID / 描述 / 项目文件夹 / 构建缓存目录')"
+            :aria-label="t('编辑')"
+            @click="openDrawer('app')"
+          >
             <Pencil :size="12" :stroke-width="2.2" />
-            {{ t('编辑') }}
           </button>
         </div>
 
