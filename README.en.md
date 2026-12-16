@@ -4,7 +4,7 @@ A build and publishing desktop tool for Steam developers: manage all your Apps a
 
 [中文](README.md)
 
-![Cream Pipe UI preview](docs/en/preview.png)
+![Cream Pipe UI preview](docs/preview.png)
 
 ## Features
 
@@ -106,17 +106,6 @@ Main-process code lives in `src/main/`:
 | `updater.js` | Update checks and incremental updates |
 
 Windows uses the bundled `build.ps1` / `check.ps1`; Linux and macOS use `resources/scripts/linux/build.mjs` and `check.mjs` (run by Electron's built-in Node). These scripts can also run standalone from the command line with Node.js 18+; see [resources/scripts/linux/README.md](resources/scripts/linux/README.md) for arguments and environment variables.
-
-### Publishing a release
-
-1. Update `version` in `package.json`;
-2. Write a complete `docs/release-notes/release-notes-<version>.md`;
-3. Commit and push `main`, then create and push the `vX.Y.Z` tag. GitHub Actions builds Windows, Linux and macOS packages and creates or updates the GitHub Release.
-
-## Links
-
-- Repository: [yingyu4451/Cream-Pipe](https://github.com/yingyu4451/Cream-Pipe)
-- Issues: [github.com/yingyu4451/Cream-Pipe/issues](https://github.com/yingyu4451/Cream-Pipe/issues)
 
 ## About
 

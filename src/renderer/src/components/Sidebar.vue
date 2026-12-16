@@ -684,6 +684,11 @@ function onCardClick(app) {
     </div>
 
     <div ref="listEl" class="relative flex-1 min-h-0 overflow-y-auto scroll-thin px-3 pb-3">
+      <!-- 没有 App 时直接把空状态放在列表最上面（不要被 flex-1 推到最底下） -->
+      <div v-if="!state.apps.length && !state.scanning" class="pt-1">
+        <EmptyState compact :icon="FolderPlus" :title="t('还没有 App')" :hint="t('点右上角 + 新建一个，或把游戏文件夹拖进窗口。')" />
+      </div>
+
       <!-- 新建文件夹：内联输入 -->
       <div
         v-if="creatingFolder"
@@ -968,10 +973,6 @@ function onCardClick(app) {
         <GripVertical class="ml-auto shrink-0 text-faint/70" :size="12" :stroke-width="2" />
       </div>
     </div>
-
-    <div v-if="!state.apps.length && !state.scanning" class="px-3 pb-3">
-        <EmptyState compact :icon="FolderPlus" :title="t('还没有 App')" :hint="t('点右上角 + 新建一个，或把游戏文件夹拖进窗口。')" />
-      </div>
 
     <div v-if="state.scanErrors?.length" class="px-3 pb-3 flex flex-col gap-1">
         <div

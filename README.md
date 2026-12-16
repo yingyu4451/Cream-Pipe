@@ -107,17 +107,6 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-bu
 
 Windows 版使用随包的 `build.ps1` / `check.ps1`；Linux / macOS 使用 `resources/scripts/linux/build.mjs` 与 `check.mjs`（由 Electron 内置 Node 运行）。这些脚本也可以脱离桌面程序，用 Node.js 18+ 独立从命令行运行，参数与环境变量见 [resources/scripts/linux/README.md](resources/scripts/linux/README.md)。
 
-### 发布版本
-
-1. 修改 `package.json` 的 `version`；
-2. 在 `docs/release-notes/release-notes-<version>.md` 写完整 Release Notes；
-3. 提交并推送 `main`，创建并推送 `vX.Y.Z` 标签；GitHub Actions 会在 Windows / Linux / macOS 构建全部产物并创建或更新 Release。
-
-## 链接
-
-- 仓库：[yingyu4451/Cream-Pipe](https://github.com/yingyu4451/Cream-Pipe)
-- 问题反馈：[Issues](https://github.com/yingyu4451/Cream-Pipe/issues)
-
 ## About
 
 Cream Pipe 是独立第三方工具，与 Valve 没有关联，也不是 Valve 或 Steam 官方产品。Steam、SteamPipe、Steamworks 等名称与标识归 Valve 所有。
