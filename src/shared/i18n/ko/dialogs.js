@@ -164,5 +164,6 @@ export default {
   // —— 공통 버튼 ——
   '取消': '취소',
   '保存': '저장',
-  '保存中…': '저장 중…'
+  '保存中…': '저장 중…',
+  '为新 Depot 添加 FileExclusion 阻挡示例': '새 Depot에 FileExclusion 차단 예시 추가'
 }

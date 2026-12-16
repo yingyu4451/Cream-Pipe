@@ -118,5 +118,6 @@ export default {
   '创建（{n} 个 Depot）': "Tạo ({n} depot)",
   '取消': "Hủy",
   '保存': "Lưu",
-  '保存中…': "Đang lưu..."
+  '保存中…': "Đang lưu...",
+  '为新 Depot 添加 FileExclusion 阻挡示例': 'Thêm quy tắc mẫu FileExclusion cho Depot mới'
 }

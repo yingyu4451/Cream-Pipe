@@ -23,6 +23,7 @@ export function openWizard() {
     name: '',
     appId: '',
     desc: '',
+    addExclusionSamples: false,
     busy: false,
     error: null
   }
@@ -67,6 +68,7 @@ export async function submitWizard() {
       name,
       appId: w.appId.trim(),
       desc: w.desc.trim(),
+      addExclusionSamples: !!w.addExclusionSamples,
       // 项目文件夹：以后在 App 详情里新建 Depot 时，内容目录默认放在它下面的平台子目录。
       projectDir: w.buildsRoot ? joinPath(w.buildsRoot, name) : '',
       depots: []

@@ -33,6 +33,7 @@ import {
 } from './sdk-paths.js'
 import { validateAppName } from './sdk-validate.js'
 import { readText, lit, depotMapLineRe } from './sdk-text.js'
+import { resolveExclusionExamples } from '../shared/exclusion-examples.js'
 
 /* ------------------------------------------------------------------ *
  *  修改 / 新建 vdf
@@ -199,6 +200,11 @@ export function addDepot(appDirName, spec, settings) {
 
   const contentRoot = String(spec.contentRoot || '').trim() || defaultContentRoot(appDirName, platform, settings)
   if (!contentRoot) return { ok: false, error: t('内容目录不能为空') }
+  const exclusions = resolveExclusionExamples({
+    explicit: spec.exclusions,
+    enabled: !!settings?.exclusionExamples?.[appDirName],
+    platform
+  })
   fs.writeFileSync(
     full,
     renderDepotVdf({
@@ -206,7 +212,7 @@ export function addDepot(appDirName, spec, settings) {
       platform,
       contentRoot,
       playerName: spec.playerName || '',
-      exclusions: Array.isArray(spec.exclusions) ? spec.exclusions : []
+      exclusions
     }),
     'utf8'
   )
@@ -350,7 +356,12 @@ export function createApp(spec, settings) {
       id: depotId,
       platform,
       file: `depot_${depotId}_${platformById(platform).suffix}.vdf`,
-      contentRoot
+      contentRoot,
+      exclusions: resolveExclusionExamples({
+        explicit: d.exclusions,
+        enabled: !!spec.addExclusionSamples,
+        platform
+      })
     })
   }
   if (!projectDir && depots.length) projectDir = path.dirname(depots[0].contentRoot)
@@ -365,6 +376,7 @@ export function createApp(spec, settings) {
           platform: d.platform,
           contentRoot: d.contentRoot,
           playerName: spec.playerName || '',
+          exclusions: d.exclusions,
           userConfig: Array.isArray(d.userConfig) ? d.userConfig : []
         }),
         'utf8'

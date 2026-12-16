@@ -140,5 +140,6 @@ export default {
   '创建（{n} 个 Depot）': '作成（デポ {n} 個）',
   '取消': 'キャンセル',
   '保存': '保存',
-  '保存中…': '保存中…'
+  '保存中…': '保存中…',
+  '为新 Depot 添加 FileExclusion 阻挡示例': '新しい Depot に FileExclusion の除外例を追加'
 }

@@ -166,5 +166,6 @@ export default {
   // —— 通用按钮 ——
   '取消': 'Annuler',
   '保存': 'Enregistrer',
-  '保存中…': 'Enregistrement…'
+  '保存中…': 'Enregistrement…',
+  '为新 Depot 添加 FileExclusion 阻挡示例': 'Ajouter des exemples de règles FileExclusion aux nouveaux dépôts'
 }

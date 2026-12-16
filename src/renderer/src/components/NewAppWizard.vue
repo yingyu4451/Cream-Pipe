@@ -14,6 +14,7 @@ import { ExternalLink, X, ChevronDown } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, listSeparator } from '../i18n/index.js'
+import { BASE_EXCLUSION_EXAMPLES } from '../../../shared/exclusion-examples.js'
 
 const el = ref(null)
 const resolvedName = ref('')
@@ -48,6 +49,7 @@ const { onBackdropClick } = useBackdropDismiss(requestClose, {
   canClose: () => !w.value?.busy
 })
 const appIdOk = computed(() => /^\d+$/.test(String(w.value?.appId || '').trim()))
+const exampleSummary = BASE_EXCLUSION_EXAMPLES.join(' · ')
 
 const knownApps = computed(() => {
   // 合并三处来源：密钥权限内的 App（英文名居多）、用过的 App（可能是中文名）、本地已有的 App 文件夹
@@ -335,6 +337,20 @@ function goExisting() {
             class="w-full h-9 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
             @input="w.desc = $event.target.value"
           />
+        </label>
+
+        <!-- 可选：为新 Depot 预填常用 FileExclusion 阻挡示例；App 创建时还不建 Depot，这里只记录选择 -->
+        <label class="flex items-start gap-2.5 rounded-card border border-line bg-surface-2/40 px-3 py-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            class="mt-0.5 accent-accent"
+            :checked="w.addExclusionSamples"
+            @change="w.addExclusionSamples = $event.target.checked"
+          />
+          <span class="min-w-0">
+            <span class="block text-label text-muted">{{ t('为新 Depot 添加 FileExclusion 阻挡示例') }}</span>
+            <span class="block mt-1 text-micro text-faint font-mono break-all">{{ exampleSummary }}</span>
+          </span>
         </label>
 
 

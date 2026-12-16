@@ -198,5 +198,6 @@ export default {
   // —— przyciski wspólne ——
   '取消': 'Anuluj',
   '保存': 'Zapisz',
-  '保存中…': 'Zapisywanie…'
+  '保存中…': 'Zapisywanie…',
+  '为新 Depot 添加 FileExclusion 阻挡示例': 'Dodawaj przykładowe reguły FileExclusion do nowych depotów'
 }

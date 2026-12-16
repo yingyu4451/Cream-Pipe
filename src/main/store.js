@@ -33,6 +33,9 @@ const DEFAULTS = {
   // appDirName -> [被忽略的问题原文]。有些「待处理」是故意的（比如 depot
   // 就是要点到 Downloads 里的构建产物），不该每次开界面都报一遍。
   ignoredProblems: {},
+  // appDirName -> true：新建该 App 时勾选了「为新 Depot 添加 FileExclusion 阻挡示例」
+  // 之后这个 App 的每个新 Depot 会按平台预填示例规则；只是工具侧偏好，不写进 app vdf。
+  exclusionExamples: {},
   // 首次运行引导走完（或点了「跳过教程」）就置 true，之后不再弹
   onboarded: false,
   // 界面语言：auto = 跟随系统（按系统语言匹配，支持的语言见 shared/i18n/locales.js），

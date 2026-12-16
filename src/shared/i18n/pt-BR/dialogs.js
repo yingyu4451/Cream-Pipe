@@ -161,5 +161,6 @@ export default {
   // Common buttons
   '取消': 'Cancelar',
   '保存': 'Salvar',
-  '保存中…': 'Salvando...'
+  '保存中…': 'Salvando...',
+  '为新 Depot 添加 FileExclusion 阻挡示例': 'Adicionar regras de exemplo do FileExclusion aos novos depots'
 }

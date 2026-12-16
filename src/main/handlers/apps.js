@@ -149,7 +149,18 @@ export function register(ctx) {
     }
   })
 
-  handleIpc('app:create', (_e, spec) => createApp(spec || {}, loadSettings()))
+  handleIpc('app:create', (_e, spec) => {
+    const s = loadSettings()
+    const input = spec || {}
+    const res = createApp(input, s)
+    if (res.ok) {
+      const map = { ...(s.exclusionExamples || {}) }
+      if (input.addExclusionSamples) map[res.dirName] = true
+      else delete map[res.dirName]
+      saveSettings({ exclusionExamples: map })
+    }
+    return res
+  })
   handleIpc('app:update', (_e, { dirName, patch } = {}) => {
     const p = { ...(patch || {}) }
     // local: true = 用 SDK 自带的本地内容服务器；渲染层不该知道它在哪
@@ -207,6 +218,12 @@ export function register(ctx) {
         next[newDir] = next[oldName]
         delete next[oldName]
         patch.folderMap = next
+      }
+      if (s.exclusionExamples && Object.prototype.hasOwnProperty.call(s.exclusionExamples, oldName)) {
+        const next = { ...s.exclusionExamples }
+        next[newDir] = next[oldName]
+        delete next[oldName]
+        patch.exclusionExamples = next
       }
       if (Array.isArray(s.appOrder) && s.appOrder.includes(oldName)) {
         patch.appOrder = s.appOrder.map((x) => (x === oldName ? newDir : x))
@@ -282,6 +299,8 @@ export function register(ctx) {
       delete ignoredProblems[dirName]
       const folderMap = { ...(s.folderMap || {}) }
       delete folderMap[dirName]
+      const exclusionExamples = { ...(s.exclusionExamples || {}) }
+      delete exclusionExamples[dirName]
       saveSettings({
         branches,
         depotMeta,
@@ -289,6 +308,7 @@ export function register(ctx) {
         uploadOff,
         ignoredProblems,
         folderMap,
+        exclusionExamples,
         ...(Array.isArray(s.appOrder)
           ? { appOrder: s.appOrder.filter((x) => x !== dirName) }
           : {})
