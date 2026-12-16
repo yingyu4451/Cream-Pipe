@@ -157,7 +157,7 @@ async function openPath(p) {
   <section class="card overflow-hidden min-w-0 flex flex-col grow" v-reveal="{ delay: 0.04 }">
     <header class="px-5 pt-4 pb-3 flex items-center gap-3 flex-wrap">
       <h2 class="font-semibold tracking-tight m-0">Depot</h2>
-      <span class="ml-auto flex items-center gap-1.5">
+      <span class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
         <button
           class="btn btn-sm"
           :disabled="!state.detail?.appId || state.verify.busy"

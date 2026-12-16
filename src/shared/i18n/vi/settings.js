@@ -52,7 +52,7 @@ export default {
   '打开 steamcmd': "Mở steamcmd",
   '删除登录凭证': "Xóa thông tin đăng nhập",
   '正在登录…': "Đang đăng nhập...",
-  '登录 Steam': "Đăng nhập Steam",
+  '登录 Steam': "Đăng nhập",
   'Steamworks Web API 密钥': "Khóa Steamworks Web API",
   '已保存 ····{tail}': "Đã lưu ····{tail}",
   '32 位十六进制 Publisher 密钥': "Khóa Publisher dạng hex 32 ký tự",

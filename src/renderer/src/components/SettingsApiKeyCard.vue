@@ -78,18 +78,18 @@ function openExternal(url) {
         v-model="apiKeyDraft"
         type="password"
         :placeholder="t('32 位十六进制 Publisher 密钥')"
-        class="flex-1 min-w-[180px] h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
+        class="flex-1 min-w-[140px] h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
       />
-      <button class="btn no-drag" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
-      <button class="btn no-drag" :disabled="!keyState.has" @click="clearKey">{{ t('清除') }}</button>
+      <button class="btn btn-sm no-drag shrink-0" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
+      <button class="btn btn-sm no-drag shrink-0" :disabled="!keyState.has" @click="clearKey">{{ t('清除') }}</button>
     </div>
 
     <div class="mt-2.5 flex items-center gap-2 flex-wrap">
-      <button class="btn no-drag" :disabled="!keyState.has || testingKey" @click="testKey">
+      <button class="btn btn-sm no-drag" :disabled="!keyState.has || testingKey" @click="testKey">
         {{ testingKey ? t('测试中…') : t('测试密钥') }}
       </button>
       <button
-        class="btn no-drag"
+        class="btn btn-sm no-drag"
         @click="openExternal('https://partner.steamgames.com/apps/webapikeys')"
       >
         <ExternalLink :size="13" :stroke-width="1.9" />

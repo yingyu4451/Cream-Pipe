@@ -70,9 +70,9 @@ export default {
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Abrir uma janela de linha de comando do sistema e fazer login com o steamcmd manualmente (use se a janela integrada não abrir)',
   '打开 steamcmd': 'Abrir o steamcmd',
-  '删除登录凭证': 'Excluir credenciais de login',
+  '删除登录凭证': "Excluir credenciais",
   '正在登录…': 'Fazendo login...',
-  '登录 Steam': 'Fazer login na Steam',
+  '登录 Steam': "Fazer login",
 
   // Settings page: Web API key
   'Steamworks Web API 密钥': 'Chave da Web API do Steamworks',

@@ -74,9 +74,9 @@ export default {
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Buka jendela command prompt sistem dan masuk dengan steamcmd sendiri (gunakan ini jika jendela bawaan tidak bisa dibuka)',
   '打开 steamcmd': 'Buka steamcmd',
-  '删除登录凭证': 'Hapus kredensial masuk',
+  '删除登录凭证': "Hapus kredensial",
   '正在登录…': 'Sedang masuk...',
-  '登录 Steam': 'Masuk ke Steam',
+  '登录 Steam': "Masuk",
 
   // —— Settings: Web API key ——
   'Steamworks Web API 密钥': 'Kunci Web API Steamworks',

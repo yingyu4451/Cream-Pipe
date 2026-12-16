@@ -48,7 +48,7 @@ export default {
   '恢复提示': 'Restaurer',
 
   // —— EditDrawer：脚本 / 删除 ——
-  '用系统编辑器打开': 'Ouvrir dans l’éditeur système',
+  '用系统编辑器打开': "Ouvrir dans l’éditeur",
   '删除APP': 'Supprimer l’app',
   '编辑 App': 'Modifier l’app',
   '编辑 Depot {id}': 'Modifier le dépôt {id}',

@@ -68,7 +68,7 @@ export default {
   '打开 steamcmd': 'steamcmd öffnen',
   '删除登录凭证': 'Anmeldedaten löschen',
   '正在登录…': 'Anmeldung läuft…',
-  '登录 Steam': 'Bei Steam anmelden',
+  '登录 Steam': "Anmelden",
 
   'Steamworks Web API 密钥': 'Steamworks-Web-API-Schlüssel',
   '已保存 ····{tail}': 'Gespeichert ····{tail}',

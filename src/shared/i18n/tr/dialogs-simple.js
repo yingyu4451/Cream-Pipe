@@ -53,7 +53,7 @@ export default {
   '重试': "Yeniden dene",
   '确认清空（{n}）': "Sıfırlamayı onayla ({n})",
   '清空全部成就': "Tüm başarımları sıfırla",
-  '删除登录凭证': "Oturum açma bilgilerini sil",
+  '删除登录凭证': "Giriş bilgilerini sil",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。': "Bu makinede kayıtlı Steam oturum açma bilgilerini siler; sonraki derlemede yeniden oturum açmanız gerekir.",
   '会处理这些：': "Şunlar silinecek:",
   '正在检查…': "Denetleniyor…",

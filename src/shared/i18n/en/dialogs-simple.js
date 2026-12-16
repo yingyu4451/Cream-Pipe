@@ -80,7 +80,7 @@ export default {
   '清空全部成就': 'Clear all achievements',
 
   // —— ForgetDialog ——
-  '删除登录凭证': 'Delete sign-in credentials',
+  '删除登录凭证': "Delete credentials",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Deletes the Steam sign-in credentials saved on this machine; the next build will need to sign in again.',
   '会处理这些：': 'The following will be removed:',

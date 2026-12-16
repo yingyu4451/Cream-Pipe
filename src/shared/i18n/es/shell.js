@@ -23,7 +23,7 @@ export default {
 
   // —— Sidebar：左侧导航 ——
   '工作台': 'Espacio de trabajo',
-  '构建历史': 'Historial de compilaciones',
+  '构建历史': "Historial",
   '设置': 'Configuración',
 
   // —— Sidebar：App 列表头 / 空状态 ——

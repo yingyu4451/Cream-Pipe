@@ -170,84 +170,93 @@ async function pickRoot() {
 
 <template>
   <!-- ============ App ============ -->
-  <!-- 一行一条：平时只读，点右边的按钮才进编辑态 -->
-  <div class="card-flat divide-y divide-line">
-    <div class="px-3 py-2.5">
-      <div class="flex items-center gap-2 min-w-0">
+  <!-- 一行一条：平时只读，点右边的按钮才进编辑态。
+       标签列用 subgrid 由最长的译文决定宽度，长语言不会把标签挤成两三行。 -->
+  <div
+    class="card-flat grid grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-2"
+  >
+    <div class="col-span-3 grid grid-cols-subgrid items-center gap-x-2 min-w-0 px-3 py-2.5">
+      <span
+        class="whitespace-nowrap text-label text-faint"
+        v-tip="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
+      >{{ t('App 名字') }}</span>
+      <template v-if="editing !== 'name'">
         <span
-          class="w-22 shrink-0 text-label text-faint"
+          class="min-w-0 truncate text-body"
           v-tip="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
-        >{{ t('App 名字') }}</span>
-        <template v-if="editing !== 'name'">
-          <span
-            class="min-w-0 flex-1 text-body truncate"
-            v-tip="t('App 名字：scripts 下的文件夹名，改名会连同文件夹一起重命名')"
-          >{{ detail?.dirName }}</span>
-          <button
-            class="link-btn no-drag shrink-0"
-            @click="startEdit('name', detail?.dirName)"
-          >
-            {{ t('改名') }}
-          </button>
-        </template>
-        <template v-else>
+        >{{ detail?.dirName }}</span>
+        <button
+          class="link-btn no-drag shrink-0"
+          @click="startEdit('name', detail?.dirName)"
+        >
+          {{ t('改名') }}
+        </button>
+      </template>
+      <template v-else>
+        <div class="col-span-2 flex flex-wrap items-center gap-2 min-w-0">
           <input
             v-model="nameForm"
-            class="flex-1 min-w-0 h-9 px-2.5 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45"
+            class="flex-1 min-w-[120px] h-9 px-2.5 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45"
             @keyup.enter="doRename"
           />
           <button
-            class="btn btn-sm px-2.5  no-drag shrink-0"
+            class="btn btn-sm px-2.5 no-drag shrink-0"
             :disabled="!nameDirty || renaming"
             @click="doRename"
           >
             {{ renaming ? t('改名中…') : t('确定') }}
           </button>
-          <button class="btn btn-sm px-2.5  no-drag shrink-0" @click="cancelEdit">{{ t('取消') }}</button>
-        </template>
-      </div>
-      <div v-if="editing === 'name' && nameDirty" class="mt-1.5 pl-24 text-micro text-faint leading-relaxed">
-        {{ t('会把') }} <span class="font-mono">scripts\{{ detail?.dirName }}</span> {{ t('整个文件夹改成') }}
-        <span class="font-mono">scripts\{{ nameForm.trim() }}</span>{{ t('，脚本文件跟着重命名。内容目录') }}<strong class="text-muted">{{ t('不动') }}</strong>{{ t('。') }}
-      </div>
+          <button class="btn btn-sm px-2.5 no-drag shrink-0" @click="cancelEdit">{{ t('取消') }}</button>
+        </div>
+      </template>
+    </div>
+    <div
+      v-if="editing === 'name' && nameDirty"
+      class="col-span-3 px-3 pb-2.5 text-micro text-faint leading-relaxed"
+    >
+      {{ t('会把') }} <span class="font-mono">scripts\{{ detail?.dirName }}</span> {{ t('整个文件夹改成') }}
+      <span class="font-mono">scripts\{{ nameForm.trim() }}</span>{{ t('，脚本文件跟着重命名。内容目录') }}<strong class="text-muted">{{ t('不动') }}</strong>{{ t('。') }}
     </div>
 
-    <div v-for="row in appRows" :key="row.key" class="px-3 py-2.5">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-22 shrink-0 text-label text-faint" v-tip="row.tip">{{ row.label }}</span>
-        <template v-if="editing !== row.key">
-          <span
-            class="min-w-0 flex-1 text-body"
-            :class="[row.mono ? 'font-mono break-all' : '', row.value ? 'text-ink' : 'text-faint']"
-            v-tip="row.tip"
-            >{{ row.value || row.empty }}</span
-          >
-          <button class="link-btn no-drag shrink-0" @click="startEdit(row.key, row.value)">
-            {{ row.btn }}
-          </button>
-        </template>
-        <template v-else>
+    <div
+      v-for="row in appRows"
+      :key="row.key"
+      class="col-span-3 grid grid-cols-subgrid items-center gap-x-2 min-w-0 border-t border-line px-3 py-2.5"
+    >
+      <span class="whitespace-nowrap text-label text-faint" v-tip="row.tip">{{ row.label }}</span>
+      <template v-if="editing !== row.key">
+        <span
+          class="min-w-0 text-body"
+          :class="[row.mono ? 'font-mono break-all' : '', row.value ? 'text-ink' : 'text-faint']"
+          v-tip="row.tip"
+          >{{ row.value || row.empty }}</span
+        >
+        <button class="link-btn no-drag shrink-0" @click="startEdit(row.key, row.value)">
+          {{ row.btn }}
+        </button>
+      </template>
+      <template v-else>
+        <div class="col-span-2 flex flex-wrap items-center gap-2 min-w-0">
           <input
             v-model="editValue"
             :placeholder="row.placeholder || ''"
-            class="flex-1 min-w-0 h-9 px-2.5 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
+            class="flex-1 min-w-[120px] h-9 px-2.5 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
             :class="[row.mono ? 'font-mono' : '', row.num ? 'num' : '']"
             @keyup.enter="commitEdit(row.key)"
           />
-          <button v-if="row.pick" class="btn btn-sm px-2.5  no-drag shrink-0" @click="pickRoot">
+          <button v-if="row.pick" class="btn btn-sm px-2.5 no-drag shrink-0" @click="pickRoot">
             {{ t('选择…') }}
           </button>
           <button
-            class="btn btn-sm px-2.5  no-drag shrink-0"
+            class="btn btn-sm px-2.5 no-drag shrink-0"
             :disabled="busy"
             @click="commitEdit(row.key)"
           >
             {{ t('保存') }}
           </button>
-          <button class="btn btn-sm px-2.5  no-drag shrink-0" @click="cancelEdit">{{ t('取消') }}</button>
-        </template>
-      </div>
-
+          <button class="btn btn-sm px-2.5 no-drag shrink-0" @click="cancelEdit">{{ t('取消') }}</button>
+        </div>
+      </template>
     </div>
   </div>
 

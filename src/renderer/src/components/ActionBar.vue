@@ -197,10 +197,8 @@ watch(
       {{ t('查看生成版本') }}
     </button>
 
-    <div class="flex-1" />
-
     <button
-      class="btn no-drag"
+      class="btn no-drag ml-auto"
       :disabled="!appId || state.running || !state.detail || !!state.detail.error || state.clearAchievements?.busy"
       v-tip="t('清空本机 Steam 账号在这个 App 下的全部成就（Steam 控制台执行，不联网、不需要密钥）')"
       @click="openClearAchievements()"

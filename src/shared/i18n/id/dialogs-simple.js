@@ -78,7 +78,7 @@ export default {
   '清空全部成就': 'Hapus semua pencapaian',
 
   // —— ForgetDialog ——
-  '删除登录凭证': 'Hapus kredensial masuk',
+  '删除登录凭证': "Hapus kredensial",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Menghapus kredensial masuk Steam yang tersimpan di mesin ini; build berikutnya perlu masuk lagi.',
   '会处理这些：': 'Yang akan ditangani:',

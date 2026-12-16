@@ -179,10 +179,11 @@ function doDeleteFolder(id) {
         :key="n.id"
         class="s-nav-item group"
         :class="state.view === n.id ? 'is-active' : ''"
+        :title="t(n.label)"
         @click="state.view = n.id"
       >
         <component :is="n.icon" :size="16" :stroke-width="1.8" class="shrink-0" />
-        {{ t(n.label) }}
+        <span class="min-w-0 flex-1 truncate">{{ t(n.label) }}</span>
       </button>
     </nav>
 

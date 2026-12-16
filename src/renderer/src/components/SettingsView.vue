@@ -201,7 +201,8 @@ async function openContentBuilder() {
 
 <template>
   <div class="p-5 max-w-300">
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+    <!-- 双栏至少要 1400px：再窄时每栏装不下长语言的一行按钮（登录/密钥），改单栏更稳 -->
+    <div class="grid grid-cols-1 min-[1400px]:grid-cols-2 gap-4 items-start">
 
       <!-- 左栏：路径 + 凭据 -->
       <div class="flex flex-col gap-4 min-w-0">
@@ -244,12 +245,12 @@ async function openContentBuilder() {
             </span>
           </div>
 
-          <div class="mt-4 grid grid-cols-1 gap-1.5">
-            <div v-for="c in checks" :key="c.label" class="flex items-start gap-2.5 text-label">
+          <div class="mt-4 grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1.5 text-label">
+            <template v-for="c in checks" :key="c.label">
               <span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" :class="c.ok ? 'bg-success' : 'bg-danger'" />
-              <span class="w-28 shrink-0 pt-0.5" :class="c.ok ? 'text-muted' : 'text-danger'">{{ t(c.label) }}</span>
-              <span class="font-mono text-faint break-all min-w-0 flex-1">{{ c.path }}</span>
-            </div>
+              <span class="whitespace-nowrap pt-0.5" :class="c.ok ? 'text-muted' : 'text-danger'">{{ t(c.label) }}</span>
+              <span class="font-mono text-faint break-all min-w-0">{{ c.path }}</span>
+            </template>
           </div>
 
           <!-- build.ps1 / check.ps1 是工具自带的（官方 SDK 里没有这两个文件）：缺了会自动补，

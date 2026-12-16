@@ -175,36 +175,41 @@ const exitTone = computed(() => {
         {{ t('退出码 {code}', { code: state.lastExit.code }) }}
       </span>
 
-      <span class="ml-auto num text-micro text-faint shrink-0 whitespace-nowrap">{{ t('{n} 行', { n: num(state.logs.length) }) }}</span>
+      <!-- 右侧控件整体靠右；放不下时整组折到下一行并在组内继续折行，不会只剩一个按钮掉到下一行左边 -->
+      <div class="ml-auto min-w-0 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1.5">
+        <span class="num text-micro text-faint shrink-0 whitespace-nowrap">{{ t('{n} 行', { n: num(state.logs.length) }) }}</span>
 
-      <label
-        class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap"
-        v-tip="t('打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要')"
-      >
-        <input
-          type="checkbox"
-          :checked="verbose"
-          :disabled="verboseBusy || !state.detail"
-          class="accent-accent"
-          @change="toggleVerbose"
-        />
-        {{ t('详细日志') }}
-      </label>
+        <label
+          class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap"
+          v-tip="t('打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要')"
+        >
+          <input
+            type="checkbox"
+            :checked="verbose"
+            :disabled="verboseBusy || !state.detail"
+            class="accent-accent"
+            @change="toggleVerbose"
+          />
+          {{ t('详细日志') }}
+        </label>
 
-      <label class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap">
-        <input type="checkbox" v-model="autoScroll" class="accent-accent" />
-        {{ t('自动滚动') }}
-      </label>
+        <label class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap">
+          <input type="checkbox" v-model="autoScroll" class="accent-accent" />
+          {{ t('自动滚动') }}
+        </label>
 
-      <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="copyAll">
-        {{ t('复制') }}
-      </button>
-      <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="clear">
-        {{ t('清空') }}
-      </button>
-      <button v-if="state.running" class="btn btn-danger btn-sm px-2.5  no-drag" @click="cancelRun">
-        {{ t('中止') }}
-      </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="copyAll">
+            {{ t('复制') }}
+          </button>
+          <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="clear">
+            {{ t('清空') }}
+          </button>
+          <button v-if="state.running" class="btn btn-danger btn-sm px-2.5  no-drag" @click="cancelRun">
+            {{ t('中止') }}
+          </button>
+        </div>
+      </div>
     </header>
 
     <!-- 需要用户输入（密码 / Steam Guard） -->

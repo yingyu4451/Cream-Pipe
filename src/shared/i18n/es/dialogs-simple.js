@@ -80,7 +80,7 @@ export default {
   '清空全部成就': 'Restablecer todos los logros',
 
   // —— ForgetDialog ——
-  '删除登录凭证': 'Eliminar credenciales de inicio de sesión',
+  '删除登录凭证': "Eliminar credenciales",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Elimina las credenciales de inicio de sesión de Steam guardadas en esta máquina; la próxima compilación tendrá que iniciar sesión de nuevo.',
   '会处理这些：': 'Se gestionarán estos elementos:',

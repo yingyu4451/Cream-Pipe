@@ -62,11 +62,11 @@ const { onBackdropClick } = useBackdropDismiss(
 
     <div ref="el" role="dialog" aria-modal="true" :aria-label="t('新手教程')" class="relative card s-modal w-full max-w-155 overflow-hidden">
       <!-- 步骤条 -->
-      <div class="flex items-center gap-2 px-6 pt-5">
+      <div class="flex items-center gap-x-2 gap-y-1.5 flex-wrap px-6 pt-5">
         <button
           v-for="(name, i) in STEPS"
           :key="name"
-          class="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer"
+          class="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer whitespace-nowrap"
           :disabled="checkPhase === 'checking'"
           @click="onboardGo(i)"
         >

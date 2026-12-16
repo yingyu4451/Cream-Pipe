@@ -113,22 +113,24 @@ function openBuildDir() {
 
 <template>
   <div class="p-5 flex flex-col gap-6 h-full min-h-0">
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-x-3 gap-y-2 flex-wrap">
       <h1 class="text-display font-semibold tracking-tight m-0 text-ink">{{ t('构建历史') }}</h1>
       <span class="text-label text-faint">
         <span class="font-mono">ContentBuilder\output\</span> {{ t('下的所有构建日志') }}
       </span>
-      <div class="flex-1" />
-      <input
-        v-model="filter"
-        :placeholder="t('筛选文件名')"
-        class="h-9 w-50 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
-      />
-      <button class="btn no-drag" :disabled="!buildDir" v-tip="t('在资源管理器里打开构建文件夹')" @click="openBuildDir">
-        <FolderOpen :size="14" :stroke-width="1.9" />
-        {{ t('构建文件夹') }}
-      </button>
-      <button class="btn no-drag" @click="refresh">{{ t('刷新') }}</button>
+      <!-- 筛选和两个按钮成组：放不下时整组换到下一行并靠右，不会只剩「刷新」掉在下一行左边 -->
+      <div class="ml-auto flex items-center justify-end gap-2 flex-wrap min-w-0">
+        <input
+          v-model="filter"
+          :placeholder="t('筛选文件名')"
+          class="h-9 w-50 shrink-0 px-3 rounded-input bg-surface border border-line text-body outline-none focus:border-accent/45 placeholder:text-faint"
+        />
+        <button class="btn no-drag shrink-0" :disabled="!buildDir" v-tip="t('在资源管理器里打开构建文件夹')" @click="openBuildDir">
+          <FolderOpen :size="14" :stroke-width="1.9" />
+          {{ t('构建文件夹') }}
+        </button>
+        <button class="btn no-drag shrink-0" @click="refresh">{{ t('刷新') }}</button>
+      </div>
     </div>
 
     <!-- 全部 / 每个 App 一份 -->

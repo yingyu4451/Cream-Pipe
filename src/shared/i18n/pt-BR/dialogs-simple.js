@@ -73,7 +73,7 @@ export default {
   '清空全部成就': 'Limpar todas as conquistas',
 
   // ForgetDialog
-  '删除登录凭证': 'Excluir credenciais de login',
+  '删除登录凭证': "Excluir credenciais",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Exclui as credenciais de login da Steam salvas nesta máquina; os próximos builds precisarão de login novamente.',
   '会处理这些：': 'Serão tratados:',

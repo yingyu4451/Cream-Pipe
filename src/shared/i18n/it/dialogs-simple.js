@@ -78,7 +78,7 @@ export default {
   '清空全部成就': 'Azzera tutti gli obiettivi',
 
   // —— ForgetDialog ——
-  '删除登录凭证': 'Elimina credenziali di accesso',
+  '删除登录凭证': "Elimina credenziali",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Elimina le credenziali di accesso a Steam salvate su questa macchina; la prossima build richiederà di accedere di nuovo.',
   '会处理这些：': 'Verranno rimossi i seguenti elementi:',

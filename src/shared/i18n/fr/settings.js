@@ -74,9 +74,9 @@ export default {
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Ouvrir une fenêtre de commande système et se connecter soi-même avec steamcmd (à utiliser si la fenêtre intégrée ne s’ouvre pas)',
   '打开 steamcmd': 'Ouvrir steamcmd',
-  '删除登录凭证': 'Supprimer les identifiants de connexion',
+  '删除登录凭证': "Effacer les identifiants",
   '正在登录…': 'Connexion…',
-  '登录 Steam': 'Se connecter à Steam',
+  '登录 Steam': "Se connecter",
 
   // —— 设置页：Web API 密钥 ——
   'Steamworks Web API 密钥': 'Clé Web API Steamworks',

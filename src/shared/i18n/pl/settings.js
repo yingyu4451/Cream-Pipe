@@ -79,7 +79,7 @@ export default {
   '打开 steamcmd': 'Otwórz steamcmd',
   '删除登录凭证': 'Usuń dane logowania',
   '正在登录…': 'Logowanie…',
-  '登录 Steam': 'Zaloguj się do Steam',
+  '登录 Steam': "Zaloguj się",
 
   // —— ustawienia: klucz Web API ——
   'Steamworks Web API 密钥': 'Klucz Steamworks Web API',

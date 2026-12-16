@@ -447,24 +447,26 @@ function goExisting() {
             {{ t('已读到 {n} 个 Depot，正在补平台信息…', { n: lk.pendingCount || 0 }) }}
           </div>
 
-          <div class="rounded-card border border-line overflow-hidden">
+          <div
+            class="rounded-card border border-line overflow-hidden grid grid-cols-[14px_18px_max-content_108px_minmax(120px,1fr)_max-content] items-center gap-x-2"
+          >
             <div
-              class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-10 text-micro text-muted tracking-wider uppercase"
+              class="col-span-6 grid grid-cols-subgrid items-center px-3 h-10 text-micro text-muted tracking-wider uppercase"
             >
               <span />
               <span />
-              <span>{{ t('平台 ↑↓') }}</span>
+              <span class="whitespace-nowrap">{{ t('平台 ↑↓') }}</span>
               <span>DepotID</span>
-              <span>{{ t('内容目录') }}</span>
+              <span class="whitespace-nowrap">{{ t('内容目录') }}</span>
               <span />
             </div>
 
-            <TransitionGroup name="plat">
+            <TransitionGroup name="plat" tag="div" class="contents">
               <div
                 v-for="p in w.platforms"
                 :key="p.id"
                 :data-plat-id="p.id"
-                class="grid grid-cols-[14px_18px_96px_108px_1fr_62px] items-center gap-2 px-3 h-10 border-t border-line-soft transition-colors"
+                class="col-span-6 grid grid-cols-subgrid items-center px-3 h-10 border-t border-line-soft transition-colors"
                 :class="[
                   w.picks[p.id].on ? 'bg-accent/35' : '',
                   dragId === p.id ? 'bg-accent/9 opacity-60' : ''
@@ -504,7 +506,7 @@ function goExisting() {
                 @input="wizardSetRoot(p.id, $event.target.value)"
               />
               <button
-                class="btn btn-sm px-2 "
+                class="btn btn-sm px-2 shrink-0"
                 :disabled="!w.picks[p.id].on"
                 @click="wizardPickRoot(p.id)"
               >

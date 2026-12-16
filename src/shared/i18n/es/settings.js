@@ -74,9 +74,9 @@ export default {
   '打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）':
     'Abrir una ventana de línea de comandos del sistema e iniciar sesión con steamcmd manualmente (útil si la ventana integrada no abre)',
   '打开 steamcmd': 'Abrir steamcmd',
-  '删除登录凭证': 'Eliminar credenciales de inicio de sesión',
+  '删除登录凭证': "Eliminar credenciales",
   '正在登录…': 'Iniciando sesión...',
-  '登录 Steam': 'Iniciar sesión en Steam',
+  '登录 Steam': "Iniciar sesión",
 
   // —— 设置页：Web API 密钥 ——
   'Steamworks Web API 密钥': 'Clave de la Web API de Steamworks',
@@ -137,7 +137,7 @@ export default {
   'GitHub 仓库': 'Repositorio de GitHub',
 
   // —— 构建历史 ——
-  '构建历史': 'Historial de compilaciones',
+  '构建历史': "Historial",
   '下的所有构建日志': '— todos los registros de compilación que contiene',
   '最近': 'Recientes',
   '筛选文件名': 'Filtrar por nombre de archivo',

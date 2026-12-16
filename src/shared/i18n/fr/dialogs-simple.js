@@ -80,7 +80,7 @@ export default {
   '清空全部成就': 'Réinitialiser tous les succès',
 
   // —— ForgetDialog ——
-  '删除登录凭证': 'Supprimer les identifiants de connexion',
+  '删除登录凭证': "Effacer les identifiants",
   '删除这台机器上保存的 Steam 登录凭证，之后构建需要重新登录。':
     'Supprime les identifiants Steam enregistrés sur cette machine ; les prochains builds nécessiteront une nouvelle connexion.',
   '会处理这些：': 'Éléments concernés :',

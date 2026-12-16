@@ -140,7 +140,7 @@ watch(
 <template>
   <!-- 凭据 -->
   <section class="card p-5" v-reveal="{ delay: 0.04 }">
-    <div class="flex items-center gap-2.5">
+    <div class="flex items-center gap-2.5 flex-wrap">
       <h2 class="font-semibold m-0">{{ t('登录凭据') }}</h2>
       <span class="pill" :class="state.hasPassword ? 'pill-ok' : 'pill-idle'">
         {{ state.hasPassword ? t('已保存') : t('未保存') }}
@@ -197,22 +197,22 @@ watch(
       </div>
     </div>
 
-    <!-- 优先一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam；语言变长时允许换行 -->
+    <!-- 同一行：左两个次要动作，右边登录。按钮用 btn-sm，译文取短版，避免长语言把登录按钮挤到下一行 -->
     <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-wrap">
       <button
         v-if="!isWeb"
-        class="btn no-drag shrink-0"
+        class="btn btn-sm no-drag shrink-0"
         v-tip="t('打开系统命令行窗口，自己用 steamcmd 登录（内置窗口打不开时用这个）')"
         @click="openLogin"
       >
         {{ t('打开 steamcmd') }}
       </button>
-      <button class="btn btn-danger no-drag shrink-0" @click="openForget">
+      <button class="btn btn-sm btn-danger no-drag shrink-0" @click="openForget">
         <KeyOff :size="14" />
         {{ t('删除登录凭证') }}
       </button>
       <button
-        class="btn btn-primary no-drag shrink-0 ml-auto px-3"
+        class="btn btn-sm btn-primary no-drag shrink-0 ml-auto"
         :disabled="saving || !accountDraft.trim() || !passwordDraft.trim()"
         @click="verifyAndSave"
       >
