@@ -19,7 +19,7 @@
 - **分支与生成版本上线**：分支面板用于选择 vdf 的 `SetLive` 分支（界面只提供非 `default` 分支，「不设分支」表示只生成不发布）。填写 Publisher 级别的 Steamworks Web API 密钥后，可以在「生成版本上线」面板读取后台构建、设为上线或回滚。
 - **VDF 与凭据**：写回 VDF 采用行级替换，保留手写注释与排版；Steam 密码与 Web API 密钥在桌面版使用系统安全存储加密保存，网页版在服务器端加密保存。未配置 Web API 密钥时，后台 Depot 列表会尝试通过 steamcmd 读取。
 - **可自部署的网页版**：GitHub Actions 会产出 `Cream-Pipe-web-<版本>.tar.gz`，由纯 Node 后端 + 静态前端组成，不依赖 Electron。静态文件可交给 nginx、`/api/` 反向代理到 Node 后端，也可以直接运行 Node 后端同时托管前端和 API；文件操作、steamcmd 构建和 Steamworks Web API 调用都在服务器进程里执行，Publisher 密钥保存在服务器端、不会下发到浏览器。部署步骤与 nginx 配置见 [网页版部署](docs/web-deployment.md)。
-- **附加功能**：本地内容服务器（SDK 自带的 `ContentServer`）、清空本机当前账号在某个 App 下的成就、中文 / English 界面即时切换、更新检查与增量更新。
+- **附加功能**：本地内容服务器（SDK 自带的 `ContentServer`）、清空本机当前账号在某个 App 下的成就、17 种界面语言即时切换（简体 / 繁体中文、English、日本語、한국어、Русский 等）、更新检查与增量更新。
 
 ## 快速开始
 
@@ -36,7 +36,7 @@
 | 项目文件夹默认创建位置 | 新建 App 时项目文件夹的父目录；默认留空，需要自行选择 |
 | Steam 账号 / 密码 | 用于 steamcmd 登录；账号名不是邮箱，密码可选并加密保存（桌面版本机，网页版服务器端） |
 | Steamworks Web API 密钥 | Publisher 级别，用于读取后台生成版本和上线 / 回滚；桌面版本机加密保存，网页版保存在服务器端 |
-| 界面语言 | 中文 / English / 跟随系统 |
+| 界面语言 | 17 种语言（简体 / 繁体中文、English、日本語、한국어、Русский、Español、Português、Deutsch、Français、Italiano、Polski、Türkçe、Українська、ไทย、Tiếng Việt、Bahasa Indonesia）/ 跟随系统 |
 | 界面缩放 | 80%–150% |
 | 本地内容服务器 | 使用 SDK 的 `ContentServer` 做本地测试；端口可在设置里调整 |
 

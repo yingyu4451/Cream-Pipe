@@ -197,8 +197,8 @@ watch(
       </div>
     </div>
 
-    <!-- 三个按钮始终同一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam -->
-    <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-nowrap">
+    <!-- 优先一行：左边打开 steamcmd/删除登录凭证，右边登录 Steam；语言变长时允许换行 -->
+    <div class="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-wrap">
       <button
         v-if="!isWeb"
         class="btn no-drag shrink-0"

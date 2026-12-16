@@ -1,0 +1,23 @@
+export default {
+  '请求超时': "Yêu cầu quá thời gian",
+  '连不上 GitHub：{message}': "Không kết nối được GitHub: {message}",
+  '仓库里还没有发布过 release。': "Kho chưa phát hành release nào.",
+  'GitHub 返回 {status}': "GitHub trả về {status}",
+  'feed 里没找到 release 地址。': "Không tìm thấy địa chỉ release trong feed.",
+  '资产列表里没找到 .exe': "Không tìm thấy tệp .exe trong danh sách tệp đính kèm",
+  '没读到安装包地址（GitHub 的资产列表当时没返回）。过一会儿再点一次「检查更新」。': "Không đọc được địa chỉ bộ cài (danh sách tệp đính kèm của GitHub lúc đó không phản hồi). Hãy nhấn “Kiểm tra cập nhật” lại sau một lúc.",
+  '下载失败：{message}': "Tải xuống thất bại: {message}",
+  '下载失败：GitHub 返回 {status}': "Tải xuống thất bại: GitHub trả về {status}",
+  '下载超时（20 秒内没连上）': "Tải xuống quá thời gian (không kết nối được trong 20 giây)",
+  '下载不完整（{got}/{total} 字节）': "Tải xuống không đầy đủ ({got}/{total} byte)",
+  '写文件失败：{message}': "Ghi tệp thất bại: {message}",
+  '下载中断：{message}': "Tải xuống bị gián đoạn: {message}",
+  '下载超时（{seconds} 秒没有收到数据）': "Tải xuống quá thời gian (không nhận được dữ liệu trong {seconds} giây)",
+  '当前没有在下载更新': "Hiện không có bản cập nhật nào đang tải",
+  '安装包已经不在了，重新下载一次': "Bộ cài không còn nữa — hãy tải lại",
+  '起不来安装程序：{message}': "Không khởi động được trình cài đặt: {message}",
+  '缓存里没有旧安装包': "Không có bộ cài cũ trong bộ đệm",
+  '旧块表 HTTP {status}': "Bảng khối cũ HTTP {status}",
+  '旧块表内容不像 blockmap': "Nội dung bảng khối cũ không giống blockmap",
+  '没读到 latest.yml 里的版本号': "Không đọc được số phiên bản trong latest.yml"
+}

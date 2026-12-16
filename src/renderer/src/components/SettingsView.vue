@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Download, Wrench, Minus, Plus, FolderOpen } from '../icons.js'
+import { Download, Wrench, Minus, Plus, FolderOpen, ChevronDown } from '../icons.js'
 import {
   state,
   rescan,
@@ -10,19 +10,18 @@ import {
   refreshScriptUpdate,
   toast
 } from '../store.js'
-import { lang, languagePref, setLanguagePref, t } from '../i18n/index.js'
+import { LOCALES, langLabel, languagePref, setLanguagePref, t } from '../i18n/index.js'
 import SettingsLoginCard from './SettingsLoginCard.vue'
 import SettingsApiKeyCard from './SettingsApiKeyCard.vue'
 import SettingsAboutCard from './SettingsAboutCard.vue'
 
-/** 语言选择的三个按钮：中文/English 各写各的语言，「跟随系统」跟着界面走 */
-const langOptions = computed(() => [
-  { value: 'auto', label: t('跟随系统') },
-  { value: 'zh', label: '中文' }, // i18n-ignore 语言自称，按自己的语言显示
-  { value: 'en', label: 'English' }
-])
-/** 「跟随系统 → {name}」里的中文名：语言自称，不随界面语言翻成 Chinese */
-const LANG_NAME_ZH = '中文' // i18n-ignore 语言自称
+/** 语言下拉框：值就是 settings.language 里存的偏好；语言名称用它自己的写法 */
+const languageChoice = computed({
+  get: () => languagePref.value,
+  set: (value) => {
+    void chooseLanguage(value)
+  }
+})
 
 async function chooseLanguage(value) {
   if (languagePref.value === value) return
@@ -312,19 +311,21 @@ async function openContentBuilder() {
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="font-semibold m-0">{{ t('界面语言') }}</h2>
             <span v-if="languagePref === 'auto'" class="text-micro text-faint">
-              {{ t('跟随系统 → {name}', { name: lang === 'en' ? 'English' : LANG_NAME_ZH }) }}
+              {{ t('跟随系统 → {name}', { name: langLabel }) }}
             </span>
           </div>
-          <div class="mt-3 flex items-center gap-1.5">
-            <button
-              v-for="opt in langOptions"
-              :key="opt.value"
-              class="btn btn-sm px-2.5 no-drag"
-              :class="languagePref === opt.value ? 'btn-primary' : ''"
-              @click="chooseLanguage(opt.value)"
+          <div class="relative mt-3">
+            <select
+              v-model="languageChoice"
+              class="lang-select no-drag"
+              :aria-label="t('界面语言')"
             >
-              {{ opt.label }}
-            </button>
+              <option value="auto">{{ t('跟随系统') }}</option>
+              <option v-for="item in LOCALES" :key="item.code" :value="item.code">
+                {{ item.label }}
+              </option>
+            </select>
+            <ChevronDown :size="16" :stroke-width="2" class="lang-select-chevron" aria-hidden="true" />
           </div>
         </section>
 

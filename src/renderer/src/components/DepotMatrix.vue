@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { fmtSize, fmtTime } from '../format.js'
-import { t, listSeparator, isEnglish } from '../i18n/index.js'
+import { t, listSeparator } from '../i18n/index.js'
 import {
   state,
   openDrawer,
@@ -268,10 +268,10 @@ async function openPath(p) {
 
         <!-- 路径与备注：统一标签列、单行路径，避免长路径把行高和边界弄乱 -->
         <div
-          class="mt-3 rounded-card border border-line-soft bg-black/15 px-3.5 divide-y divide-line-soft/60"
+          class="mt-3 rounded-card border border-line-soft bg-black/15 px-3.5 grid grid-cols-[auto_minmax(0,1fr)] divide-y divide-line-soft/60"
         >
-          <div class="flex items-center gap-3 text-label min-w-0 py-2.5">
-            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('内容目录') }}</span>
+          <div class="col-span-2 grid grid-cols-subgrid items-center gap-x-3 text-label min-w-0 py-2.5">
+            <span class="shrink-0 text-faint">{{ t('内容目录') }}</span>
             <PathLink
               v-if="a?.contentRoot"
               :path="a.contentRoot"
@@ -282,33 +282,33 @@ async function openPath(p) {
             />
             <span v-else class="text-faint">{{ t('未设置') }}</span>
           </div>
-          <div class="flex items-center gap-3 text-label min-w-0 py-2.5">
-            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('脚本') }}</span>
+          <div class="col-span-2 grid grid-cols-subgrid items-center gap-x-3 text-label min-w-0 py-2.5">
+            <span class="shrink-0 text-faint">{{ t('脚本') }}</span>
             <PathLink :path="scriptPath" kind="file" single-line class="min-w-0 flex-1" />
           </div>
           <div
             v-if="importedInfo"
-            class="flex items-center gap-3 text-label min-w-0 py-2.5"
+            class="col-span-2 grid grid-cols-subgrid items-center gap-x-3 text-label min-w-0 py-2.5"
             v-tip="
               importedInfo.from === 'record'
                 ? t('用「导入文件」导入这个 Depot 时记录的时间')
                 : t('这个 Depot 没有导入记录；显示的是内容目录里最新文件的修改时间')
-            "
+              "
           >
-            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('导入时间') }}</span>
+            <span class="shrink-0 text-faint">{{ t('导入时间') }}</span>
             <span class="font-mono text-muted">{{ fmtTime(importedInfo.ms) }}</span>
           </div>
           <div
             v-if="current.userConfig?.length"
-            class="flex items-start gap-3 text-label min-w-0 py-2.5"
+            class="col-span-2 grid grid-cols-subgrid items-start gap-x-3 text-label min-w-0 py-2.5"
           >
-            <span class="shrink-0 pt-1 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('存档保护') }}</span>
+            <span class="shrink-0 pt-1 text-faint">{{ t('存档保护') }}</span>
             <span class="font-mono break-all text-muted">
               {{ current.userConfig.join(listSeparator()) }}
             </span>
           </div>
-          <div v-else class="flex items-center gap-3 text-label min-w-0 py-2.5">
-            <span class="shrink-0 text-faint" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('存档保护') }}</span>
+          <div v-else class="col-span-2 grid grid-cols-subgrid items-center gap-x-3 text-label min-w-0 py-2.5">
+            <span class="shrink-0 text-faint">{{ t('存档保护') }}</span>
             <span class="text-amber">{{ t('没标任何玩家数据文件') }}</span>
           </div>
         </div>

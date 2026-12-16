@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { state, openDrawer, ignoreProblem, ignoreProblemThisRun } from '../store.js'
-import { t, num, listSeparator, problemId, problemLabel, isEnglish } from '../i18n/index.js'
+import { t, num, listSeparator, problemId, problemLabel } from '../i18n/index.js'
 import PathLink from './PathLink.vue'
 import { Pencil } from '../icons.js'
 
@@ -67,16 +67,12 @@ const dup = computed(() => {
           </span>
         </div>
 
-        <div class="mt-3 flex flex-col gap-1.5 min-w-0">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="shrink-0 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('项目文件夹') }}</span>
-            <PathLink :path="app.contentRoot" kind="folder" single-line class="min-w-0" />
-          </div>
+        <div class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 min-w-0">
+          <span class="shrink-0 text-label text-faint whitespace-nowrap">{{ t('项目文件夹') }}</span>
+          <PathLink :path="app.contentRoot" kind="folder" single-line class="min-w-0" />
 
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="shrink-0 text-label text-faint whitespace-nowrap" :class="isEnglish ? 'w-28' : 'w-16'">{{ t('构建脚本') }}</span>
-            <PathLink :path="app.appPath" kind="file" single-line class="min-w-0" />
-          </div>
+          <span class="shrink-0 text-label text-faint whitespace-nowrap">{{ t('构建脚本') }}</span>
+          <PathLink :path="app.appPath" kind="file" single-line class="min-w-0" />
         </div>
       </div>
     </div>

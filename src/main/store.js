@@ -32,7 +32,8 @@ const DEFAULTS = {
   ignoredProblems: {},
   // 首次运行引导走完（或点了「跳过教程」）就置 true，之后不再弹
   onboarded: false,
-  // 界面语言：auto = 跟随系统（中文系统用中文，其余英文），zh / en 强制指定。
+  // 界面语言：auto = 跟随系统（按系统语言匹配，支持的语言见 shared/i18n/locales.js），
+  // 其余为强制指定的规范语言代码（zh / en / ja / ru …）。
   // 纯界面偏好，跟 SDK 文件没有关系，所以放这里而不是单独的文件。
   language: 'auto'
 }

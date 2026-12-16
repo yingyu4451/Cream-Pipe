@@ -9,26 +9,35 @@
  */
 import { computed, ref } from 'vue'
 import {
+  FALLBACK_LANG,
+  LOCALES,
+  SOURCE_LANG,
   formatNumber,
   interpolate,
+  isCjkLang,
   langTag,
+  listSeparator as separatorFor,
+  localeMeta,
   normalizePref,
   resolveLang,
   stripKey,
-  translate
-} from '../../../shared/i18n/core.js'
-import { en } from '../../../shared/i18n/en/index.js'
+  translateIn
+} from '../../../shared/i18n/index.js'
 
-/** 用户偏好：'auto' | 'zh' | 'en'，来自 settings.language */
+/** 用户偏好：'auto' 或受支持语言的规范代码，来自 settings.language */
 export const languagePref = ref('auto')
 /** 系统语言，来自主进程 app.getLocale() */
 export const systemLang = ref('zh')
 
 export const lang = computed(() => resolveLang(languagePref.value, systemLang.value))
+/** 当前生效语言的语言自称（English / 日本語 / Русский …） */
+export const langLabel = computed(() => localeMeta(lang.value)?.label || lang.value)
 export const isEnglish = computed(() => lang.value === 'en')
+/** 当前语言是否使用中日韩文字（标签宽度按文字估算） */
+export const isCjk = computed(() => isCjkLang(lang.value))
 
 export function t(key, params) {
-  return translate(lang.value, key, params, en)
+  return translateIn(lang.value, key, params)
 }
 
 /** Intl / toLocaleString 用的标记 */
@@ -45,7 +54,7 @@ export function num(value) {
  * 一条「待处理问题」的**身份**文本 —— 永远用中文渲染。
  *
  * 问题的显示文本要跟着界面语言变，但「忽略」记在 settings.json 里的是这条字符串，
- * 拿它当 key 才不会出现「中文下忽略过、切成英文又冒出来」。主进程 collectProblems
+ * 拿它当 key 才不会出现「中文下忽略过、切到其他语言又冒出来」。主进程 collectProblems
  * 给的 { key, params } 渲染成中文之后，和 i18n 之前直接返回的那句话逐字一致，
  * 所以老用户已有的忽略记录继续有效。
  */
@@ -58,9 +67,9 @@ export function problemLabel(p) {
   return t(p?.key ?? '', p?.params)
 }
 
-/** join() 用的分隔符：中文用「、」，英文用「, 」 */
+/** join() 用的分隔符：中日用「、」，其余用 ", " */
 export function listSeparator() {
-  return lang.value === 'en' ? ', ' : '、'
+  return separatorFor(lang.value)
 }
 
 /**
@@ -88,4 +97,4 @@ export function setLanguagePref(pref) {
   return lang.value
 }
 
-export { normalizePref, resolveLang }
+export { LOCALES, FALLBACK_LANG, SOURCE_LANG, localeMeta, normalizePref, resolveLang }

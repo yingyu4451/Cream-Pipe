@@ -66,19 +66,19 @@ function openExternal(url) {
 <template>
   <!-- Steamworks Web API -->
   <section class="card p-5" v-reveal="{ delay: 0.06 }">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
       <h2 class="font-semibold m-0">{{ t('Steamworks Web API 密钥') }}</h2>
       <span class="pill" :class="keyState.has ? 'pill-idle' : ''">
         {{ keyState.has ? t('已保存 ····{tail}', { tail: keyState.tail }) : t('未保存') }}
       </span>
     </div>
 
-    <div class="mt-3 flex gap-2">
+    <div class="mt-3 flex gap-2 flex-wrap">
       <input
         v-model="apiKeyDraft"
         type="password"
         :placeholder="t('32 位十六进制 Publisher 密钥')"
-        class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
+        class="flex-1 min-w-[180px] h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
       />
       <button class="btn no-drag" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
       <button class="btn no-drag" :disabled="!keyState.has" @click="clearKey">{{ t('清除') }}</button>

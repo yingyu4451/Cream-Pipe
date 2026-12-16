@@ -1,0 +1,23 @@
+export default {
+  '请求超时': '請求逾時',
+  '连不上 GitHub：{message}': '無法連線至 GitHub：{message}',
+  '仓库里还没有发布过 release。': '儲存庫裡還沒有發布過 release。',
+  'GitHub 返回 {status}': 'GitHub 回傳 {status}',
+  'feed 里没找到 release 地址。': 'feed 裡找不到 release 網址。',
+  '资产列表里没找到 .exe': '資產清單裡找不到 .exe',
+  '没读到安装包地址（GitHub 的资产列表当时没返回）。过一会儿再点一次「检查更新」。': '讀取不到安裝程式網址（GitHub 的資產清單當時未回傳）。請稍後再點一次「檢查更新」。',
+  '下载失败：{message}': '下載失敗：{message}',
+  '下载失败：GitHub 返回 {status}': '下載失敗：GitHub 回傳 {status}',
+  '下载超时（20 秒内没连上）': '下載逾時（20 秒內未連上）',
+  '下载不完整（{got}/{total} 字节）': '下載不完整（{got}/{total} 位元組）',
+  '写文件失败：{message}': '寫入檔案失敗：{message}',
+  '下载中断：{message}': '下載中斷：{message}',
+  '下载超时（{seconds} 秒没有收到数据）': '下載逾時（{seconds} 秒未收到資料）',
+  '当前没有在下载更新': '目前沒有正在下載更新',
+  '安装包已经不在了，重新下载一次': '安裝程式已經不在，請重新下載一次',
+  '起不来安装程序：{message}': '無法啟動安裝程式：{message}',
+  '缓存里没有旧安装包': '快取裡沒有舊安裝程式',
+  '旧块表 HTTP {status}': '舊區塊表 HTTP {status}',
+  '旧块表内容不像 blockmap': '舊區塊表內容不像 blockmap',
+  '没读到 latest.yml 里的版本号': '讀取不到 latest.yml 裡的版本號'
+}

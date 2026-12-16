@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useCountUp } from '../motion.js'
+import { num } from '../i18n/index.js'
 
 const props = defineProps({
   label: String,
@@ -17,7 +18,7 @@ const text = computed(() => {
   const v = Number(display.value) || 0
   if (props.format === 'mb') return v >= 1024 ? (v / 1024).toFixed(2) : v.toFixed(1)
   if (props.format === 'gb') return (v / 1024).toFixed(2)
-  return Math.round(v).toLocaleString('en-US')
+  return num(Math.round(v))
 })
 
 const unitText = computed(() => {
