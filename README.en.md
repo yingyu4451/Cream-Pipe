@@ -18,7 +18,7 @@ A build and publishing desktop tool for Steam developers: manage all your Apps a
   - **Upload**: starts a real upload after a second confirmation, with cancellation, live logs and per-App build history.
 - **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a Publisher-level Steamworks Web API key, the **Publish builds** panel can read backend builds, set a build live or roll it back.
 - **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key are encrypted with the OS secure storage (DPAPI on Windows; on the server in web mode). Without a Web API key, backend Depot lookups fall back to steamcmd.
-- **Self-hosted web mode**: start with `--web` and use the same UI from a browser through your server. File operations, steamcmd builds and Steamworks Web API calls run in the server process; the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for HTTPS reverse-proxy setup.
+- **Self-hosted web edition**: GitHub Actions produces `Cream-Pipe-web-<version>.tar.gz` (plain Node backend + static frontend). nginx can serve the static files and reverse-proxy `/api/` to the Node backend; file operations, steamcmd builds and Steamworks Web API calls run in the server process, and the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for setup and nginx configuration.
 - **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, an instant Chinese / English switch, and update checks with incremental updates.
 
 ## Quick start
@@ -71,7 +71,8 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP, with [Lucide](https://lucide.dev) ico
 ```powershell
 pnpm install
 pnpm dev             # development
-pnpm web             # build, then start in web mode on 127.0.0.1:8787
+pnpm web             # build, then start the plain Node web backend on 127.0.0.1:8787
+pnpm web:bundle      # build the deployable bundle release/Cream-Pipe-web-<version>.tar.gz
 pnpm build           # build to out/
 pnpm build:unpacked  # creates release/win-unpacked/Cream Pipe.exe
 pnpm dist            # installer + portable

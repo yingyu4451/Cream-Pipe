@@ -1,86 +1,139 @@
-# Web deployment
+# Web deployment (Node + nginx)
 
-Cream Pipe can run in web mode: the application itself runs on your server, and the browser only displays the UI. SteamSDK file operations, steamcmd builds and Steamworks Web API calls all happen in the server process.
+Cream Pipe's web edition is a **plain Node backend + static frontend** — no Electron, display server or xvfb required. nginx serves the static files and reverse-proxies `/api/` to the Node backend. SteamSDK file operations, steamcmd builds and Steamworks Web API calls all run in that Node process.
 
-> Steamworks asks that Publisher-level Web API keys be used from a trusted server, never directly from a client. With web mode the browser only talks to your Cream Pipe server; requests to `partner.steam-api.com` originate on the server and the key never reaches the browser. The desktop app's direct Steam API mode still exists, but use web mode (behind your trusted server / intranet) where Valve's server-side requirement applies.
+> Steamworks asks that Publisher-level Web API keys be used from a trusted server, never directly from a client. The browser only talks to your Cream Pipe server; requests to `partner.steam-api.com` originate from the Node backend, and the key never reaches the browser.
 
-## Start
+## Where to get the web deployment package
 
-Run the Cream Pipe build with `--web` on the server (the Windows package works as-is). Make sure the SteamSDK is installed on the server and the current OS user can read/write the SDK and project folders.
+The GitHub Actions "构建" workflow builds a web deployment package on every run:
 
-Local access only (defaults to `127.0.0.1:8787`, no password):
+- In the run's Artifacts: `Cream-Pipe-web`
+- On `v*` tag releases it is also attached to the GitHub Release as `Cream-Pipe-web-<version>.tar.gz`
 
-```powershell
-"Cream Pipe.exe" --web --port 8787
+It is built on `main` pushes and manual workflow runs, independently of the desktop installers. This package is **not** `Cream Pipe.exe --web` — the latter is a local preview mode running inside Electron; use the bundle for production / nginx deployments.
+
+## Package layout
+
+Extract `cream-pipe-web/` (for example to `/opt/cream-pipe-web`):
+
+```text
+cream-pipe-web/
+├── package.json
+├── server/web.cjs              # Node backend launcher
+├── out/main/index.js           # compiled main-process code (web mode)
+├── out/renderer/               # static frontend — nginx root points here
+├── resources/scripts/          # bundled build / check scripts
+├── node_modules/               # 7zip-bin / node-pty / node-unrar-js
+├── deploy/nginx.conf.example
+├── deploy/cream-pipe-web.service
+└── docs/web-deployment*.md
 ```
 
-Open `http://127.0.0.1:8787`.
+`server/web.cjs` runs the same main-process bundle under plain Node through a small Electron shim, so Electron is not required on the server.
 
-Web mode has no window; stop the process (or press Ctrl+C) to shut the server down.
+## Start the backend
 
-Listening on anything other than loopback requires a password, otherwise startup is refused:
+Requires Node.js 20+ (CI uses Node 24). The server also needs a SteamSDK with steamcmd, readable/writable by the user running the backend.
 
-```powershell
-$env:CREAM_PIPE_WEB_USER = 'admin'      # optional, defaults to admin
-$env:CREAM_PIPE_WEB_PASSWORD = 'use-a-strong-password'
-"Cream Pipe.exe" --web --host 0.0.0.0 --port 8787
+```bash
+cd /opt/cream-pipe-web
+node server/web.cjs --host 127.0.0.1 --port 8787
 ```
 
-Open `http://SERVER-IP:8787`; the browser will ask for HTTP Basic credentials. `--password` also works but appears in the process list, so prefer the environment variable.
+- Behind nginx, bind to `127.0.0.1`; the Node backend does not need a password in that case.
+- If the Node backend is exposed directly, a password is required (startup is refused on non-loopback hosts without one):
 
-For development, `pnpm web` builds and starts the server on `127.0.0.1:8787`.
+```bash
+CREAM_PIPE_WEB_PASSWORD='use-a-strong-password' node server/web.cjs --host 0.0.0.0 --port 8787
+```
+
+The backend also serves the static files itself (`http://127.0.0.1:8787` works without nginx), but letting nginx serve `out/renderer` is recommended.
 
 ### Options and environment variables
 
 | CLI option | Environment variable | Default | Description |
 |---|---|---|---|
-| `--host` | `CREAM_PIPE_WEB_HOST` | `127.0.0.1` | Bind address; `0.0.0.0` listens on every interface |
+| `--host` | `CREAM_PIPE_WEB_HOST` | `127.0.0.1` | Bind address |
 | `--port` | `CREAM_PIPE_WEB_PORT` | `8787` | HTTP port |
 | `--user` | `CREAM_PIPE_WEB_USER` | `admin` | Basic auth username |
 | `--password` | `CREAM_PIPE_WEB_PASSWORD` | empty | Basic auth password; required for non-loopback hosts |
+| — | `CREAM_PIPE_DATA_DIR` | see below | Server data directory (settings, credentials, keys, upload staging) |
+| — | `CREAM_PIPE_WEB_SECRET` | empty | Fixed encryption secret; otherwise a `web-storage.key` file is generated in the data directory |
 
-## Recommended: reverse proxy with HTTPS
+Default data directory: Linux `~/.config/cream-pipe-web`, macOS `~/Library/Application Support/cream-pipe-web`, Windows `%APPDATA%\cream-pipe-web`. It is separate from the desktop app's data directory.
 
-Web mode itself serves plain HTTP. On public or untrusted networks, put a TLS-terminating reverse proxy (Caddy, Nginx, ...) in front of it — Basic passwords and Steam passwords must not travel over plain HTTP.
+### systemd example
 
-Caddy example (automatic certificates; add `basic_auth` if you want another layer):
+The repository's `deploy/cream-pipe-web.service` can be adapted directly:
 
-```caddyfile
-cream.example.com {
-  reverse_proxy 127.0.0.1:8787
-}
+```ini
+[Unit]
+Description=Cream Pipe Web Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/cream-pipe-web
+ExecStart=/usr/bin/node /opt/cream-pipe-web/server/web.cjs --host 127.0.0.1 --port 8787
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
 ```
 
-Keep the app bound to loopback in this setup, for example `"Cream Pipe.exe" --web --port 8787`.
+```bash
+sudo cp /opt/cream-pipe-web/deploy/cream-pipe-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now cream-pipe-web
+```
 
-Nginx example (disable proxy buffering so SSE logs/progress are not delayed):
+## nginx configuration
+
+Serve the static files with nginx and proxy only `/api/` to the Node backend. Disable proxy buffering for SSE so build logs and progress events are not delayed:
 
 ```nginx
-location / {
-  proxy_pass http://127.0.0.1:8787;
-  proxy_http_version 1.1;
-  proxy_set_header Host $host;
-  proxy_buffering off;
-  proxy_read_timeout 3600s;
+server {
+    listen 80;
+    server_name cream.example.com;
+
+    root /opt/cream-pipe-web/out/renderer;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
 }
 ```
+
+A complete example is in the bundle at `deploy/nginx.conf.example`. Put HTTPS in front for public deployments (for example issue a certificate with certbot and switch `listen` to `443 ssl`). Basic passwords, Steam passwords and build logs must not travel over plain HTTP.
+
+Caddy can also reverse-proxy the whole app (`reverse_proxy 127.0.0.1:8787`) and serve static files itself; for nginx, the split setup above is recommended.
 
 ## Configure Steamworks on the server
 
-1. In Settings, point **SDK path** to the folder containing `tools\ContentBuilder` on the server (the folder picker in web mode asks for an absolute server path).
-2. The **Steamworks Web API key** is saved and used on the server; the UI only shows its last 4 characters, and the browser never receives the full key.
-3. Create Apps, check/upload builds, or use **Publish builds** to set a build live or roll it back — all of it runs on the server.
-
-Login credentials and the Web API key are still stored encrypted with Electron's `safeStorage` on the server (DPAPI on Windows, readable only by the current OS user). On Linux/macOS a working system keyring is needed; headless Linux servers can use `xvfb-run -a` and should verify that `safeStorage` is available.
+1. Open the page in a browser, go to Settings and point **SDK path** to the folder containing `tools\ContentBuilder` on the server (the folder picker in web mode asks for an absolute server path).
+2. Enter the Publisher-level **Steamworks Web API key**. It stays on the server; the UI only shows its last 4 characters. The Node backend encrypts it at rest with AES-256-GCM; the key comes from `CREAM_PIPE_WEB_SECRET` or `web-storage.key` (mode 600) in the data directory. Protect that directory or set `CREAM_PIPE_WEB_SECRET` explicitly.
+3. Creating Apps, checking/uploading builds and publishing/rolling back in **Publish builds** then all run on the server; the browser only sends same-origin `/api/invoke` and `/api/events` requests.
 
 ## Differences in web mode
 
-- No window controls, tray or auto-update; update the server build manually.
-- Server file paths cannot be opened in the browser's file manager: path links become copyable text and clicking them shows an unsupported message. Folder picking asks for an absolute path on the server instead.
-- Browsers cannot drop local folders directly: **archives work** (zip / 7z / rar / tar / tar.gz / tgz / tar.xz / txz / tar.bz2 / tbz2). They are uploaded to a temporary server directory first and deleted after import. Compress folders locally before dropping them.
-- The **Open steamcmd** system-terminal button is hidden; use the built-in login console (node-pty on the server).
-- The web server is intended for a single admin / trusted users: all connections share the same server state and it is not a multi-tenant service.
+- Designed for a single admin / trusted users: all browser connections share one server state; it is not multi-tenant.
+- No window controls or auto-update; update the server bundle manually.
+- Server file paths cannot be opened in a browser file manager: path links become copyable text and clicking shows an unsupported message. Folder picking asks for an absolute path on the server.
+- Browsers cannot drop local folders directly, but **archives work** (zip / 7z / rar / tar / tar.gz / tgz / tar.xz / txz / tar.bz2 / tbz2). They are uploaded to a temporary server directory first and deleted after import. Compress folders locally before dropping them.
+- The **Open steamcmd** system-terminal button is hidden; use the built-in login console. The console needs the `node-pty` prebuilt binaries (the bundle ships Windows and macOS x64/arm64 ones); on Linux servers without a compiled `pty.node` the console reports unavailable and you can sign in with the saved account/password instead.
+- The browser CSP is restricted to the same origin, and the page itself never calls `partner.steam-api.com` directly.
 
 ## Security notes
 
-This tool can write files, run build scripts and call Steamworks APIs on the server. Restrict access, use HTTPS and keep the server build up to date; never expose a password-less web instance to the public internet.
+This tool can write files, run build scripts and call Steamworks APIs on the server. Restrict access, use HTTPS, protect the data directory and keep the server build up to date; never expose a password-less web instance to the public internet.

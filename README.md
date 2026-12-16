@@ -18,7 +18,7 @@
   - **正式上传**：二次点击确认后执行，支持中止、实时日志和按 App 保存的构建历史。
 - **分支与生成版本上线**：分支面板用于选择 vdf 的 `SetLive` 分支（界面只提供非 `default` 分支，「不设分支」表示只生成不发布）。填写 Publisher 级别的 Steamworks Web API 密钥后，可以在「生成版本上线」面板读取后台构建、设为上线或回滚。
 - **VDF 与凭据**：写回 VDF 采用行级替换，保留手写注释与排版；Steam 密码与 Web API 密钥使用系统安全存储加密保存（Windows 下为 DPAPI，网页版保存在服务器上）。未配置 Web API 密钥时，后台 Depot 列表会尝试通过 steamcmd 读取。
-- **可自部署的网页版**：以 `--web` 启动后，浏览器通过你的服务器使用同一套界面；文件操作、steamcmd 构建和 Steamworks Web API 调用都在服务器进程里执行，Publisher 密钥保存在服务器端、不会下发到浏览器。部署与 HTTPS 反向代理见 [网页版部署](docs/web-deployment.md)。
+- **可自部署的网页版**：GitHub Actions 会产出 `Cream-Pipe-web-<版本>.tar.gz`（纯 Node 后端 + 静态前端），静态文件可交给 nginx、`/api/` 反向代理到 Node 后端；文件操作、steamcmd 构建和 Steamworks Web API 调用都在服务器进程里执行，Publisher 密钥保存在服务器端、不会下发到浏览器。部署步骤与 nginx 配置见 [网页版部署](docs/web-deployment.md)。
 - **附加功能**：本地内容服务器（SDK 自带的 `ContentServer`）、清空本机当前账号在某个 App 下的成就、中文 / English 界面即时切换、更新检查与增量更新。
 
 ## 快速开始
@@ -71,7 +71,8 @@ Vue 3 + Electron + Tailwind CSS v4 + GSAP，图标使用 [Lucide](https://lucide
 ```powershell
 pnpm install
 pnpm dev             # 开发
-pnpm web             # 构建后以网页模式启动（127.0.0.1:8787）
+pnpm web             # 构建后以纯 Node 网页后端启动（127.0.0.1:8787）
+pnpm web:bundle      # 构建可部署的网页版压缩包 release/Cream-Pipe-web-<版本>.tar.gz
 pnpm build           # 构建到 out/
 pnpm build:unpacked  # 生成 release/win-unpacked/Cream Pipe.exe
 pnpm dist            # 安装版 + 便携版

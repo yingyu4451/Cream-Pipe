@@ -12,7 +12,8 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "web": "electron-vite build && electron . --web --port 8787",
+    "web": "electron-vite build && node scripts/web-node.cjs --port 8787",
+    "web:bundle": "electron-vite build && node scripts/build-web-bundle.mjs",
     "preview": "electron-vite preview",
     "icon": "node scripts/make-icon.mjs",
     "build:unpacked": "electron-vite build && electron-builder --dir --publish never",
