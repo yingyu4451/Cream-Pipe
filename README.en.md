@@ -18,15 +18,17 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
   - **Upload**: starts a real upload after a second confirmation, with cancellation, live logs and per-App build history.
 - **Branches and publishing builds**: the branch panel selects the vdf `SetLive` branch (only non-`default` branches are offered; "No branch" builds without publishing). With a Publisher-level Steamworks Web API key, the **Publish builds** panel can read backend builds, set a build live or roll it back.
 - **VDFs and credentials**: VDF writes use line-level edits that preserve your comments and formatting. The Steam password and Web API key use the OS secure storage in the desktop app and are encrypted on the server in web mode. Without a Web API key, backend Depot lookups fall back to steamcmd.
+- **Interface languages**: switch instantly between 17 UI languages (Simplified / Traditional Chinese, English, 日本語, 한국어, Русский, Español, Português, Deutsch, Français, Italiano, Polski, Türkçe, Українська, ไทย, Tiếng Việt, Bahasa Indonesia), with follow-system as the default; plurals, numbers and list separators follow each language's conventions.
 - **Self-hosted web edition**: GitHub Actions produces `Cream-Pipe-web-<version>.tar.gz` (plain Node backend + static frontend, no Electron required). nginx can serve the static files and reverse-proxy `/api/` to the Node backend, or the Node backend can serve both the frontend and API directly. File operations, steamcmd builds and Steamworks Web API calls run in the server process, and the Publisher key stays on the server and is never sent to the browser. See [web deployment](docs/web-deployment.en.md) for setup and nginx configuration.
-- **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, an instant switch between 17 UI languages (Simplified / Traditional Chinese, English, 日本語, 한국어, Русский, and more), and update checks with incremental updates.
+- **Extras**: a local content server using the SDK's bundled `ContentServer`, clearing achievements for the current local Steam account and App, and update checks with incremental updates.
 
 ## Quick start
 
 1. On first launch, follow the guide to choose the **SteamSDK path** (the folder containing `tools\ContentBuilder`) and sign in to Steam, or finish this later in Settings.
-2. Click **＋** at the top of the sidebar to create an App: enter a name and AppID. Then open the App and click **+ New depot** at the top right of the Depot card to add platform Depots. The default project folder root can be changed in Settings.
-3. Drag a game folder or archive into the window to import content, or create a Depot manually.
-4. Run **Check config** → **Check files** → **Preview upload**, then **Upload** once everything looks good.
+2. Click **＋** at the top of the sidebar to create an App: enter only its AppID, name and description. Creating it writes `app_*.vdf` and creates its project folder — no platforms are selected and no Depots are created yet. The default project folder root can be changed in Settings.
+3. Open the App and click **+ New depot** at the top right of the Depot card to add platform Depots and confirm their content folders.
+4. Drag a game folder or archive into the window to import content, or organize the content folders manually.
+5. Run **Check config** → **Check files** → **Preview upload**, then **Upload** once everything looks good.
 
 ## Settings
 
