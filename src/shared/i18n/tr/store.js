@@ -38,6 +38,7 @@ export default {
   '平台未知': "Platform bilinmiyor",
   '64 位': "64 bit",
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录': "{name} oluşturuldu ({n} depot) ve {made} içerik klasörü hazırlandı",
+  '已创建 {name}': '{name} oluşturuldu',
   '已创建 {name}（{n} 个 Depot）': "{name} oluşturuldu ({n} depot)",
   '已改名为 {name}': "{name} olarak yeniden adlandırıldı",
   '已删除 {name}{dirs}{skip}': "{name} silindi{dirs}{skip}",

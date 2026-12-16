@@ -8,8 +8,8 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
 
 ## Features
 
-- **Multiple Apps and Depots**: one SDK manages every local App. The sidebar supports folders, drag-and-drop ordering and color markers. Creating an App generates `app_*.vdf` and `depot_*.vdf` automatically, with one Depot per platform under the project folder. AppIDs can be picked from known Apps or history; Apps that already exist locally are pushed to the bottom and cannot be selected.
-- **Project folders**: new Apps default to `project folder root\<App name>\<platform>`. The default root is empty until you choose one in Settings; without it, you pick each platform's content folder manually. Individual Depots can also use their own content folder, and paths and scripts open in the file manager with one click.
+- **Multiple Apps and Depots**: one SDK manages every local App. The sidebar supports folders, drag-and-drop ordering and color markers. Creating an App generates only `app_*.vdf` and its project folder; add platform Depots one by one from the App page via **+ New depot**. AppIDs can be picked from known Apps or history; Apps that already exist locally are pushed to the bottom and cannot be selected.
+- **Project folders**: new Apps default to `project folder root\<App name>`. The default root is empty until you choose one in Settings; you can also set an App's project folder on its page. Each Depot defaults to a platform subfolder, but any Depot can use its own content folder; paths and scripts open in the file manager with one click.
 - **Drag-and-drop import**: drop a game folder or archive into the window to detect its platform, file count, size and suspicious files, then pick an existing Depot or create a new one. Supported formats: `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.bz2` / `.tbz2`. Content is copied into the platform folder under the project folder after that folder is cleared.
 - **Checks and uploads**:
   - **Check config**: validates VDFs, Depot references, paths, AppID conflicts and configuration integrity;
@@ -24,7 +24,7 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
 ## Quick start
 
 1. On first launch, follow the guide to choose the **SteamSDK path** (the folder containing `tools\ContentBuilder`) and sign in to Steam, or finish this later in Settings.
-2. Click **＋** at the top of the sidebar to create an App: enter a name and AppID, choose platforms and confirm the content folders. The default project folder root can be changed in Settings.
+2. Click **＋** at the top of the sidebar to create an App: enter a name and AppID. Then open the App and click **+ New depot** at the top right of the Depot card to add platform Depots. The default project folder root can be changed in Settings.
 3. Drag a game folder or archive into the window to import content, or create a Depot manually.
 4. Run **Check config** → **Check files** → **Preview upload**, then **Upload** once everything looks good.
 
@@ -33,7 +33,7 @@ A more modern, convenient Steam Pipe GUI with support for Windows, macOS, Linux,
 | Setting | Description |
 |---|---|
 | SDK path | Folder containing `tools\ContentBuilder`, e.g. `D:\SteamSDK`; choose it on first use |
-| Default project folder location | Parent folder for new App project folders; empty by default until you choose one |
+| Default project folder location | Parent folder for new App project folders; empty by default until you choose one in Settings or on the App page |
 | Steam account / password | Used for steamcmd sign-in; the account name is not an email, and the password is optional and encrypted (locally in the desktop app, on the server in web mode) |
 | Steamworks Web API key | Publisher-level key used for reading builds and publishing / rolling back; encrypted locally in the desktop app and stored on the server in web mode |
 | Language | 17 languages (Simplified / Traditional Chinese, English, 日本語, 한국어, Русский, Español, Português, Deutsch, Français, Italiano, Polski, Türkçe, Українська, ไทย, Tiếng Việt, Bahasa Indonesia) / follow system |

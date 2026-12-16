@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { computed, ref, onMounted, nextTick, watch } from 'vue'
 import gsap from 'gsap'
 import {
   state,
@@ -8,23 +8,14 @@ import {
   selectApp,
   wizardAppIdChanged,
   wizardNameChanged,
-  wizardTogglePlatform,
-  wizardMovePlatform,
-  wizardSetDepotId,
-  wizardSetRoot,
-  wizardPickRoot,
-  wizardLookup,
-  goSettings,
-  selectedPicks,
   publicName
 } from '../store.js'
-import { ExternalLink, GripVertical, BackendDepot, LoaderCircle, X, ChevronDown } from '../icons.js'
+import { ExternalLink, X, ChevronDown } from '../icons.js'
 import { useDialogA11y } from '../composables/useDialogA11y.js'
 import { useBackdropDismiss } from '../composables/useBackdropDismiss.js'
 import { t, listSeparator } from '../i18n/index.js'
 
 const el = ref(null)
-const lookedUp = ref('')
 const resolvedName = ref('')
 
 onMounted(() => {
@@ -57,7 +48,6 @@ const { onBackdropClick } = useBackdropDismiss(requestClose, {
   canClose: () => !w.value?.busy
 })
 const appIdOk = computed(() => /^\d+$/.test(String(w.value?.appId || '').trim()))
-const picked = computed(() => (w.value ? selectedPicks(w.value) : []))
 
 const knownApps = computed(() => {
   // 合并三处来源：密钥权限内的 App（英文名居多）、用过的 App（可能是中文名）、本地已有的 App 文件夹
@@ -84,17 +74,7 @@ const canSubmit = computed(() => {
   const v = w.value
   if (!v || v.busy) return false
   if (!v.name.trim() || !appIdOk.value) return false
-  if (!picked.value.length) return false
-  // DepotID 从后台回来时是数字，统一 String() 再判
-  const ids = picked.value.map((p) => String(p.depotId ?? '').trim())
-  if (ids.some((x) => !/^\d+$/.test(x))) return false
-  if (new Set(ids).size !== ids.length) return false
-  return picked.value.every((p) => String(p.contentRoot ?? '').trim())
-})
-
-const depotIdDup = computed(() => {
-  const ids = picked.value.map((p) => String(p.depotId ?? '').trim()).filter(Boolean)
-  return ids.length !== new Set(ids).size
+  return true
 })
 
 /* ---- AppID：快捷链接 + 已知 App 下拉 + 公开名称 ---- */
@@ -204,51 +184,11 @@ watch(
   () => resolveName()
 )
 
-const lk = computed(() => w.value?.lookup || null)
-
 function onAppIdBlur() {
   // 点下拉选项时先 blur：延迟关，保证 mousedown 能选中
   setTimeout(closeAppPick, 150)
   resolveName()
 }
-
-function doLookup(via) {
-  lookedUp.value = String(w.value?.appId || '').trim()
-  wizardLookup(via === 'steamcmd' ? 'steamcmd' : undefined)
-}
-
-/** 后台 depot 读回来会直接填进平台行，这里不再保留列表 */
-
-/* ---- 平台行拖拽排序：用指针事件，不用 HTML5 拖放 ----
- * draggable 会触发系统级拖动（鼠标带「移动/复制」光标），窗口里看着像在拖文件。
- * 从上到下的次序就是 DepotID +1 的次序；拖到哪一行就立刻换到哪一行（实时预览）。 */
-
-const dragId = ref('')
-
-function startDrag(id, e) {
-  if (e.button !== 0) return
-  dragId.value = id
-  e.preventDefault()
-  window.addEventListener('pointermove', onDragMove)
-  window.addEventListener('pointerup', endDrag)
-  window.addEventListener('pointercancel', endDrag)
-}
-
-function onDragMove(e) {
-  if (!dragId.value) return
-  const row = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-plat-id]')
-  const id = row?.dataset?.platId
-  if (id && id !== dragId.value) wizardMovePlatform(dragId.value, id)
-}
-
-function endDrag() {
-  dragId.value = ''
-  window.removeEventListener('pointermove', onDragMove)
-  window.removeEventListener('pointerup', endDrag)
-  window.removeEventListener('pointercancel', endDrag)
-}
-
-onBeforeUnmount(endDrag)
 
 /* ---- AppID 撞车：本地已经有 App 用这个 AppID ---- */
 
@@ -305,7 +245,6 @@ function goExisting() {
                   @focus="onAppIdFocus"
                   @blur="onAppIdBlur"
                   @keydown="onAppIdKey"
-                  @keyup.enter="doLookup"
                 />
                 <button
                   type="button"
@@ -398,129 +337,6 @@ function goExisting() {
           />
         </label>
 
-        <!-- 平台 -->
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-label text-muted">{{ t('平台') }}</span>
-            <button
-              class="ml-auto btn btn-sm no-drag"
-              :disabled="!appIdOk || lk?.busy"
-              @click="doLookup"
-            >
-              <LoaderCircle
-                v-if="lk?.busy"
-                :size="14"
-                :stroke-width="1.9"
-                class="mr-1.5 animate-spin"
-              />
-              <BackendDepot v-else :size="14" :stroke-width="1.8" class="mr-1.5" />
-              {{ lk?.busy ? t('读取中…') : t('读后台 Depot') }}
-            </button>
-          </div>
-
-          <!-- 读后台出错：原因 + 快捷处理 -->
-          <div
-            v-if="lk?.error"
-            class="rounded-card border px-3.5 py-2.5 text-label leading-relaxed"
-            :class="
-              lk.needsKey || lk.needsPassword
-                ? 'border-amber/26 bg-amber/6 text-amber'
-                : 'border-danger/24 bg-danger/6 text-danger'
-            "
-          >
-            <div class="whitespace-pre-wrap">{{ lk.error }}</div>
-            <div v-if="lk.needsKey || lk.needsPassword" class="mt-2 flex items-center gap-2 flex-wrap">
-              <button class="btn btn-sm px-2.5 " @click="closeWizard(); goSettings()">{{ t('去设置里配') }}</button>
-              <button
-                v-if="!state.hasApiKey"
-                class="btn btn-sm px-2.5 "
-                :disabled="lk.busy"
-                @click="doLookup('steamcmd')"
-              >
-                {{ t('用 steamcmd 再试一次') }}
-              </button>
-            </div>
-          </div>
-
-          <div v-if="lk?.awaitingPlatforms" class="flex items-center gap-1.5 text-micro text-faint">
-            <LoaderCircle :size="12" :stroke-width="2" class="animate-spin" />
-            {{ t('已读到 {n} 个 Depot，正在补平台信息…', { n: lk.pendingCount || 0 }) }}
-          </div>
-
-          <div
-            class="rounded-card border border-line overflow-hidden grid grid-cols-[14px_18px_max-content_108px_minmax(120px,1fr)_max-content] items-center gap-x-2"
-          >
-            <div
-              class="col-span-6 grid grid-cols-subgrid items-center px-3 h-10 text-micro text-muted tracking-wider uppercase"
-            >
-              <span />
-              <span />
-              <span class="whitespace-nowrap">{{ t('平台 ↑↓') }}</span>
-              <span>DepotID</span>
-              <span class="whitespace-nowrap">{{ t('内容目录') }}</span>
-              <span />
-            </div>
-
-            <TransitionGroup name="plat" tag="div" class="contents">
-              <div
-                v-for="p in w.platforms"
-                :key="p.id"
-                :data-plat-id="p.id"
-                class="col-span-6 grid grid-cols-subgrid items-center px-3 h-10 border-t border-line-soft transition-colors"
-                :class="[
-                  w.picks[p.id].on ? 'bg-accent/35' : '',
-                  dragId === p.id ? 'bg-accent/9 opacity-60' : ''
-                ]"
-              >
-                <span
-                  class="cursor-grab active:cursor-grabbing text-faint hover:text-muted select-none grid place-items-center touch-none"
-                  v-tip="t('拖动排序：从上到下就是 DepotID +1、+2… 的顺序')"
-                  @pointerdown="startDrag(p.id, $event)"
-                >
-                <GripVertical :size="12" :stroke-width="2" />
-              </span>
-              <input
-                type="checkbox"
-                :checked="w.picks[p.id].on"
-                class="accent-accent w-3.5 h-3.5"
-                @change="wizardTogglePlatform(p.id)"
-              />
-              <label
-                class="text-label cursor-pointer select-none truncate"
-                :class="w.picks[p.id].on ? 'text-ink' : 'text-faint'"
-                @click="wizardTogglePlatform(p.id)"
-              >
-                {{ p.label }}
-              </label>
-              <input
-                :value="w.picks[p.id].depotId"
-                :disabled="!w.picks[p.id].on"
-                placeholder="AppID+1"
-                class="h-7 px-2 rounded-input bg-surface border border-line text-label num outline-none focus:border-accent/45 placeholder:text-faint disabled:opacity-35 disabled:cursor-not-allowed"
-                @input="wizardSetDepotId(p.id, $event.target.value)"
-              />
-              <input
-                :value="w.picks[p.id].contentRoot"
-                :disabled="!w.picks[p.id].on"
-                class="h-7 px-2 rounded-input bg-surface border border-line text-micro font-mono outline-none focus:border-accent/45 disabled:opacity-35 disabled:cursor-not-allowed"
-                @input="wizardSetRoot(p.id, $event.target.value)"
-              />
-              <button
-                class="btn btn-sm px-2 shrink-0"
-                :disabled="!w.picks[p.id].on"
-                @click="wizardPickRoot(p.id)"
-              >
-                {{ t('选择…') }}
-              </button>
-              </div>
-            </TransitionGroup>
-          </div>
-
-        </div>
-
-        <div v-if="depotIdDup" class="text-label text-danger">
-          {{ t('DepotID 有重复 —— 同一个 App 下每个 DepotID 必须不一样。') }}
-        </div>
 
         <div
           v-if="w.error"
@@ -534,7 +350,7 @@ function goExisting() {
         <div class="flex-1" />
         <button class="btn" :disabled="w.busy" @click="requestClose">{{ t('取消') }}</button>
         <button class="btn btn-primary" :disabled="!canSubmit" @click="submitWizard">
-          {{ w.busy ? t('创建中…') : t('创建（{n} 个 Depot）', { n: picked.length }) }}
+          {{ w.busy ? t('创建中…') : t('创建') }}
         </button>
       </footer>
     </div>

@@ -50,6 +50,7 @@ export default {
 
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     '{name} erstellt ({n} Depot) und {made} Inhaltsordner angelegt|{name} erstellt ({n} Depots) und {made} Inhaltsordner angelegt',
+  '已创建 {name}': '{name} erstellt',
   '已创建 {name}（{n} 个 Depot）': '{name} erstellt ({n} Depot)|{name} erstellt ({n} Depots)',
   '已改名为 {name}': 'In {name} umbenannt',
   '已删除 {name}{dirs}{skip}': '{name} gelöscht{dirs}{skip}',

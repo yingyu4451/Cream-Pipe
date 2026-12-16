@@ -58,6 +58,7 @@ export default {
   // —— 폴더 / 앱 ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     '{name} 생성 완료 (Depot {n}개), 콘텐츠 폴더 {made}개 생성',
+  '已创建 {name}': '{name} 생성 완료',
   '已创建 {name}（{n} 个 Depot）': '{name} 생성 완료 (Depot {n}개)',
   '已改名为 {name}': '{name}(으)로 이름을 변경했습니다',
   '已删除 {name}{dirs}{skip}': '{name} 삭제 완료{dirs}{skip}',

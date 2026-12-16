@@ -59,6 +59,7 @@ export default {
   // —— Folder / app ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     '{name} dibuat ({n} depot) beserta {made} folder konten',
+  '已创建 {name}': '{name} dibuat',
   '已创建 {name}（{n} 个 Depot）': '{name} dibuat ({n} depot)',
   '已改名为 {name}': 'Diganti nama menjadi {name}',
   '已删除 {name}{dirs}{skip}': '{name} dihapus{dirs}{skip}',

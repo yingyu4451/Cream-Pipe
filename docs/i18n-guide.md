@@ -142,7 +142,7 @@ node scripts/i18n-check.mjs --dump src/renderer/src/components/TitleBar.vue
 英文、俄语、法语等用等宽拉丁字母，同样一句话通常比中文宽很多，翻译和组件要一起注意：
 
 - **按钮用短译**：登录凭据卡片的「删除登录凭证」「登录 Steam」在非中文里用短版（`Delete credentials` / `Sign in`、`Anmeldedaten löschen` / `Anmelden` 等），API 密钥卡片的保存按钮也保持简短。不要再把这些按钮改回长句。
-- **标签列不写死宽度**：`SettingsView` 的 SDK 检查列表、`AppHeader`、`DepotMatrix`、`EditDrawerAppSection`、`NewAppWizard` 平台表都用 `grid-cols-subgrid` + `max-content` 列，由最长译文决定列宽；不要改回 `w-28` / `w-22` 这类固定宽度。
+- **标签列不写死宽度**：`SettingsView` 的 SDK 检查列表、`AppHeader`、`DepotMatrix`、`EditDrawerAppSection` 都用 `grid-cols-subgrid` + `max-content` 列，由最长译文决定列宽；不要改回 `w-28` / `w-22` 这类固定宽度。
 - **成组的按钮不要被拆散**：`ConsoleLog` 工具栏、`HistoryView` 工具栏、`ActionBar` 右侧的「清空成就」用 `ml-auto` / 成组容器；放不下时整组换行并靠右，不会只剩一个按钮掉到下一行左侧。登录凭据卡片空间不够时才允许换行。
 - **设置页双栏断点**是 `min-[1400px]`：再窄时每栏装不下一行按钮（登录、密钥），所以改成单栏。不要改回 `xl:`。
 - 改完译文后，除了跑文案自检，最好在实际窗口里切到 `de` / `fr` / `ru` / `es` / `pl` / `vi` 看一眼设置页、工作台、编辑抽屉和新建 App 向导；至少要覆盖约 1400px 和 1120px 两个宽度。

@@ -84,6 +84,7 @@ export default {
     many: 'Створено {name} ({n} депо), папок вмісту: {made}',
     other: 'Створено {name} ({n} депо), папок вмісту: {made}'
   },
+  '已创建 {name}': 'Створено: {name}',
   '已创建 {name}（{n} 个 Depot）': {
     one: 'Створено {name} ({n} депо)',
     few: 'Створено {name} ({n} депо)',

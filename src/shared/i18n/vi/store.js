@@ -38,6 +38,7 @@ export default {
   '平台未知': "Nền tảng không xác định",
   '64 位': "64-bit",
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录': "Đã tạo {name} ({n} depot) và tạo {made} thư mục nội dung",
+  '已创建 {name}': 'Đã tạo {name}',
   '已创建 {name}（{n} 个 Depot）': "Đã tạo {name} ({n} depot)",
   '已改名为 {name}': "Đã đổi tên thành {name}",
   '已删除 {name}{dirs}{skip}': "Đã xóa {name}{dirs}{skip}",

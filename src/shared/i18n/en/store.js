@@ -59,6 +59,7 @@ export default {
   // —— 文件夹 / App ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     'Created {name} ({n} depot). Content folders set up: {made}|Created {name} ({n} depots). Content folders set up: {made}',
+  '已创建 {name}': 'Created {name}',
   '已创建 {name}（{n} 个 Depot）': 'Created {name} ({n} depot)|Created {name} ({n} depots)',
   '已改名为 {name}': 'Renamed to {name}',
   '已删除 {name}{dirs}{skip}': 'Deleted {name}{dirs}{skip}',

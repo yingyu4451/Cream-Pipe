@@ -85,6 +85,7 @@ export default {
     many: 'Utworzono {name} ({n} depotów); liczba utworzonych folderów zawartości: {made}',
     other: 'Utworzono {name} ({n} depotu); liczba utworzonych folderów zawartości: {made}'
   },
+  '已创建 {name}': 'Utworzono {name}',
   '已创建 {name}（{n} 个 Depot）': {
     one: 'Utworzono {name} ({n} depot)',
     few: 'Utworzono {name} ({n} depoty)',

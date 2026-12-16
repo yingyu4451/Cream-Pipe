@@ -60,6 +60,7 @@ export default {
   // Folder / app
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     'Criado {name} ({n} depot) com {made} pasta de conteúdo|Criado {name} ({n} depots) com {made} pastas de conteúdo',
+  '已创建 {name}': 'Criado: {name}',
   '已创建 {name}（{n} 个 Depot）': 'Criado {name} ({n} depot)|Criado {name} ({n} depots)',
   '已改名为 {name}': 'Renomeado para {name}',
   '已删除 {name}{dirs}{skip}': 'Excluído {name}{dirs}{skip}',

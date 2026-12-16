@@ -61,6 +61,7 @@ export default {
   // —— Cartelle / app ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     'Creazione di {name} completata ({n} depot), cartelle dei contenuti create: {made}',
+  '已创建 {name}': '{name} creato',
   '已创建 {name}（{n} 个 Depot）': 'Creazione di {name} completata ({n} depot)',
   '已改名为 {name}': 'Rinominato in {name}',
   '已删除 {name}{dirs}{skip}': 'Eliminato {name}{dirs}{skip}',

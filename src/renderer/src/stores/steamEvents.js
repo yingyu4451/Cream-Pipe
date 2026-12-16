@@ -1,6 +1,6 @@
 import { state } from './state.js'
 import { t } from '../i18n/index.js'
-import { applyPlatformsToDepotList, emptyLookup, finishWizardLookup } from './wizard-core.js'
+import { applyPlatformsToDepotList } from './wizard-core.js'
 
 /* ------------------------------------------------------------------ *
  *  主进程事件
@@ -51,34 +51,7 @@ function applyDepotPlatformEvent(ev) {
     }
   }
 
-  // 2) 新建 App 向导：补平台期间先不填行，等结果一次性填
-  const w = state.wizard
-  const lk = w?.lookup
-  if (w && lk?.awaitingPlatforms && String(lk.appId || '') === appId && String(w.appId || '').trim() === appId) {
-    if (ev.ok) {
-      finishWizardLookup(w, {
-        depots: applyPlatformsToDepotList(lk.depots || [], byId),
-        via: lk.via,
-        appIdKnown: lk.appIdKnown,
-        appName: lk.appName
-      })
-    } else {
-      w.lookup = {
-        ...emptyLookup(),
-        via: lk.via,
-        appIdKnown: lk.appIdKnown,
-        appName: lk.appName,
-        needsKey: !!ev.needsKey,
-        needsPassword: !!ev.needsPassword,
-        error: t('后台读到了 {n} 个 Depot，但补平台信息失败：{error}', {
-          n: (lk.depots || []).length,
-          error: ev.error || t('读不到后台')
-        })
-      }
-    }
-  }
-
-  // 3) 新建 Depot 侧栏
+  // 2) 新建 Depot 侧栏
   const s = state.depotSlide
   if (s && String(s.appId || '') === appId) {
     if (ev.ok) {
@@ -125,12 +98,6 @@ function applyAppMetaEvent(ev) {
         partnerAppCount: ev?.partnerAppCount ?? v.data.partnerAppCount
       }
     }
-  }
-
-  const w = state.wizard
-  if (w?.lookup && String(w.appId || '').trim() === appId && w.lookup.via === 'webapi') {
-    w.lookup.appIdKnown = known
-    if (name && !w.lookup.appName) w.lookup.appName = name
   }
 
   const s = state.depotSlide

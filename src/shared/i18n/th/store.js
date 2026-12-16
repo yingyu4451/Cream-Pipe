@@ -61,6 +61,7 @@ export default {
   // —— โฟลเดอร์ / แอป ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     'สร้าง {name} ({n} depot) และสร้างโฟลเดอร์เนื้อหา {made} โฟลเดอร์แล้ว',
+  '已创建 {name}': 'สร้าง {name} แล้ว',
   '已创建 {name}（{n} 个 Depot）': 'สร้าง {name} ({n} depot) แล้ว',
   '已改名为 {name}': 'เปลี่ยนชื่อเป็น {name} แล้ว',
   '已删除 {name}{dirs}{skip}': 'ลบ {name} แล้ว{dirs}{skip}',

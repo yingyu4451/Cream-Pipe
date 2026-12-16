@@ -45,6 +45,7 @@ export default {
   '64 位': '64 ビット',
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     '{name}（デポ {n} 個）を作成し、{made} 個のコンテンツフォルダを作成しました',
+  '已创建 {name}': '{name} を作成しました',
   '已创建 {name}（{n} 个 Depot）': '{name}（デポ {n} 個）を作成しました',
   '已改名为 {name}': '{name} に名前を変更しました',
   '已删除 {name}{dirs}{skip}': '{name} を削除しました{dirs}{skip}',

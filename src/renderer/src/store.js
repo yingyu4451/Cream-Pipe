@@ -72,17 +72,6 @@ export {
   closeWizard,
   wizardAppIdChanged,
   wizardNameChanged,
-  wizardTogglePlatform,
-  wizardMovePlatform,
-  wizardSetDepotId,
-  wizardSetRoot,
-  wizardPickRoot,
-  pickContentRoot,
-  wizardLookup,
-  wizardClearLookup,
-  wizardToggleSteamDepot,
-  wizardApplyAllSteam,
-  selectedPicks,
   submitWizard
 } from './stores/wizard.js'
 export {

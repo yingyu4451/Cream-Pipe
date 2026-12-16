@@ -59,6 +59,7 @@ export default {
   // —— 文件夹 / App ——
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录':
     'Créé {name} ({n} dépôt) avec {made} dossier de contenu|Créé {name} ({n} dépôts) avec {made} dossiers de contenu',
+  '已创建 {name}': 'Création de {name}',
   '已创建 {name}（{n} 个 Depot）': 'Créé {name} ({n} dépôt)|Créé {name} ({n} dépôts)',
   '已改名为 {name}': 'Renommé en {name}',
   '已删除 {name}{dirs}{skip}': 'Suppression de {name}{dirs}{skip}',

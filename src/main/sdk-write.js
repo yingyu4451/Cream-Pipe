@@ -321,7 +321,9 @@ export function createApp(spec, settings) {
   const dir = path.join(p.scriptsDir, name)
   if (fs.existsSync(dir)) return { ok: false, error: t('已经存在同名的 App：{name}', { name }) }
 
-  const specs = Array.isArray(spec.depots) && spec.depots.length ? spec.depots : [{ platform: 'win64' }]
+  // 新建 App 只创建 App 本身；Depot 一律在 App 详情里单独新建。
+  // 所以这里允许 depots 为空，不再偷偷塞一个默认 win64 Depot。
+  const specs = Array.isArray(spec.depots) ? spec.depots : []
   // 项目文件夹：各平台构建的父目录。用户没设置默认项目根目录时留空，
   // 此时每个 Depot 必须带明确的内容目录，项目文件夹取第一个内容目录的父目录。
   let projectDir =

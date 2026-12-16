@@ -38,6 +38,7 @@ export default {
   '平台未知': '平台未知',
   '64 位': '64 位元',
   '已创建 {name}（{n} 个 Depot），并建好 {made} 个内容目录': '已建立 {name}（{n} 個 Depot），並建立好 {made} 個內容資料夾',
+  '已创建 {name}': '已建立 {name}',
   '已创建 {name}（{n} 个 Depot）': '已建立 {name}（{n} 個 Depot）',
   '已改名为 {name}': '已重新命名為 {name}',
   '已删除 {name}{dirs}{skip}': '已刪除 {name}{dirs}{skip}',
