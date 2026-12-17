@@ -112,8 +112,6 @@ export default {
   'SteamPipe 文档': "SteamPipe belgeleri",
   'Steamworks 构建页': "Steamworks derleme sayfası",
   'GitHub 仓库': "GitHub deposu",
-  '开发者信息': 'Geliştirici bilgileri',
-  '开源协议': 'Açık kaynak lisansı',
   '构建历史': "Derleme geçmişi",
   '下的所有构建日志': "altındaki tüm derleme günlükleri",
   '最近': "Son",

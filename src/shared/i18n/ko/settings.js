@@ -149,8 +149,6 @@ export default {
   'SteamPipe 文档': 'SteamPipe 문서',
   'Steamworks 构建页': 'Steamworks 빌드 페이지',
   'GitHub 仓库': 'GitHub 저장소',
-  '开发者信息': '개발자 정보',
-  '开源协议': '오픈 소스 라이선스',
 
   // —— 빌드 기록 ——
   '构建历史': '빌드 기록',

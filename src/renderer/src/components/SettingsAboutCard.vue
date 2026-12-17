@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { ExternalLink, BookOpen, SquareArrowOutUpRight, Users } from '../icons.js'
+import { computed } from 'vue'
+import { ExternalLink, BookOpen, SquareArrowOutUpRight } from '../icons.js'
 import {
   state,
   checkUpdateNow,
@@ -10,14 +10,12 @@ import {
   openReleases
 } from '../store.js'
 import { t } from '../i18n/index.js'
-import SettingsDeveloperDialog from './SettingsDeveloperDialog.vue'
 
 /**
  * 关于 & 更新卡片：版本号、检查更新、下载/安装进度、文档与仓库外链。
  * 从 SettingsView.vue 抽出来。
  */
 const u = computed(() => state.update)
-const developerOpen = ref(false)
 
 const pct = computed(() => {
   const { got, total } = u.value
@@ -160,12 +158,6 @@ function openExternal(url) {
         <ExternalLink :size="13" :stroke-width="1.9" />
         {{ t('GitHub 仓库') }}
       </button>
-      <button class="btn no-drag" @click="developerOpen = true">
-        <Users :size="13" :stroke-width="1.9" />
-        {{ t('开发者信息') }}
-      </button>
     </div>
   </section>
-
-  <SettingsDeveloperDialog :open="developerOpen" @close="developerOpen = false" />
 </template>
