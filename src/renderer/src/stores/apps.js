@@ -7,6 +7,46 @@ import { clearVerify } from './sync.js'
 import { clearBuildPanel } from './buildPanel.js'
 import { clearPreflight } from './preflight.js'
 
+/* ------------------------------------------------------------------ *
+ *  选中 App 后预热后台 Depot 的平台信息
+ *
+ *  只在用户停留在这个 App 上一小段时间后才查；快速在多个 App 之间切换时
+ *  旧计时器会被取消，不会给路过的每个 App 都起一次 steamcmd。
+ * ------------------------------------------------------------------ */
+const PREFETCH_IDLE_MS = 900
+let prefetchTimer = null
+const prefetchedPlatformApps = new Set()
+
+function cancelPlatformPrefetch() {
+  if (prefetchTimer) {
+    clearTimeout(prefetchTimer)
+    prefetchTimer = null
+  }
+}
+
+function schedulePlatformPrefetch(dirName, detail) {
+  cancelPlatformPrefetch()
+  const appId = String(detail?.appId || '').trim()
+  if (!dirName || !detail || detail.error || !/^\d+$/.test(appId)) return
+  // 没有 Web API 访问时不做预热（会直接起 steamcmd，留给真正导入时再查）
+  if (!state.hasApiKey || prefetchedPlatformApps.has(appId)) return
+  prefetchTimer = setTimeout(() => {
+    prefetchTimer = null
+    if (state.selectedDir !== dirName || String(state.detail?.appId || '') !== appId) return
+    prefetchedPlatformApps.add(appId)
+    const localPlatforms = {}
+    for (const d of state.detail?.depots || []) {
+      if (d?.id && d?.platformId) localPlatforms[String(d.id)] = d.platformId
+    }
+    api.steam
+      .prefetchDepotPlatforms(appId, localPlatforms)
+      .then((r) => {
+        if (!r || r.ok === false) prefetchedPlatformApps.delete(appId)
+      })
+      .catch(() => prefetchedPlatformApps.delete(appId))
+  }, PREFETCH_IDLE_MS)
+}
+
 /* ---- SDK 里的构建脚本是否需要更新（顶栏提示） ---- */
 export async function refreshScriptUpdate() {
   try {
@@ -39,6 +79,7 @@ export async function updateBuildScripts() {
 
 export async function selectApp(dirName) {
   const dir = String(dirName || '')
+  cancelPlatformPrefetch()
   state.selectedDir = dir
   // 从「构建历史 / 设置」点左侧的 App，应该跳回工作台 —— 只换 selectedDir
   // 的话页面还停在原处，看起来像「点了没反应」
@@ -66,6 +107,7 @@ export async function selectApp(dirName) {
     if (state.selectedDir !== dir) return
     state.detail = d
     ensureActiveDepot()
+    schedulePlatformPrefetch(dir, d)
     state.settings = { ...state.settings, lastApp: dir }
     api.settings.save({ lastApp: dir })
   } catch (e) {

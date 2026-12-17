@@ -367,6 +367,32 @@ export function register(ctx) {
   })
 
   /**
+   * 选中 App 后的静默预热：只查 Depot 列表并补齐平台，不取构建/分支，也不改界面。
+   * 本地 vdf 已经知道平台的 Depot 交给 localPlatforms 带进来，只让 steamcmd 查缺的那几个。
+   */
+  handleIpc('api:prefetchDepotPlatforms', async (_e, { appId, localPlatforms } = {}) => {
+    const id = String(appId ?? '').trim()
+    if (!/^\d+$/.test(id)) return { ok: false }
+    const s = loadSettings()
+    const access = await readWebApiAccess()
+    // 没有 Web API 访问时预热会直接起 steamcmd；不做，留给真正导入时再查
+    if (!access.available) return { ok: true, skipped: true }
+    try {
+      const r = await getAppDepotVersions(access, id)
+      const local = localPlatforms && typeof localPlatforms === 'object' ? localPlatforms : {}
+      const list = summarizeAppDepots(r.depots || []).map((d) => {
+        if (d.platform) return d
+        const platform = String(local[String(d.depotId)] || '')
+        return platform ? { ...d, platform, platformLabel: PLATFORM_LABEL[platform] || platform } : d
+      })
+      resolveDepotPlatforms(id, s, list, _e.sender, null)
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: e.message }
+    }
+  })
+
+  /**
    * 拿后台的真实数据校验本地 vdf。
    * 这是「本地读不到的东西」唯一的真相来源：本地脚本只能说明你想传什么，
    * 后台才说明这个 App 下到底有哪些 Depot、哪些分支。

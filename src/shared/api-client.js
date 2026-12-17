@@ -107,6 +107,8 @@ export function createApi(io) {
       testKey: () => invoke('api:testKey'),
       verifyApp: (dirName, via, token) => invoke('api:verifyApp', { dirName, via, token }),
       appDepots: (appId, via, token) => invoke('api:appDepots', { appId, via, token }),
+      prefetchDepotPlatforms: (appId, localPlatforms) =>
+        invoke('api:prefetchDepotPlatforms', { appId, localPlatforms }),
       builds: (appId, via) => invoke('api:builds', { appId, via }),
       betas: (appId) => invoke('api:betas', { appId }),
       setBuildLive: (appId, buildId, branch) =>
