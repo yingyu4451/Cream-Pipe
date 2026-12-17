@@ -115,3 +115,7 @@ Windows 版使用随包的 `build.ps1` / `check.ps1`；Linux / macOS 使用 `res
 ## About
 
 Cream Pipe 是独立第三方工具，与 Valve 没有关联，也不是 Valve 或 Steam 官方产品。Steam、SteamPipe、Steamworks 等名称与标识归 Valve 所有。
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 发布。

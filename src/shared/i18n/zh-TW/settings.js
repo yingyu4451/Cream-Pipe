@@ -112,6 +112,8 @@ export default {
   'SteamPipe 文档': 'SteamPipe 文件',
   'Steamworks 构建页': 'Steamworks 建置頁面',
   'GitHub 仓库': 'GitHub 儲存庫',
+  '开发者信息': '開發者資訊',
+  '开源协议': '開源授權',
   '构建历史': '建置歷史',
   '下的所有构建日志': '下的所有建置日誌',
   '最近': '最近',

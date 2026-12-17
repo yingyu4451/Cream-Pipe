@@ -39,6 +39,7 @@ export {
   IconPlus as Plus,
   IconRefresh as RefreshCw,
   IconRocket as Rocket,
+  IconScale as Scale,
   IconSettings as Settings,
   IconShieldExclamation as ShieldAlert,
   IconShieldOff as ShieldOff,
@@ -50,5 +51,6 @@ export {
   IconTrophyOff as TrophyOff,
   IconUpload as Upload,
   IconTool as Wrench,
+  IconUsers as Users,
   IconX as X
 } from '@tabler/icons-vue'

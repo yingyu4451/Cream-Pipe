@@ -18,6 +18,7 @@ afterPack: ./scripts/after-pack.cjs
 files:
   - out/**
   - package.json
+  - LICENSE
   - '!**/*.map'
 
 # node-pty 是原生模块：.node / winpty 二进制不能待在 asar 里，必须解包到 asar.unpacked

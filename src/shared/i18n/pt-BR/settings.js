@@ -146,6 +146,8 @@ export default {
   'SteamPipe 文档': 'Documentação do SteamPipe',
   'Steamworks 构建页': 'Página de builds do Steamworks',
   'GitHub 仓库': 'Repositório no GitHub',
+  '开发者信息': 'Informações dos desenvolvedores',
+  '开源协议': 'Licença de código aberto',
 
   // Build history
   '构建历史': 'Histórico de builds',

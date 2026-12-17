@@ -112,6 +112,8 @@ export default {
   'SteamPipe 文档': "Tài liệu SteamPipe",
   'Steamworks 构建页': "Trang bản dựng Steamworks",
   'GitHub 仓库': "Kho GitHub",
+  '开发者信息': 'Thông tin nhà phát triển',
+  '开源协议': 'Giấy phép nguồn mở',
   '构建历史': "Lịch sử bản dựng",
   '下的所有构建日志': "— tất cả nhật ký bản dựng trong thư mục này",
   '最近': "Gần đây",

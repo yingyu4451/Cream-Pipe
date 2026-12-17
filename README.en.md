@@ -115,3 +115,7 @@ Windows uses the bundled `build.ps1` / `check.ps1`; Linux and macOS use `resourc
 ## About
 
 Cream Pipe is an independent third-party tool, not affiliated with Valve and not an official Valve or Steam product. Steam, SteamPipe, Steamworks and related names and marks belong to Valve.
+
+## License
+
+Released under the [MIT License](LICENSE).

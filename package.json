@@ -4,6 +4,7 @@
   "private": true,
   "description": "Cream Pipe — a modern GUI for Steam builds, depots, checking, previews, uploads and branches",
   "author": "YingYu",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/yingyu4451/Cream-Pipe.git"

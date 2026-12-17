@@ -35,6 +35,7 @@ fs.writeFileSync(
       name: 'cream-pipe-relay',
       version: pkg.version,
       private: true,
+      license: pkg.license,
       description: 'Cream Pipe Web API relay server',
       scripts: { start: 'node server/relay.mjs' }
     },
@@ -43,6 +44,7 @@ fs.writeFileSync(
   ) + '\n'
 )
 
+copy('LICENSE')
 copy('server/relay.mjs', 'server/relay.mjs')
 copy('deploy/cream-pipe-relay.service', 'deploy/cream-pipe-relay.service')
 copy('deploy/nginx.conf.example', 'deploy/nginx.conf.example')
