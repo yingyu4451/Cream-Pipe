@@ -48,8 +48,12 @@ export default {
     'Steam wymaga kodu Steam Guard — tego z zakładki „Steam Guard” w mobilnej aplikacji Steam lub z wiadomości e-mail',
   '验证码': 'Kod',
   '带验证码重试': 'Ponów z kodem',
-  '上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。':
-    'Przesłano. Został jeden krok: opublikuj ten build (gałąź docelowa wynika z vdf).',
+  '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
+    'Przesłano i automatycznie opublikowano na gałęzi „{branch}” (BuildID {id}).',
+  '上传成功，但未设置上线分支（BuildID {id}）。':
+    'Przesłano, ale nie ustawiono gałęzi publikacji (BuildID {id}).',
+  '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
+    'Przesłano, ale gałąź „{branch}” nie wskazuje jeszcze na ten build (BuildID {id}).',
   '知道了': 'Rozumiem',
 
   // —— NewDepotSlideover：nagłówek / odczyt backendu ——

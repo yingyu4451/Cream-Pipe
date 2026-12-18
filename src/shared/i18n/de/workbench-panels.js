@@ -36,8 +36,12 @@ export default {
     'Steam verlangt einen Steam-Guard-Code – den Code von der Seite „Steam Guard“ in der Steam-App auf dem Handy oder aus der E-Mail',
   '验证码': 'Code',
   '带验证码重试': 'Mit Code erneut versuchen',
-  '上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。':
-    'Upload erfolgreich. Noch ein Schritt: Schalte diesen Build live (der Ziel-Branch kommt aus der vdf).',
+  '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
+    'Upload erfolgreich – der Build wurde automatisch im Branch „{branch}“ live geschaltet (BuildID {id}).',
+  '上传成功，但未设置上线分支（BuildID {id}）。':
+    'Upload erfolgreich, aber es ist kein Live-Branch festgelegt (BuildID {id}).',
+  '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
+    'Upload erfolgreich, aber der Branch „{branch}“ zeigt noch nicht auf diesen Build (BuildID {id}).',
   '知道了': 'Verstanden',
 
   '新建 Depot': 'Neues Depot',

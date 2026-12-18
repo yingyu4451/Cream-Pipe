@@ -67,11 +67,12 @@ export default {
   '（{n} 个目录不在 buildsRoot 内，已跳过）': ' ({n} folder outside buildsRoot — skipped)| ({n} folders outside buildsRoot — skipped)',
 
   // —— 上传 / 构建结果 ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'No BuildID in this log — this wasn’t a real upload (preview uploads and local builds carry no BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'No BuildID in this log — can’t confirm the upload result; check the Steamworks backend',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'Upload finished, but no BuildID was found — check the Steamworks backend.',
+  '上传结果未确认': 'Upload result unconfirmed',
   '✔ 已上传：BuildID {id}': '✔ Uploaded: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': 'Uploaded {app} (BuildID {id})',
-  '已上传（BuildID {id}）': 'Uploaded (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Build scripts are out of date ({files}) — preview upload aborted. Click “Build scripts need updating” at the top right to sync, then try again.',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -93,7 +94,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · structure and exclusion rules check out',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · restart Steam to download it from this machine',
   '{who} · 空跑成功，没有上传任何东西': '{who} · dry run succeeded — nothing was uploaded',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · set this build live in Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (all apps)',
   '(全部)': '(all)',
 

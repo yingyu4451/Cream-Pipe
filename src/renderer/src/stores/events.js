@@ -5,7 +5,7 @@ import { toast } from './toast.js'
 import { handleDepotPlatforms, handleAppMeta } from './steamEvents.js'
 import { reloadDetail } from './appData.js'
 import { loadHistory } from './apps.js'
-import { pushLog, verifyUploadedBuild } from './run.js'
+import { pushLog, recordFormalUpload } from './run.js'
 import { loadLocalStatus, setStep } from './local-server.js'
 
 export function wireEvents() {
@@ -56,7 +56,8 @@ export function wireEvents() {
     const runTarget = state.runTarget || {
       dirName: state.selectedDir || '',
       appId: String(state.detail?.appId || ''),
-      appName: state.selectedDir || ''
+      appName: state.selectedDir || '',
+      setLive: ''
     }
     state.runTarget = null
     const appName = runTarget.appName || ''
@@ -105,42 +106,40 @@ export function wireEvents() {
       }
     }
 
-    // 正式上传成功 -> 记下来，界面上给一个直接跳 Steamworks 的入口
-    // 本地服务器构建不算上传 —— 一个字节都没到 Steam
-    if (code === 0 && kind === 'build' && !wasPreview && !wasLocal) {
-      state.uploaded = { appId: runTarget.appId || '', dirName: targetDir, at: Date.now() }
-      // 从这次运行的日志里取 BuildID，只汇报「已上传」，不核对后台最新构建
-      void verifyUploadedBuild(
-        String(runTarget.appId || ''),
-        (targetLogs || []).map((l) => l.line),
+    // 正式上传成功：结果横幅、Toast 和系统通知都要区分分支与后台实际状态。
+    // 本地服务器构建 / 预览上传不算正式上传 —— 一个字节都没到 Steam。
+    const formalUpload = code === 0 && kind === 'build' && !wasPreview && !wasLocal
+    if (formalUpload) {
+      void recordFormalUpload({
+        appId: String(runTarget.appId || ''),
+        dirName: targetDir,
         appName,
-        targetDir
-      )
+        setLive: runTarget.setLive || '',
+        logs: (targetLogs || []).map((l) => l.line)
+      })
     }
 
-    // 系统通知：不用盯着窗口看
-    const title =
-      code !== 0
-        ? t('出错了')
-        : kind === 'check'
-          ? t('检查配置通过')
-          : wasLocal
-            ? t('内容已送进本地服务器')
-            : wasPreview
-              ? t('预览完成')
-              : t('上传完成')
+    // 非正式上传的系统通知：不用盯着窗口看
+    const title = code !== 0
+      ? t('出错了')
+      : kind === 'check'
+        ? t('检查配置通过')
+        : wasLocal
+          ? t('内容已送进本地服务器')
+          : wasPreview
+            ? t('预览完成')
+            : t('上传完成')
     const who = appName || t('全部 App')
-    const body =
-      code !== 0
-        ? t('{who} · 退出码 {code}', { who, code })
-        : kind === 'check'
-          ? t('{who} · 结构与排除规则都没问题', { who })
-          : wasLocal
-            ? t('{who} · 重启 Steam 后就能从本机下到', { who })
-            : wasPreview
-              ? t('{who} · 空跑成功，没有上传任何东西', { who })
-              : t('{who} · 去 Steamworks 把这次构建上线', { who })
-    api.notify(title, body).catch(() => {})
+    const body = code !== 0
+      ? t('{who} · 退出码 {code}', { who, code })
+      : kind === 'check'
+        ? t('{who} · 结构与排除规则都没问题', { who })
+        : wasLocal
+          ? t('{who} · 重启 Steam 后就能从本机下到', { who })
+          : wasPreview
+            ? t('{who} · 空跑成功，没有上传任何东西', { who })
+            : ''
+    if (!formalUpload) api.notify(title, body).catch(() => {})
 
     reloadDetail()
     if (kind === 'build') loadHistory()

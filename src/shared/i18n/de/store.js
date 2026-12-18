@@ -57,11 +57,12 @@ export default {
   '，连同 {n} 个内容目录': ', samt {n} Inhaltsordner|, samt {n} Inhaltsordnern',
   '（{n} 个目录不在 buildsRoot 内，已跳过）': ' ({n} Ordner außerhalb von buildsRoot – übersprungen)| ({n} Ordner außerhalb von buildsRoot – übersprungen)',
 
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'Kein BuildID in diesem Protokoll – das war kein echter Upload (Vorschau und lokale Builds enthalten keine BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Kein BuildID in diesem Protokoll – das Upload-Ergebnis lässt sich nicht bestätigen; prüfe es im Steamworks-Backend',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'Der Upload ist beendet, aber es wurde kein BuildID gefunden – prüfe das Steamworks-Backend.',
+  '上传结果未确认': 'Upload-Ergebnis nicht bestätigt',
   '✔ 已上传：BuildID {id}': '✔ Hochgeladen: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': '{app} hochgeladen (BuildID {id})',
-  '已上传（BuildID {id}）': 'Hochgeladen (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Build-Skripte sind veraltet ({files}) – Upload-Vorschau abgebrochen: Klicke oben rechts auf „Build-Skripte veraltet“, synchronisiere und versuche es erneut',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -82,7 +83,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · Struktur und Ausschlussregeln in Ordnung',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · nach einem Steam-Neustart von diesem Rechner herunterladbar',
   '{who} · 空跑成功，没有上传任何东西': '{who} · Testlauf erfolgreich – nichts wurde hochgeladen',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · schalte diesen Build in Steamworks live',
   '> check.ps1（所有 App）': '> check.ps1 (alle Apps)',
   '(全部)': '(alle)',
 

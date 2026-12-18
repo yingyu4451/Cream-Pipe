@@ -44,8 +44,12 @@ export default {
     'Steam memerlukan kode Steam Guard — kode di halaman "Steam Guard" aplikasi Steam di ponsel atau di email',
   '验证码': 'Kode',
   '带验证码重试': 'Coba lagi dengan kode',
-  '上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。':
-    'Unggahan berhasil. Satu langkah lagi: terbitkan build ini (cabang tujuan ditentukan oleh vdf).',
+  '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
+    'Unggahan berhasil dan build otomatis diterbitkan ke cabang “{branch}” (BuildID {id}).',
+  '上传成功，但未设置上线分支（BuildID {id}）。':
+    'Unggahan berhasil, tetapi cabang terbit belum diatur (BuildID {id}).',
+  '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
+    'Unggahan berhasil, tetapi cabang “{branch}” belum menunjuk ke build ini (BuildID {id}).',
   '知道了': 'Mengerti',
 
   // —— NewDepotSlideover: header / backend read ——

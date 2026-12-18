@@ -70,11 +70,12 @@ export default {
     ' ({n} cartella fuori da buildsRoot, saltata)| ({n} cartelle fuori da buildsRoot, saltate)',
 
   // —— Caricamento / risultato della build ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    "Nessun BuildID in questo log: non è un caricamento reale (l'anteprima e le build locali non hanno BuildID)",
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Nessun BuildID in questo log: impossibile confermare il risultato del caricamento; verificalo nel backend di Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'Il caricamento è terminato, ma non è stato trovato alcun BuildID: verifica il backend di Steamworks.',
+  '上传结果未确认': 'Risultato del caricamento non confermato',
   '✔ 已上传：BuildID {id}': '✔ Caricato: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': 'Caricato {app} (BuildID {id})',
-  '已上传（BuildID {id}）': 'Caricato (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Gli script di build non sono aggiornati ({files}): anteprima del caricamento interrotta. Fai clic su «Script di build da aggiornare» in alto a destra per sincronizzare e riprova',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -96,7 +97,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · struttura e regole di esclusione a posto',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · dopo il riavvio di Steam potrai scaricarli da questa macchina',
   '{who} · 空跑成功，没有上传任何东西': '{who} · esecuzione di prova riuscita, nulla è stato caricato',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · pubblica questa build su Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (tutte le app)',
   '(全部)': '(tutte)',
 

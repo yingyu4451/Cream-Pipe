@@ -3,30 +3,101 @@ import { api } from './api.js'
 import { t, listSeparator } from '../i18n/index.js'
 import { toast } from './toast.js'
 import { refreshScriptUpdate } from './apps.js'
+import { autoLiveBranch, extractBuildId, branchLiveStatus } from '../../../shared/upload-result.js'
 
 /* ------------------------------------------------------------------ *
- *  上传完成提示：从日志里取 BuildID，只汇报「已上传」，不去核对后台最新构建
+ *  正式上传完成：按 SetLive 与后台分支指向，区分上线结果
  * ------------------------------------------------------------------ */
 
-export async function verifyUploadedBuild(appId, logs, appName = '', dirName = '') {
+let uploadToken = 0
+
+function notifyResult(title, body) {
+  return api.notify(title, body).catch(() => {})
+}
+
+/**
+ * 后台核对分支是否真的指向本次构建。刚退出时偶尔会读到旧指向，所以隔一会儿再查一次；
+ * 无 Web API 密钥 / 查询失败不改口，仍按 SetLive 的本地结果展示。
+ */
+async function confirmAutoLive({ token, appId, appName, branch, buildId }) {
+  if (!/^\d+$/.test(appId) || !branch) return
+  const who = appName || t('全部 App')
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 1500))
+    if (state.uploaded?.token !== token) return
+    let res
+    try {
+      res = await api.steam.betas(appId)
+    } catch {
+      return
+    }
+    if (!res?.ok) return
+    if (state.uploaded?.token !== token) return
+    const live = branchLiveStatus(res.betas, branch, buildId)
+    if (live === 'live') {
+      state.uploaded = { ...state.uploaded, liveVerified: true }
+      return
+    }
+    // 私有分支可能不在 GetAppBetas 的返回里；读不到不等于没上线，别误报
+    if (live === 'missing') return
+    if (attempt === 0) continue
+    state.uploaded = { ...state.uploaded, status: 'live-failed' }
+    const message = t('上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。', {
+      branch,
+      id: buildId
+    })
+    toast(message, 'bad')
+    notifyResult(t('上传完成'), `${who} · ${message}`)
+    return
+  }
+}
+
+export async function recordFormalUpload({
+  appId = '',
+  dirName = '',
+  appName = '',
+  setLive = '',
+  logs = []
+} = {}) {
   const id = String(appId || '')
-  if (!id) return
-  const text = (Array.isArray(logs) ? logs : []).join('\n')
-  const hits = [...text.matchAll(/\(BuildID\s+(\d+)\)/g)]
-  const buildId = hits.length ? hits[hits.length - 1][1] : ''
+  const buildId = extractBuildId(logs)
+  const who = appName || t('全部 App')
   if (!buildId) {
-    pushLogTo(dirName, 'system', t('这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）'))
+    pushLogTo(
+      dirName,
+      'system',
+      t('这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认')
+    )
+    state.uploaded = null
+    const message = t('上传结束，但没读到 BuildID，请到 Steamworks 后台确认。')
+    toast(message, 'bad')
+    notifyResult(t('上传结果未确认'), `${who} · ${message}`)
     return
   }
   pushLogTo(dirName, 'system', t('✔ 已上传：BuildID {id}', { id: buildId }))
-  if (state.uploaded && state.uploaded.dirName === dirName) {
-    state.uploaded = { ...state.uploaded, buildId }
+
+  const branch = autoLiveBranch(setLive)
+  const token = ++uploadToken
+  const base = { appId: id, dirName, buildId, branch, at: Date.now(), token }
+
+  // 没有设置有效的 SetLive 分支：只上传、不上线，引导去「生成版本上线」
+  if (!branch) {
+    state.uploaded = { ...base, status: 'not-live' }
+    const message = t('上传成功，但未设置上线分支（BuildID {id}）。', { id: buildId })
+    toast(message)
+    notifyResult(t('上传完成'), `${who} · ${message}`)
+    return
   }
-  toast(
-    appName
-      ? t('已上传 {app}（BuildID {id}）', { app: appName, id: buildId })
-      : t('已上传（BuildID {id}）', { id: buildId })
-  )
+
+  // 设置了分支：steamcmd 会按 SetLive 自动上线；后台是否真的指向本次构建再异步核对
+  state.uploaded = { ...base, status: 'live', liveVerified: false }
+  const message = t('上传成功，已自动上线到「{branch}」分支（BuildID {id}）。', {
+    branch,
+    id: buildId
+  })
+  toast(message)
+  notifyResult(t('上传完成'), `${who} · ${message}`)
+  await confirmAutoLive({ token, appId: id, appName, branch, buildId })
 }
 
 /* ------------------------------------------------------------------ *
@@ -48,7 +119,8 @@ function captureRunTarget() {
   return {
     dirName: dir,
     appId: String(live?.appId ?? scanned?.appId ?? ''),
-    appName: dir
+    appName: dir,
+    setLive: String(live?.setLive ?? scanned?.setLive ?? '')
   }
 }
 

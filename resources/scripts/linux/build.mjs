@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// steam-sdk-tool:script-version 3
+// steam-sdk-tool:script-version 4
 /**
  * build.mjs — Linux 版 SteamPipe 构建/上传脚本（独立于 Windows 的 build.ps1）
  *
@@ -480,6 +480,10 @@ async function main() {
 
   const appText = readUtf8(appVdf)
   const parseText = appText.replace(/\/\/.*$/gm, '')
+  // SetLive：上传成功后 Steam 会自动把这次构建设为这个分支的 live；default / public 在 SetLive 里无效
+  const setLiveMatch = parseText.match(/^\s*"SetLive"\s+"([^"]*)"/im)
+  const setLiveRaw = setLiveMatch ? setLiveMatch[1].trim() : ''
+  const setLive = setLiveRaw && !['default', 'public'].includes(setLiveRaw) ? setLiveRaw : ''
   const buildOutputRaw = findBuildOutput(parseText)
   const buildOutput = resolveContentRoot(buildOutputRaw, path.dirname(appVdf))
   const appId = findAppId(parseText)
@@ -651,6 +655,7 @@ async function main() {
       if (ok) {
         console.log('OK: build finished.')
         if (opts.preview) console.log('    (preview only - nothing was uploaded)')
+        else if (setLive) console.log(`    SetLive: ${setLive}`)
         else {
           console.log('    Next: Steamworks partner site -> your app -> Builds,')
           console.log('          then set the build live on the branch you want.')

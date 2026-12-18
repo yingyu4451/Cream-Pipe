@@ -1,4 +1,4 @@
-﻿# steam-sdk-tool:script-version 4
+﻿# steam-sdk-tool:script-version 5
 #Requires -Version 5.1
 <#
     build.ps1 - upload one Steam app build with the single shared SDK.
@@ -173,6 +173,13 @@ $appText = Get-Content -LiteralPath $appVdf -Raw -Encoding UTF8
 # 日志里就会出现 Depots : 2 却只建了 1 个 depot 的假象。
 # （check.ps1 一直按去注释后的文本解析，这里对齐。）
 $parseText = [regex]::Replace($appText, '(?m)//.*$', '')
+
+# SetLive：上传成功后 Steam 会自动把这次构建设为这个分支的 live；default / public 在 SetLive 里无效
+$setLive = ''
+if ($parseText -match '(?im)^\s*"SetLive"\s+"([^"]*)"') {
+    $setLive = $Matches[1].Trim()
+    if ($setLive -in @('default', 'public')) { $setLive = '' }
+}
 
 # 日志和构建缓存跟着 BuildOutput 走：每个 App 的缓存目录是分开的，
 # 写死在 ContentBuilder\output 会读不到别的 App 的日志。
@@ -410,6 +417,8 @@ try {
             Write-Host "OK: build finished." -ForegroundColor Green
             if ($Preview) {
                 Write-Host "    (preview only - nothing was uploaded)" -ForegroundColor Yellow
+            } elseif ($setLive) {
+                Write-Host "    SetLive: $setLive" -ForegroundColor Gray
             } else {
                 Write-Host "    Next: Steamworks partner site -> your app -> Builds," -ForegroundColor Gray
                 Write-Host "          then set the build live on the branch you want." -ForegroundColor Gray

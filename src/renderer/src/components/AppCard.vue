@@ -6,7 +6,8 @@ defineProps({
   app: { type: Object, required: true },
   folder: { type: String, default: '' },
   selected: { type: Boolean, default: false },
-  dimmed: { type: Boolean, default: false }
+  dimmed: { type: Boolean, default: false },
+  dragging: { type: Boolean, default: false }
 })
 defineEmits(['pointerdown', 'click'])
 </script>
@@ -20,7 +21,8 @@ defineEmits(['pointerdown', 'click'])
       selected
         ? 'border-accent bg-accent/16'
         : 'border-rule/45 bg-surface hover:border-rule/75 hover:bg-surface-3/45',
-      dimmed ? 'opacity-0' : ''
+      dimmed ? 'opacity-0' : '',
+      dragging ? 'pointer-events-none' : ''
     ]"
     :aria-current="selected ? 'true' : undefined"
     v-tip="t('拖动调整顺序/分类；点击切换到 {name}', { name: app.dirName })"

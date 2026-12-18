@@ -69,11 +69,12 @@ export default {
     ' ({n} pasta fora do buildsRoot — ignorada)| ({n} pastas fora do buildsRoot — ignoradas)',
 
   // Upload / build results
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'Este log não tem BuildID — não foi um envio de verdade (pré-visualização e builds locais não geram BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Este log não tem BuildID — não foi possível confirmar o resultado do envio; verifique no backend do Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'O envio terminou, mas o BuildID não foi encontrado — verifique o backend do Steamworks.',
+  '上传结果未确认': 'Resultado do envio não confirmado',
   '✔ 已上传：BuildID {id}': '✔ Enviado: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': '{app} enviado (BuildID {id})',
-  '已上传（BuildID {id}）': 'Enviado (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Os scripts de build estão desatualizados ({files}) — pré-visualização de upload cancelada: clique em “Scripts de build desatualizados” no canto superior direito para sincronizar e tente novamente',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -96,7 +97,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · estrutura e regras de exclusão estão corretas',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · reinicie a Steam para baixar desta máquina',
   '{who} · 空跑成功，没有上传任何东西': '{who} · execução de teste concluída — nada foi enviado',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · publique este build no Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (todos os apps)',
   '(全部)': '(todos)',
 

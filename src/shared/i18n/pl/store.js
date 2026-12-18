@@ -108,11 +108,12 @@ export default {
   },
 
   // —— przesyłanie / wyniki builda ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'W tym logu nie ma BuildID — to nie było prawdziwe przesyłanie (podgląd i buildy lokalne nie mają BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'W tym logu nie ma BuildID — nie można potwierdzić wyniku przesyłania; sprawdź go w backendzie Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'Przesyłanie zakończone, ale nie znaleziono BuildID — sprawdź backend Steamworks.',
+  '上传结果未确认': 'Wynik przesyłania niepotwierdzony',
   '✔ 已上传：BuildID {id}': '✔ Przesłano: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': 'Przesłano {app} (BuildID {id})',
-  '已上传（BuildID {id}）': 'Przesłano (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Skrypty builda nie są aktualne ({files}) — przerwano podgląd przesyłania: kliknij „Skrypty builda wymagają aktualizacji” w prawym górnym rogu, zsynchronizuj i spróbuj ponownie',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -135,7 +136,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · struktura i reguły wykluczeń są w porządku',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · po restarcie Steam będzie do pobrania z tego komputera',
   '{who} · 空跑成功，没有上传任何东西': '{who} · przebieg testowy zakończony — nic nie przesłano',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · opublikuj ten build w Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (wszystkie aplikacje)',
   '(全部)': '(wszystkie)',
 

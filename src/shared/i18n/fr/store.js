@@ -67,11 +67,12 @@ export default {
   '（{n} 个目录不在 buildsRoot 内，已跳过）': ' ({n} dossier hors buildsRoot ignoré)| ({n} dossiers hors buildsRoot ignorés)',
 
   // —— 上传 / 构建结果 ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'Aucun BuildID dans ce journal — ce n’était pas un envoi réel (un aperçu ou un build local n’en produit pas)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Aucun BuildID dans ce journal — impossible de confirmer le résultat de l’envoi ; vérifiez-le dans le backend Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'L’envoi est terminé, mais aucun BuildID n’a été trouvé — vérifiez le backend Steamworks.',
+  '上传结果未确认': 'Résultat de l’envoi non confirmé',
   '✔ 已上传：BuildID {id}': '✔ Envoyé : BuildID {id}',
-  '已上传 {app}（BuildID {id}）': '{app} envoyé (BuildID {id})',
-  '已上传（BuildID {id}）': 'Envoyé (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Scripts de build obsolètes ({files}) — aperçu de l’envoi interrompu : cliquez sur « Scripts de build à mettre à jour » en haut à droite pour synchroniser, puis réessayez',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -93,7 +94,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · structure et règles d’exclusion conformes',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · redémarrez Steam pour le télécharger depuis cette machine',
   '{who} · 空跑成功，没有上传任何东西': '{who} · exécution à blanc réussie, rien n’a été envoyé',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · publiez ce build dans Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (toutes les apps)',
   '(全部)': '(toutes)',
 

@@ -256,7 +256,12 @@ function doDeleteFolder(id) {
         </button>
       </div>
 
-      <TransitionGroup name="app-reorder" tag="div" class="flex flex-col gap-2">
+      <TransitionGroup
+        name="app-reorder"
+        tag="div"
+        class="flex flex-col gap-2"
+        :class="drag.active ? 'cursor-grabbing' : ''"
+      >
         <!-- 文件夹：容器包住子卡片，展开/折叠用 grid-rows 过渡 -->
         <template v-for="row in rows" :key="row.key">
           <div
@@ -378,6 +383,7 @@ function doDeleteFolder(id) {
                     :folder="row.folder.id"
                     :selected="state.selectedDir === app.dirName"
                     :dimmed="drag.active && drag.dir === app.dirName"
+                    :dragging="drag.active"
                     @pointerdown="(e) => onCardPointerDown(e, app)"
                     @click="onCardClick(app)"
                   />
@@ -407,6 +413,7 @@ function doDeleteFolder(id) {
             folder=""
             :selected="state.selectedDir === row.app.dirName"
             :dimmed="drag.active && drag.dir === row.app.dirName"
+            :dragging="drag.active"
             @pointerdown="(e) => onCardPointerDown(e, row.app)"
             @click="onCardClick(row.app)"
           />

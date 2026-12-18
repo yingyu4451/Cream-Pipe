@@ -109,7 +109,6 @@ export {
   confirmDelete
 } from './stores/appDialogs.js'
 export {
-  verifyUploadedBuild,
   clearLogs,
   runCheck,
   runBuild,

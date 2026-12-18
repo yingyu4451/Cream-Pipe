@@ -67,11 +67,12 @@ export default {
   '（{n} 个目录不在 buildsRoot 内，已跳过）': ' ({n} carpeta fuera de buildsRoot; omitida)| ({n} carpetas fuera de buildsRoot; omitidas)',
 
   // —— 上传 / 构建结果 ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'Este registro no tiene BuildID: no fue una subida real (la vista previa y las compilaciones locales no llevan BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Este registro no tiene BuildID: no se pudo confirmar el resultado de la subida; compruébalo en el backend de Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'La subida terminó, pero no se encontró el BuildID; compruébalo en el backend de Steamworks.',
+  '上传结果未确认': 'Resultado de la subida sin confirmar',
   '✔ 已上传：BuildID {id}': '✔ Subido: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': 'Se subió {app} (BuildID {id})',
-  '已上传（BuildID {id}）': 'Subido (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Los scripts de compilación no están actualizados ({files}); se canceló la vista previa de subida: pulsa “Scripts de compilación desactualizados” arriba a la derecha para sincronizar y vuelve a intentarlo',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -93,7 +94,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · la estructura y las reglas de exclusión están bien',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · reinicia Steam para descargarlo desde esta máquina',
   '{who} · 空跑成功，没有上传任何东西': '{who} · ejecución de prueba correcta, no se subió nada',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · publica esta compilación en Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (todas las apps)',
   '(全部)': '(todas)',
 

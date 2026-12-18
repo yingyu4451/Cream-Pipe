@@ -128,12 +128,42 @@ watch(
   }
 )
 
-/** 上传成功横幅只属于跑这次上传的 App，切到别的 App 不显示 */
+/** 上传结果横幅只属于跑这次上传的 App，切到别的 App 不显示 */
 const uploaded = computed(() => {
   const u = state.uploaded
   if (!u) return null
   if (u.dirName && u.dirName !== state.selectedDir) return null
   return u
+})
+
+const uploadSummary = computed(() => {
+  const u = uploaded.value
+  if (!u) return null
+  if (u.status === 'not-live') {
+    return {
+      tone: 'warn',
+      text: t('上传成功，但未设置上线分支（BuildID {id}）。', { id: u.buildId || '' }),
+      canGoLive: true
+    }
+  }
+  if (u.status === 'live-failed') {
+    return {
+      tone: 'warn',
+      text: t('上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。', {
+        branch: u.branch || '',
+        id: u.buildId || ''
+      }),
+      canGoLive: true
+    }
+  }
+  return {
+    tone: 'ok',
+    text: t('上传成功，已自动上线到「{branch}」分支（BuildID {id}）。', {
+      branch: u.branch || '',
+      id: u.buildId || ''
+    }),
+    canGoLive: false
+  }
 })
 
 watch(
@@ -275,7 +305,7 @@ const exitTone = computed(() => {
       </div>
     </Transition>
 
-    <!-- 上传成功后：还差「上线」这一步 -->
+    <!-- 上传结果：自动上线成功 / 未设置分支 / 自动上线未生效 -->
     <Transition
       enter-active-class="transition duration-200"
       enter-from-class="opacity-0 -translate-y-2"
@@ -283,18 +313,37 @@ const exitTone = computed(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="uploaded"
-        class="px-5 py-2.5 border-b border-success/25 bg-success/[0.06] flex items-center gap-3 shrink-0"
+        v-if="uploadSummary"
+        class="px-5 py-2.5 border-b flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0"
+        :class="
+          uploadSummary.tone === 'ok'
+            ? 'border-success/25 bg-success/[0.06]'
+            : 'border-amber/25 bg-amber/6'
+        "
       >
-        <Check :size="16" :stroke-width="2.4" class="text-success shrink-0" />
-        <span class="text-body text-success">
-          {{ t('上传成功。还差一步：将这次构建上线（目标分支由 vdf 决定）。') }}
+        <Check
+          v-if="uploadSummary.tone === 'ok'"
+          :size="16"
+          :stroke-width="2.4"
+          class="text-success shrink-0"
+        />
+        <TriangleAlert v-else :size="16" :stroke-width="1.9" class="text-amber shrink-0" />
+        <span
+          class="text-body min-w-0 flex-1 basis-[220px]"
+          :class="uploadSummary.tone === 'ok' ? 'text-success' : 'text-amber'"
+        >
+          {{ uploadSummary.text }}
         </span>
-        <div class="flex-1" />
-        <button class="btn no-drag" @click="openBuildsDialog(uploaded.buildId || '')">
-          {{ t('上线') }}
-        </button>
-        <button class="btn no-drag" @click="state.uploaded = null">{{ t('知道了') }}</button>
+        <div class="ml-auto flex items-center gap-2 shrink-0">
+          <button
+            v-if="uploadSummary.canGoLive"
+            class="btn no-drag shrink-0"
+            @click="openBuildsDialog(uploaded?.buildId || '')"
+          >
+            {{ t('上线') }}
+          </button>
+          <button class="btn no-drag shrink-0" @click="state.uploaded = null">{{ t('知道了') }}</button>
+        </div>
       </div>
     </Transition>
 

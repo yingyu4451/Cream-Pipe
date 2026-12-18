@@ -67,11 +67,12 @@ export default {
   '（{n} 个目录不在 buildsRoot 内，已跳过）': ' ({n} folder di luar buildsRoot dilewati)',
 
   // —— Upload / build results ——
-  '这次日志里没有 BuildID —— 不是正式上传（Preview / 本地构建都不带 BuildID）':
-    'Tidak ada BuildID di log ini — bukan unggahan resmi (pratinjau / build lokal tidak menyertakan BuildID)',
+  '这次日志里没有 BuildID —— 无法确认正式上传结果，请到 Steamworks 后台确认':
+    'Tidak ada BuildID di log ini — hasil unggahan resmi tidak dapat dipastikan; periksa di backend Steamworks',
+  '上传结束，但没读到 BuildID，请到 Steamworks 后台确认。':
+    'Unggahan selesai, tetapi BuildID tidak ditemukan — periksa backend Steamworks.',
+  '上传结果未确认': 'Hasil unggahan belum dipastikan',
   '✔ 已上传：BuildID {id}': '✔ Terunggah: BuildID {id}',
-  '已上传 {app}（BuildID {id}）': '{app} terunggah (BuildID {id})',
-  '已上传（BuildID {id}）': 'Terunggah (BuildID {id})',
   '构建脚本不是最新（{files}），已中止预览上传：点右上角「构建脚本需更新」同步后再试':
     'Skrip build belum terbaru ({files}) — pratinjau unggahan dihentikan: klik "Skrip build perlu diperbarui" di kanan atas untuk menyinkronkan, lalu coba lagi',
   '构建脚本不是最新（{files}），已中止上传：点右上角「构建脚本需更新」同步后再试':
@@ -93,7 +94,6 @@ export default {
   '{who} · 结构与排除规则都没问题': '{who} · struktur dan aturan pengecualian tidak bermasalah',
   '{who} · 重启 Steam 后就能从本机下到': '{who} · mulai ulang Steam untuk mengunduh dari mesin ini',
   '{who} · 空跑成功，没有上传任何东西': '{who} · uji jalan berhasil — tidak ada yang diunggah',
-  '{who} · 去 Steamworks 把这次构建上线': '{who} · terbitkan build ini di Steamworks',
   '> check.ps1（所有 App）': '> check.ps1 (semua aplikasi)',
   '(全部)': '(semua)',
 
