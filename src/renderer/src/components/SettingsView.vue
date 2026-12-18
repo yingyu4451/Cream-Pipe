@@ -208,7 +208,7 @@ async function openContentBuilder() {
         <section class="card p-5" v-reveal>
           <h2 class="font-semibold m-0">{{ t('SDK 路径') }}</h2>
 
-          <div class="mt-3.5 flex gap-2">
+          <div class="mt-3.5 flex items-center gap-2">
             <input
               v-model="sdkDraft"
               class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"
@@ -278,7 +278,7 @@ async function openContentBuilder() {
         <!-- 项目文件夹默认创建位置（新建 App 时的默认父目录） -->
         <section class="card p-5" v-reveal="{ delay: 0.02 }">
           <h2 class="font-semibold m-0">{{ t('项目文件夹默认创建位置') }}</h2>
-          <div class="mt-3.5 flex gap-2">
+          <div class="mt-3.5 flex items-center gap-2">
             <input
               v-model="buildsDraft"
               class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"

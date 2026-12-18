@@ -178,7 +178,7 @@ defineExpose({ submit })
 
   <label class="flex flex-col gap-1.5">
     <span class="text-label text-muted">{{ t('内容目录') }}</span>
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
       <input
         v-model="depotForm.contentRoot"
         class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-label font-mono outline-none focus:border-accent/45"
@@ -215,7 +215,7 @@ defineExpose({ submit })
       </div>
     </div>
 
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
       <input
         v-model="newRule"
         :placeholder="t('加一条，例如 *.pdb 或 logs\\*')"
@@ -263,7 +263,7 @@ defineExpose({ submit })
       </div>
     </div>
 
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
       <input
         v-model="newUserConfig"
         :placeholder="t('相对内容目录，例如 MyGame_Data/Progress')"

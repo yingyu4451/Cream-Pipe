@@ -172,7 +172,7 @@ function openServerAdmin() {
     </div>
 
     <template v-if="mode === 'local'">
-      <div class="mt-3 flex gap-2 flex-wrap">
+      <div class="mt-3 flex items-center gap-2 flex-wrap">
         <input
           v-model="apiKeyDraft"
           type="password"
