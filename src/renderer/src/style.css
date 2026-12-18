@@ -578,9 +578,9 @@ input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range
   gap: 5px;
 }
 
-/* 紧挨输入框的操作按钮：实心按钮视觉上会比同高的输入框显大，收 2px 并配合行内居中 */
+/* 紧挨输入框的操作按钮：实心按钮会显得比同高输入框大，收 1px 并配合行内居中 */
 .btn-field {
-  height: calc(2.25rem - 2px);
+  height: calc(2.25rem - 1px);
 }
 
 /* 选中态（分支、平台等“状态”）：蓝底描边，绝不复用 .btn-primary 的提交色 */
