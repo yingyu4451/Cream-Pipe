@@ -578,6 +578,11 @@ input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range
   gap: 5px;
 }
 
+/* 紧挨输入框的操作按钮：和 h-9 输入框同高，避免一高一低 */
+.btn-field {
+  height: 2.25rem;
+}
+
 /* 选中态（分支、平台等“状态”）：蓝底描边，绝不复用 .btn-primary 的提交色 */
 .btn-selected {
   background: var(--tint-accent);
@@ -740,6 +745,28 @@ input.input-embedded:not([type='checkbox']):not([type='radio']):not([type='range
 .chip-on .num,
 .chip:hover .num {
   color: inherit;
+}
+
+/* Web API 模式选项卡：底与正文拉开层次，白字保证选中态对比度 */
+.mode-tab {
+  height: 30px;
+  padding: 0 12px;
+  background: rgba(0, 0, 0, 0.24);
+  color: #e2ecf4;
+  font-size: var(--text-body);
+}
+.mode-tab:hover {
+  background: rgba(102, 192, 244, 0.22);
+  color: #ffffff;
+}
+.mode-tab.chip-on {
+  background: rgba(102, 192, 244, 0.3);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(102, 192, 244, 0.55);
+}
+.mode-tab.chip-on:hover {
+  background: rgba(102, 192, 244, 0.36);
+  color: #ffffff;
 }
 
 /* ---------- 目录 / 文件路径 ----------

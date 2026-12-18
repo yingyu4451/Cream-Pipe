@@ -119,5 +119,6 @@ export default {
   '取消': "İptal",
   '保存': "Kaydet",
   '保存中…': "Kaydediliyor…",
-  '为新 Depot 添加 FileExclusion 阻挡示例': 'Yeni depolara örnek FileExclusion kuralları ekle'
+  '添加 FileExclusion 阻挡示例': 'Örnek FileExclusion kuralları ekle',
+  '示例规则': 'Örnek kurallar'
 }

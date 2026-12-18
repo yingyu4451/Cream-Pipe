@@ -167,5 +167,6 @@ export default {
   '取消': 'Cancel',
   '保存': 'Save',
   '保存中…': 'Saving...',
-  '为新 Depot 添加 FileExclusion 阻挡示例': 'Add example FileExclusion rules to new depots'
+  '添加 FileExclusion 阻挡示例': 'Add example FileExclusion rules',
+  '示例规则': 'Example rules'
 }

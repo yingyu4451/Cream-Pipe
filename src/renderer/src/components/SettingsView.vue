@@ -214,8 +214,8 @@ async function openContentBuilder() {
               class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"
               placeholder="D:\SteamSDK"
             />
-            <button class="btn no-drag" @click="pick">{{ t('选择…') }}</button>
-            <button class="btn btn-primary no-drag" :disabled="saving" @click="savePaths">{{ t('保存') }}</button>
+            <button class="btn btn-field no-drag" @click="pick">{{ t('选择…') }}</button>
+            <button class="btn btn-primary btn-field no-drag" :disabled="saving" @click="savePaths">{{ t('保存') }}</button>
           </div>
 
           <div class="mt-2 flex items-center gap-2 flex-wrap">
@@ -284,9 +284,9 @@ async function openContentBuilder() {
               class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45"
               placeholder="D:\SteamBuilds"
             />
-            <button class="btn no-drag" @click="pickBuilds">{{ t('选择…') }}</button>
+            <button class="btn btn-field no-drag" @click="pickBuilds">{{ t('选择…') }}</button>
             <button
-              class="btn btn-primary no-drag"
+              class="btn btn-primary btn-field no-drag"
               :disabled="savingBuilds || !buildsDraft.trim()"
               @click="saveBuilds"
             >

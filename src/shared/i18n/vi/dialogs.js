@@ -119,5 +119,6 @@ export default {
   '取消': "Hủy",
   '保存': "Lưu",
   '保存中…': "Đang lưu...",
-  '为新 Depot 添加 FileExclusion 阻挡示例': 'Thêm quy tắc mẫu FileExclusion cho Depot mới'
+  '添加 FileExclusion 阻挡示例': 'Thêm quy tắc mẫu FileExclusion',
+  '示例规则': 'Quy tắc mẫu'
 }

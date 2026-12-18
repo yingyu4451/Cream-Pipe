@@ -339,20 +339,29 @@ function goExisting() {
           />
         </label>
 
-        <!-- 可选：为新 Depot 预填常用 FileExclusion 阻挡示例；App 创建时还不建 Depot，这里只记录选择 -->
-        <label class="flex items-start gap-2.5 rounded-card border border-line bg-surface-2/40 px-3 py-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            class="mt-0.5 accent-accent"
-            :checked="w.addExclusionSamples"
-            @change="w.addExclusionSamples = $event.target.checked"
-          />
-          <span class="min-w-0">
-            <span class="block text-label text-muted">{{ t('为新 Depot 添加 FileExclusion 阻挡示例') }}</span>
-            <span class="block mt-1 text-micro text-faint font-mono break-all">{{ exampleSummary }}</span>
-          </span>
-        </label>
-
+        <!-- 可选：为之后新建的 Depot 预填常用 FileExclusion 阻挡示例；App 创建时还不建 Depot，这里只记录选择 -->
+        <div class="relative rounded-card border border-line bg-surface-2/40 px-3 py-2.5">
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              class="mt-0.5 accent-accent"
+              :checked="w.addExclusionSamples"
+              @change="w.addExclusionSamples = $event.target.checked"
+            />
+            <span class="block text-label text-muted">{{ t('添加 FileExclusion 阻挡示例') }}</span>
+          </label>
+          <!-- 详情默认收起，用户点开才显示 -->
+          <div class="mt-2">
+            <details>
+              <summary class="ml-[22px] w-fit cursor-pointer select-none text-micro text-muted hover:text-ink">
+                {{ t('示例规则') }}
+              </summary>
+              <div class="mt-1.5 rounded-card border border-line bg-black/20 px-3 py-2.5 font-mono text-micro leading-relaxed text-faint break-all">
+                {{ exampleSummary }}
+              </div>
+            </details>
+          </div>
+        </div>
 
         <div
           v-if="w.error"

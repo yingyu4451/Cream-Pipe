@@ -141,5 +141,6 @@ export default {
   '取消': 'キャンセル',
   '保存': '保存',
   '保存中…': '保存中…',
-  '为新 Depot 添加 FileExclusion 阻挡示例': '新しい Depot に FileExclusion の除外例を追加'
+  '添加 FileExclusion 阻挡示例': 'FileExclusion の除外例を追加',
+  '示例规则': '除外例'
 }

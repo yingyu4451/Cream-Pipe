@@ -183,7 +183,7 @@ defineExpose({ submit })
         v-model="depotForm.contentRoot"
         class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-label font-mono outline-none focus:border-accent/45"
       />
-      <button class="btn no-drag" @click="pickRoot">{{ t('选择…') }}</button>
+      <button class="btn btn-field no-drag" @click="pickRoot">{{ t('选择…') }}</button>
     </div>
   </label>
 
@@ -222,7 +222,7 @@ defineExpose({ submit })
         class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-label font-mono outline-none focus:border-accent/45 placeholder:text-faint"
         @keydown.enter="addRule"
       />
-      <button class="btn no-drag" :disabled="!newRule.trim()" @click="addRule">{{ t('添加') }}</button>
+      <button class="btn btn-field no-drag" :disabled="!newRule.trim()" @click="addRule">{{ t('添加') }}</button>
     </div>
   </div>
 
@@ -270,7 +270,7 @@ defineExpose({ submit })
         class="flex-1 h-9 px-3 rounded-input bg-surface border border-line text-label font-mono outline-none focus:border-accent/45 placeholder:text-faint"
         @keydown.enter="addUserConfig"
       />
-      <button class="btn no-drag" :disabled="!newUserConfig.trim()" @click="addUserConfig">
+      <button class="btn btn-field no-drag" :disabled="!newUserConfig.trim()" @click="addUserConfig">
         {{ t('添加') }}
       </button>
     </div>

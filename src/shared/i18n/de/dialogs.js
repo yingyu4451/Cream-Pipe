@@ -151,5 +151,6 @@ export default {
   '取消': 'Abbrechen',
   '保存': 'Speichern',
   '保存中…': 'Wird gespeichert…',
-  '为新 Depot 添加 FileExclusion 阻挡示例': 'Beispielregeln für FileExclusion zu neuen Depots hinzufügen'
+  '添加 FileExclusion 阻挡示例': 'Beispielregeln für FileExclusion hinzufügen',
+  '示例规则': 'Beispielregeln'
 }

@@ -311,16 +311,30 @@ function doDeleteFolder(id) {
                 :style="{ color: folderColor(row.folder) }"
                 :stroke-width="1.9"
               />
-              <input
+              <div
                 v-if="editingFolder === row.folder.id"
-                v-model="editName"
-                data-edit-folder="1"
-                class="input-embedded flex-1 min-w-0 outline-none text-body text-ink"
+                class="flex items-center gap-1.5 flex-1 min-w-0"
                 @click.stop
-                @keydown.enter.prevent="confirmRenameFolder"
-                @keydown.esc.prevent="cancelRenameFolder"
-                @blur="confirmRenameFolder"
-              />
+              >
+                <input
+                  v-model="editName"
+                  data-edit-folder="1"
+                  class="input-embedded flex-1 min-w-0 h-7 outline-none text-body text-ink"
+                  @keydown.enter.prevent="confirmRenameFolder"
+                  @keydown.esc.prevent="cancelRenameFolder"
+                  @blur="confirmRenameFolder"
+                />
+                <button
+                  type="button"
+                  class="shrink-0 w-7 h-7 grid place-items-center rounded-btn border-0 bg-accent/25 text-ink cursor-pointer hover:bg-accent/40 transition-colors"
+                  v-tip="t('保存')"
+                  :aria-label="t('保存')"
+                  @mousedown.prevent
+                  @click.stop="confirmRenameFolder"
+                >
+                  <Check :size="14" :stroke-width="2.2" />
+                </button>
+              </div>
               <template v-else>
                 <span class="text-body font-normal truncate">{{ row.folder.name }}</span>
                 <span class="num text-micro text-faint">{{ row.items.length }}</span>

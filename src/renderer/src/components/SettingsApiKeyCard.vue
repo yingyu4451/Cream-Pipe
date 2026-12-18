@@ -152,7 +152,7 @@ function openServerAdmin() {
       <button
         type="button"
         role="tab"
-        class="chip"
+        class="chip mode-tab"
         :class="mode === 'local' ? 'chip-on' : ''"
         :aria-selected="mode === 'local'"
         @click="switchMode('local')"
@@ -162,7 +162,7 @@ function openServerAdmin() {
       <button
         type="button"
         role="tab"
-        class="chip"
+        class="chip mode-tab"
         :class="mode === 'relay' ? 'chip-on' : ''"
         :aria-selected="mode === 'relay'"
         @click="switchMode('relay')"
@@ -180,16 +180,16 @@ function openServerAdmin() {
           :placeholder="t('32 位十六进制 Publisher 密钥')"
           class="flex-1 min-w-[140px] h-9 px-3 rounded-input bg-surface border border-line text-body font-mono outline-none focus:border-accent/45 placeholder:text-faint"
         />
-        <button class="btn btn-sm no-drag shrink-0" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
-        <button class="btn btn-sm no-drag shrink-0" :disabled="!keyState.local?.has" @click="clearKey">{{ t('清除') }}</button>
+        <button class="btn btn-field no-drag shrink-0" :disabled="!apiKeyDraft.trim()" @click="saveKey">{{ t('加密保存') }}</button>
+        <button class="btn btn-field no-drag shrink-0" :disabled="!keyState.local?.has" @click="clearKey">{{ t('清除') }}</button>
       </div>
 
       <div class="mt-2.5 flex items-center gap-2 flex-wrap">
-        <button class="btn btn-sm no-drag" :disabled="!keyState.local?.has || testingKey" @click="testKey">
+        <button class="btn btn-field no-drag" :disabled="!keyState.local?.has || testingKey" @click="testKey">
           {{ testingKey ? t('测试中…') : t('测试密钥') }}
         </button>
         <button
-          class="btn btn-sm no-drag"
+          class="btn btn-field no-drag"
           @click="openExternal('https://partner.steamgames.com/apps/webapikeys')"
         >
           <ExternalLink :size="13" :stroke-width="1.9" />
@@ -224,18 +224,18 @@ function openServerAdmin() {
         </label>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <button class="btn btn-sm no-drag shrink-0" @click="saveRelay">{{ t('保存') }}</button>
+          <button class="btn btn-field no-drag shrink-0" @click="saveRelay">{{ t('保存') }}</button>
           <button
-            class="btn btn-sm no-drag shrink-0"
+            class="btn btn-field no-drag shrink-0"
             :disabled="!keyState.relay?.has && !keyState.relay?.url"
             @click="clearRelay"
           >
             {{ t('清除') }}
           </button>
-          <button class="btn btn-sm no-drag shrink-0" :disabled="!activeHas || testingKey" @click="testKey">
+          <button class="btn btn-field no-drag shrink-0" :disabled="!activeHas || testingKey" @click="testKey">
             {{ testingKey ? t('测试中…') : t('测试连接') }}
           </button>
-          <button class="btn btn-sm no-drag shrink-0" :disabled="!canOpenAdmin" @click="openServerAdmin">
+          <button class="btn btn-field no-drag shrink-0" :disabled="!canOpenAdmin" @click="openServerAdmin">
             <ExternalLink :size="13" :stroke-width="1.9" />
             {{ t('打开服务器管理页') }}
           </button>

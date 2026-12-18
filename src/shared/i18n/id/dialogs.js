@@ -166,5 +166,6 @@ export default {
   '取消': 'Batal',
   '保存': 'Simpan',
   '保存中…': 'Menyimpan...',
-  '为新 Depot 添加 FileExclusion 阻挡示例': 'Tambahkan contoh aturan FileExclusion ke Depot baru'
+  '添加 FileExclusion 阻挡示例': 'Tambahkan contoh aturan FileExclusion',
+  '示例规则': 'Contoh aturan'
 }

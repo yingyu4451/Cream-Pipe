@@ -165,5 +165,6 @@ export default {
   '取消': '취소',
   '保存': '저장',
   '保存中…': '저장 중…',
-  '为新 Depot 添加 FileExclusion 阻挡示例': '새 Depot에 FileExclusion 차단 예시 추가'
+  '添加 FileExclusion 阻挡示例': 'FileExclusion 차단 예시 추가',
+  '示例规则': '예시 규칙'
 }

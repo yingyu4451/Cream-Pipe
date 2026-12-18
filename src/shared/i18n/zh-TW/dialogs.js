@@ -119,5 +119,6 @@ export default {
   '取消': '取消',
   '保存': '儲存',
   '保存中…': '儲存中…',
-  '为新 Depot 添加 FileExclusion 阻挡示例': '為新 Depot 新增 FileExclusion 阻擋示例'
+  '添加 FileExclusion 阻挡示例': '新增 FileExclusion 阻擋示例',
+  '示例规则': '範例規則'
 }
