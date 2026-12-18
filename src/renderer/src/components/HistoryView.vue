@@ -207,7 +207,7 @@ function openBuildDir() {
             <pre
               v-else-if="content"
               key="content"
-              class="m-0 text-label leading-[1.7] font-mono text-muted whitespace-pre-wrap break-all"
+              class="m-0 text-label leading-[1.7] font-mono text-muted whitespace-pre-wrap break-all select-text cursor-text"
               >{{ content }}</pre
             >
             <div v-else key="empty" class="h-full grid place-items-center">

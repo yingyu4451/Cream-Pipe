@@ -19,13 +19,11 @@ export default {
 
   '构建输出': 'Build-Ausgabe',
   '退出码 {code}': 'Exit-Code {code}',
-  '{n} 行': '{n} Zeile|{n} Zeilen',
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Lässt steamcmd jede Datei einzeln ausgeben – das Protokoll wird viel länger. Nur nötig, um zu prüfen, welche Dateien tatsächlich hochgeladen wurden',
   '详细日志': 'Ausführliches Protokoll',
   '自动滚动': 'Automatisch scrollen',
   '复制': 'Kopieren',
-  '清空': 'Leeren',
   '中止': 'Abbrechen',
 
   '等你在手机上点确认…（盾牌图标 → 确认登录）':

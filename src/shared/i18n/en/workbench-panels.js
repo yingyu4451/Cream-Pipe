@@ -25,13 +25,11 @@ export default {
   // —— ConsoleLog：标题栏 ——
   '构建输出': 'Build output',
   '退出码 {code}': 'Exit code {code}',
-  '{n} 行': '{n} line|{n} lines',
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Prints every file through steamcmd; the log gets much longer — only needed when checking which files were actually uploaded',
   '详细日志': 'Verbose log',
   '自动滚动': 'Auto-scroll',
   '复制': 'Copy',
-  '清空': 'Clear',
   '中止': 'Abort',
 
   // —— ConsoleLog：需要输入 / 上传成功 ——

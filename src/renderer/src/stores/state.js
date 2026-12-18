@@ -69,6 +69,7 @@ export const state = reactive({
   running: false,
   runKind: null, // check | build
   runId: null,
+  runStartedAt: null,
   runPreview: true,
   runLocal: false,
   // 构建输出：转发到「当前 App」自己的那份缓冲区（见文件顶部 consoleBucket）

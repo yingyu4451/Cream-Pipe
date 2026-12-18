@@ -25,18 +25,11 @@ export default {
   // —— ConsoleLog：pasek tytułu ——
   '构建输出': 'Dane wyjściowe builda',
   '退出码 {code}': 'Kod wyjścia {code}',
-  '{n} 行': {
-    one: '{n} wiersz',
-    few: '{n} wiersze',
-    many: '{n} wierszy',
-    other: '{n} wiersza'
-  },
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Po włączeniu steamcmd wypisze każdy plik, przez co log będzie znacznie dłuższy — przydatne tylko przy sprawdzaniu, które pliki faktycznie zostały przesłane',
   '详细日志': 'Szczegółowy log',
   '自动滚动': 'Automatyczne przewijanie',
   '复制': 'Kopiuj',
-  '清空': 'Wyczyść',
   '中止': 'Przerwij',
 
   // —— ConsoleLog：potrzebne dane wejściowe / przesyłanie udane ——

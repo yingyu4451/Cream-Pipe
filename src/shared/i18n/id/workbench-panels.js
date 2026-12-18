@@ -26,13 +26,11 @@ export default {
   // —— ConsoleLog: title bar ——
   '构建输出': 'Keluaran build',
   '退出码 {code}': 'Kode keluar {code}',
-  '{n} 行': '{n} baris',
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Jika aktif, steamcmd mencetak setiap file sehingga log jauh lebih panjang — hanya diperlukan saat mencari tahu file mana yang benar-benar diunggah',
   '详细日志': 'Log terperinci',
   '自动滚动': 'Gulir otomatis',
   '复制': 'Salin',
-  '清空': 'Kosongkan',
   '中止': 'Hentikan',
 
   // —— ConsoleLog: needs input / upload succeeded ——

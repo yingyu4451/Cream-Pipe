@@ -25,13 +25,11 @@ export default {
   // —— ConsoleLog：标题栏 ——
   '构建输出': 'Sortie de build',
   '退出码 {code}': 'Code de sortie {code}',
-  '{n} 行': '{n} ligne|{n} lignes',
   '打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要':
     'Une fois activé, steamcmd imprime chaque fichier et le journal devient beaucoup plus long — utile seulement pour vérifier quels fichiers ont réellement été envoyés',
   '详细日志': 'Journal détaillé',
   '自动滚动': 'Défilement automatique',
   '复制': 'Copier',
-  '清空': 'Effacer',
   '中止': 'Abandonner',
 
   // —— ConsoleLog：需要输入 / 上传成功 ——

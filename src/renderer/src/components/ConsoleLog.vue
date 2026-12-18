@@ -3,7 +3,6 @@ import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import {
   state,
-  clearLogs,
   cancelRun,
   answerPrompt,
   saveApp,
@@ -14,7 +13,7 @@ import {
 import { fmtClock } from '../format.js'
 import { Check, TriangleAlert, ShieldAlert, LoaderCircle, Terminal } from '../icons.js'
 import EmptyState from './EmptyState.vue'
-import { t, num } from '../i18n/index.js'
+import { t } from '../i18n/index.js'
 
 const verbose = computed(() => !!state.detail?.verbose)
 const verboseBusy = ref(false)
@@ -34,9 +33,20 @@ const autoScroll = ref(true)
 const promptValue = ref('')
 const promptEl = ref(null)
 let animated = 0
-let startedAt = null
 let now = ref(Date.now())
 let ticker = null
+
+/** 只有正在运行的那个 App 的构建输出才显示运行态；切到别的 App 只看它自己的日志 */
+const runningHere = computed(
+  () => !!state.running && state.runTarget?.dirName === state.selectedDir
+)
+const promptHere = computed(() => !!state.prompt && runningHere.value)
+const guardHere = computed(
+  () =>
+    !!state.askGuard &&
+    state.askGuard.dirName === state.selectedDir &&
+    !state.running
+)
 
 /* ---- 新行入场：只给「这次新增的」做动画，不重跑整屏 ---- */
 watch(
@@ -60,11 +70,11 @@ watch(
 )
 
 watch(
-  () => state.running,
+  runningHere,
   (r) => {
     if (r) {
-      startedAt = Date.now()
       clearInterval(ticker)
+      now.value = Date.now()
       ticker = setInterval(() => (now.value = Date.now()), 500)
     } else {
       clearInterval(ticker)
@@ -88,11 +98,6 @@ function onScroll() {
   const el = bodyEl.value
   if (!el) return
   autoScroll.value = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-}
-
-function clear() {
-  clearLogs()
-  animated = 0
 }
 
 async function copyAll() {
@@ -119,13 +124,14 @@ async function submitGuard() {
 }
 
 watch(
-  () => state.askGuard,
+  guardHere,
   async (g) => {
-    if (g && !state.running) {
+    if (g) {
       await nextTick()
       guardEl.value?.focus()
     }
-  }
+  },
+  { immediate: true }
 )
 
 /** 上传结果横幅只属于跑这次上传的 App，切到别的 App 不显示 */
@@ -167,18 +173,20 @@ const uploadSummary = computed(() => {
 })
 
 watch(
-  () => state.prompt,
+  promptHere,
   async (p) => {
-    if (p && p.kind !== 'mobile-confirm') {
+    if (p && state.prompt?.kind !== 'mobile-confirm') {
       await nextTick()
       promptEl.value?.focus()
     }
-  }
+  },
+  { immediate: true }
 )
 
 const elapsed = computed(() => {
-  if (!startedAt) return ''
-  const s = Math.floor(((state.running ? now.value : startedAt) - startedAt) / 1000)
+  const start = Number(state.runStartedAt) || 0
+  if (!start || !runningHere.value) return ''
+  const s = Math.max(0, Math.floor((now.value - start) / 1000))
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 })
 
@@ -192,12 +200,12 @@ const exitTone = computed(() => {
   <!-- 高度跟着左列（Depot + 分支）走，底边齐平。
        日志多了在框里滚（min-h-0 让 flex 子项能被压缩），不会把整页撑高 -->
   <section class="card overflow-hidden flex flex-col min-h-0 min-w-0" v-reveal="{ delay: 0.08 }">
-    <div v-if="state.running" class="scanline" />
+    <div v-if="runningHere" class="scanline" />
 
     <header class="px-5 py-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line shrink-0">
       <h2 class="font-semibold tracking-tight m-0 shrink-0 whitespace-nowrap">{{ t('构建输出') }}</h2>
 
-      <span v-if="state.running" class="pill pill-warn">
+      <span v-if="runningHere" class="pill pill-warn">
         <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse" />
         {{ state.runKind === 'check' ? t('检查配置中') : state.runPreview ? t('预览中') : t('上传中') }} · {{ elapsed }}
       </span>
@@ -207,8 +215,6 @@ const exitTone = computed(() => {
 
       <!-- 右侧控件整体靠右；放不下时整组折到下一行并在组内继续折行，不会只剩一个按钮掉到下一行左边 -->
       <div class="ml-auto min-w-0 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1.5">
-        <span class="num text-micro text-faint shrink-0 whitespace-nowrap">{{ t('{n} 行', { n: num(state.logs.length) }) }}</span>
-
         <label
           class="flex items-center gap-1.5 text-label text-faint cursor-pointer select-none shrink-0 whitespace-nowrap"
           v-tip="t('打开后 steamcmd 会逐个文件打印，日志会长很多 —— 排查「到底传了哪些文件」时才需要')"
@@ -232,10 +238,7 @@ const exitTone = computed(() => {
           <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="copyAll">
             {{ t('复制') }}
           </button>
-          <button class="btn btn-sm px-2.5  no-drag" :disabled="!state.logs.length" @click="clear">
-            {{ t('清空') }}
-          </button>
-          <button v-if="state.running" class="btn btn-danger btn-sm px-2.5  no-drag" @click="cancelRun">
+          <button v-if="runningHere" class="btn btn-danger btn-sm px-2.5  no-drag" @click="cancelRun">
             {{ t('中止') }}
           </button>
         </div>
@@ -250,7 +253,7 @@ const exitTone = computed(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="state.prompt"
+        v-if="promptHere"
         class="px-5 py-2.5 border-b border-amber/24 bg-amber/6 flex items-center gap-3 shrink-0"
       >
         <TriangleAlert :size="16" :stroke-width="1.9" class="text-amber shrink-0" />
@@ -285,7 +288,7 @@ const exitTone = computed(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="state.askGuard && !state.running"
+        v-if="guardHere"
         class="px-5 py-2.5 border-b border-amber/24 bg-amber/6 flex items-center gap-3 shrink-0 flex-wrap"
       >
         <ShieldAlert :size="16" :stroke-width="1.9" class="text-amber shrink-0" />

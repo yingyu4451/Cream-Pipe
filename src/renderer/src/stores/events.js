@@ -47,6 +47,7 @@ export function wireEvents() {
   api.run.onExit((d) => {
     state.running = false
     state.runId = null
+    state.runStartedAt = null
     state.prompt = null
     const code = d.code
     const kind = state.runKind

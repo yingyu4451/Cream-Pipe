@@ -130,6 +130,7 @@ export async function runCheck() {
   clearLogs()
   state.running = true
   state.runKind = 'check'
+  state.runStartedAt = Date.now()
   state.runTarget = captureRunTarget()
   const checkScope = state.selectedDir ? `-App ${state.selectedDir}` : t('(全部)')
   pushLog('system', `> check.ps1 ${checkScope}`)
@@ -139,6 +140,7 @@ export async function runCheck() {
     state.running = false
     state.runKind = null
     state.runTarget = null
+    state.runStartedAt = null
   } else {
     state.runId = res.id
   }
@@ -152,6 +154,7 @@ export async function runBuild({ preview, password, local, guardCode }) {
   // 同步上锁，避免 await 期间（refreshScriptUpdate / IPC）再点一次并发起两次构建
   state.running = true
   state.runKind = 'build'
+  state.runStartedAt = Date.now()
   state.runPreview = !!preview
   state.runLocal = !!local
   state.runGuardCode = String(guardCode || '').trim()
@@ -165,6 +168,7 @@ export async function runBuild({ preview, password, local, guardCode }) {
     state.running = false
     state.runKind = null
     state.runTarget = null
+    state.runStartedAt = null
     return
   }
   if (state.scriptUpdate?.needsUpdate) {
@@ -178,6 +182,7 @@ export async function runBuild({ preview, password, local, guardCode }) {
     state.running = false
     state.runKind = null
     state.runTarget = null
+    state.runStartedAt = null
     return
   }
   // 到这里已确认当前选中的就是目标 App，clearLogs() 清的就是它的输出
@@ -205,6 +210,7 @@ export async function runBuild({ preview, password, local, guardCode }) {
   state.running = false
   state.runKind = null
   state.runTarget = null
+  state.runStartedAt = null
 
   if (res.needsPassword) {
     // 不把这条当成错误刷进日志，而是弹输入行让用户补密码
@@ -299,6 +305,7 @@ export async function runCheckAll() {
   clearLogs()
   state.running = true
   state.runKind = 'check'
+  state.runStartedAt = Date.now()
   // 全部 App 一起查：提示里不写具体 App 名，写成「全部 App」
   state.runTarget = { ...captureRunTarget(), appName: '' }
   pushLog('system', t('> check.ps1（所有 App）'))
@@ -308,6 +315,7 @@ export async function runCheckAll() {
     state.running = false
     state.runKind = null
     state.runTarget = null
+    state.runStartedAt = null
   } else {
     state.runId = res.id
   }
