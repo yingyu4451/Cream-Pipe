@@ -80,10 +80,11 @@ export async function recordFormalUpload({
   const token = ++uploadToken
   const base = { appId: id, dirName, buildId, branch, at: Date.now(), token }
 
-  // 没有设置有效的 SetLive 分支：只上传、不上线，引导去「生成版本上线」
+  // 没有设置有效的 SetLive 分支：只上传、不上线。是否以及用哪种方式上线由用户决定，
+  // 不能默认让所有人都去点工具内的「上线」（那需要 Web API 密钥）。
   if (!branch) {
     state.uploaded = { ...base, status: 'not-live' }
-    const message = t('上传成功，但未设置上线分支（BuildID {id}）。', { id: buildId })
+    const message = t('上传成功，未设置上线分支（BuildID {id}）。', { id: buildId })
     toast(message)
     notifyResult(t('上传完成'), `${who} · ${message}`)
     return

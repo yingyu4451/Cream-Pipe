@@ -28,7 +28,7 @@ export default {
   '验证码': "Mã xác minh",
   '带验证码重试': "Thử lại kèm mã xác minh",
   '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。': "Đã tải lên và tự động xuất bản lên nhánh “{branch}” (BuildID {id}).",
-  '上传成功，但未设置上线分支（BuildID {id}）。': "Đã tải lên nhưng chưa đặt nhánh xuất bản (BuildID {id}).",
+  '上传成功，未设置上线分支（BuildID {id}）。': "Đã tải lên, chưa đặt nhánh xuất bản (BuildID {id}).",
   '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。': "Đã tải lên nhưng nhánh “{branch}” chưa trỏ tới bản dựng này (BuildID {id}).",
   '知道了': "Đã hiểu",
   '新建 Depot': "Depot mới",

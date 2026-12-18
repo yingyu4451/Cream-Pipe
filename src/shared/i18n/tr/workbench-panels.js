@@ -28,7 +28,7 @@ export default {
   '验证码': "Doğrulama kodu",
   '带验证码重试': "Kodla yeniden dene",
   '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。': "Yükleme başarılı: derleme “{branch}” dalında otomatik olarak yayına alındı (BuildID {id}).",
-  '上传成功，但未设置上线分支（BuildID {id}）。': "Yükleme başarılı, ancak yayınlanacak dal ayarlanmadı (BuildID {id}).",
+  '上传成功，未设置上线分支（BuildID {id}）。': "Yükleme başarılı; yayınlanacak dal ayarlanmadı (BuildID {id}).",
   '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。': "Yükleme başarılı, ancak “{branch}” dalı henüz bu derlemeye işaret etmiyor (BuildID {id}).",
   '知道了': "Anladım",
   '新建 Depot': "Yeni depot",

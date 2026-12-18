@@ -45,8 +45,8 @@ export default {
   '带验证码重试': 'Riprova con il codice',
   '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
     'Caricamento riuscito: la build è stata pubblicata automaticamente sul branch “{branch}” (BuildID {id}).',
-  '上传成功，但未设置上线分支（BuildID {id}）。':
-    'Caricamento riuscito, ma non è stato impostato alcun branch di pubblicazione (BuildID {id}).',
+  '上传成功，未设置上线分支（BuildID {id}）。':
+    'Caricamento riuscito: nessun branch di pubblicazione impostato (BuildID {id}).',
   '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
     'Caricamento riuscito, ma il branch “{branch}” non punta ancora a questa build (BuildID {id}).',
   '知道了': 'Ho capito',

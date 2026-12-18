@@ -50,8 +50,8 @@ export default {
   '带验证码重试': 'Ponów z kodem',
   '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
     'Przesłano i automatycznie opublikowano na gałęzi „{branch}” (BuildID {id}).',
-  '上传成功，但未设置上线分支（BuildID {id}）。':
-    'Przesłano, ale nie ustawiono gałęzi publikacji (BuildID {id}).',
+  '上传成功，未设置上线分支（BuildID {id}）。':
+    'Przesłano bez ustawionej gałęzi publikacji (BuildID {id}).',
   '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
     'Przesłano, ale gałąź „{branch}” nie wskazuje jeszcze na ten build (BuildID {id}).',
   '知道了': 'Rozumiem',

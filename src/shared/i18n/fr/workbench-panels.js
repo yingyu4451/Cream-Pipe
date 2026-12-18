@@ -45,8 +45,8 @@ export default {
   '带验证码重试': 'Réessayer avec le code',
   '上传成功，已自动上线到「{branch}」分支（BuildID {id}）。':
     'Envoi réussi : le build a été mis en ligne automatiquement sur la branche « {branch} » (BuildID {id}).',
-  '上传成功，但未设置上线分支（BuildID {id}）。':
-    'Envoi réussi, mais aucune branche de mise en ligne n’est définie (BuildID {id}).',
+  '上传成功，未设置上线分支（BuildID {id}）。':
+    'Envoi réussi : aucune branche de mise en ligne n’est définie (BuildID {id}).',
   '上传成功，但「{branch}」分支尚未指向这次构建（BuildID {id}）。':
     'Envoi réussi, mais la branche « {branch} » ne pointe pas encore sur ce build (BuildID {id}).',
   '知道了': 'Compris',

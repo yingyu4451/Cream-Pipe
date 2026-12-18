@@ -141,9 +141,9 @@ const uploadSummary = computed(() => {
   if (!u) return null
   if (u.status === 'not-live') {
     return {
-      tone: 'warn',
-      text: t('上传成功，但未设置上线分支（BuildID {id}）。', { id: u.buildId || '' }),
-      canGoLive: true
+      tone: 'ok',
+      text: t('上传成功，未设置上线分支（BuildID {id}）。', { id: u.buildId || '' }),
+      canGoLive: false
     }
   }
   if (u.status === 'live-failed') {
