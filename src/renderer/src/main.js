@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import './style.css'
-import { reveal, stagger } from './motion.js'
+import { reveal, stagger, autoHeight } from './motion.js'
 import { vTip } from './tooltip.js'
 
 /**
@@ -13,6 +13,7 @@ async function start() {
   const app = createApp(App)
   app.directive('reveal', reveal)
   app.directive('stagger', stagger)
+  app.directive('auto-height', autoHeight)
   app.directive('tip', vTip)
   app.mount('#app')
 

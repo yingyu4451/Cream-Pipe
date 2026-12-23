@@ -213,7 +213,7 @@ function goExisting() {
   <div v-if="w" class="fixed inset-0 z-50 grid place-items-center p-6">
     <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
-    <div ref="el" role="dialog" aria-modal="true" aria-labelledby="new-app-title" class="relative card s-modal w-full max-w-165 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
+    <div ref="el" v-auto-height role="dialog" aria-modal="true" aria-labelledby="new-app-title" class="relative card s-modal w-full max-w-165 max-h-[88vh] overflow-y-auto scroll-thin no-drag">
       <header class="px-6 h-14 border-b border-line flex items-center gap-3">
         <h2 id="new-app-title" class="text-title font-semibold m-0">{{ t('新建 App') }}</h2>
         <button

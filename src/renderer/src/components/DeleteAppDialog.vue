@@ -97,6 +97,7 @@ const canDelete = computed(() => !!d.value && !d.value.busy && !d.value.loading 
 
     <div
       ref="el"
+      v-auto-height
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-app-title"

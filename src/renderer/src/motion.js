@@ -55,6 +55,73 @@ export const stagger = {
 }
 
 /* ------------------------------------------------------------------ *
+ *  指令：v-auto-height —— 弹窗内容增减导致高度变化时平滑过渡
+ *
+ *  ResizeObserver 先报出新高度，再把它临时拉回旧高度并用 GSAP 过渡到新高度；
+ *  只处理高度变化，窗口缩放导致的宽度变化直接更新基线，不做动画。
+ *  固定高度的弹窗不需要挂这个指令。
+ * ------------------------------------------------------------------ */
+export const autoHeight = {
+  mounted(el) {
+    let lastHeight = null
+    let lastWidth = null
+    let tween = null
+
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      const box = entry?.borderBoxSize?.[0]
+      const w = box ? box.inlineSize : el.offsetWidth
+      const h = box ? box.blockSize : el.offsetHeight
+
+      if (lastHeight === null) {
+        lastHeight = h
+        lastWidth = w
+        return
+      }
+      // 动画本身改变高度时 ResizeObserver 会继续触发，忽略这些回调
+      if (tween) return
+      // 仅宽度变化（例如整个窗口缩放引起的换行）不播放高度动画
+      if (Math.abs(w - lastWidth) > 0.5) {
+        lastWidth = w
+        lastHeight = h
+        return
+      }
+      if (Math.abs(h - lastHeight) < 0.5 || lastHeight < 1 || h < 1) {
+        lastWidth = w
+        lastHeight = h
+        return
+      }
+
+      const from = lastHeight
+      const to = h
+      el.style.overflow = 'hidden'
+      el.style.height = `${from}px`
+      tween = gsap.to(el, {
+        height: to,
+        duration: 0.24,
+        ease: 'power2.out',
+        onComplete: () => {
+          tween = null
+          el.style.height = ''
+          el.style.overflow = ''
+          lastHeight = to
+        }
+      })
+    })
+    ro.observe(el)
+    el.__vAutoHeightCleanup = () => {
+      ro.disconnect()
+      tween?.kill()
+      tween = null
+    }
+  },
+  unmounted(el) {
+    el.__vAutoHeightCleanup?.()
+    delete el.__vAutoHeightCleanup
+  }
+}
+
+/* ------------------------------------------------------------------ *
  *  数字滚动：值变化时补间过去，而不是硬切
  * ------------------------------------------------------------------ */
 export function useCountUp(source, { duration = 0.7 } = {}) {

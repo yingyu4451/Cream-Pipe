@@ -60,7 +60,7 @@ const { onBackdropClick } = useBackdropDismiss(
   <div v-if="o.open" class="fixed inset-0 z-[70] grid place-items-center p-6 no-drag">
     <div class="absolute inset-0 bg-black/25" @click="onBackdropClick" />
 
-    <div ref="el" role="dialog" aria-modal="true" :aria-label="t('新手教程')" class="relative card s-modal w-full max-w-155 overflow-hidden">
+    <div ref="el" v-auto-height role="dialog" aria-modal="true" :aria-label="t('新手教程')" class="relative card s-modal w-full max-w-155 overflow-hidden">
       <!-- 步骤条 -->
       <div class="flex items-center gap-x-2 gap-y-1.5 flex-wrap px-6 pt-5">
         <button

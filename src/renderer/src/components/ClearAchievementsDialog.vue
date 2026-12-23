@@ -82,6 +82,7 @@ onUnmounted(disarm)
 
       <div
         ref="el"
+        v-auto-height
         role="dialog"
         aria-modal="true"
         aria-labelledby="ach-title"

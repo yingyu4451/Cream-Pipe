@@ -199,6 +199,7 @@ watch(appId, () => {
 
         <div
           ref="el"
+          v-auto-height
           role="dialog"
           aria-modal="true"
           aria-labelledby="branch-manage-title"

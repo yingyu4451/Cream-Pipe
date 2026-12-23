@@ -59,6 +59,7 @@ const { onBackdropClick } = useBackdropDismiss(close, { isOpen: () => open.value
 
         <div
           ref="el"
+          v-auto-height
           role="dialog"
           aria-modal="true"
           aria-labelledby="sync-depot-title"
